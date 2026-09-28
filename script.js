@@ -84,7 +84,7 @@ const products = [
     { name: "Nature raças pequenas e medias (sabor frango e peixe) 15kg", category: "Nature", price: 225.00, img: "https://alinutri.ind.br/wp-content/uploads/2023/09/NATURE_FORM_AD_RP_M.png", highlight: false },
     { name: "Nature pro light raças grandes 15kg", category: "Nature", price: 269.00, img: "https://alinutri.ind.br/wp-content/uploads/2023/08/NATURE_FORM_PRO_CAES_LIGHT_RG.png", highlight: false },
     { name: "Nature filhote pro raças grandes 15kg", category: "Nature", price: 256.00, img: "https://alinutri.ind.br/wp-content/uploads/2023/08/NATURE_FORM_PRO_CAES_FL_RG.png", highlight: false },
-    { name: "Nature filhote pro raças pequenas e medias 15kg", category: "Nature", price: 225.00, img: "https://alinutri.ind.br/wp-content/uploads/2023/08/NATURE_FORM_PRO_CAES_FL_RP_M.png", highlight: false },
+    { name: "Nature filhote formula raças pequenas e medias 15kg", category: "Nature", price: 225.00, img: "https://alinutri.ind.br/wp-content/uploads/2023/09/NATURE_FORM_FL_RP_M.png", highlight: false },
     { name: "Nature filhote pro raças pequenas e medias 2,5kg", category: "Nature", price: 77.00, img: "https://alinutri.ind.br/wp-content/uploads/2023/08/NATURE_FORM_PRO_CAES_FL_RP_M.png", highlight: false },
     { name: "Nature formula hipoalergenico 10kg", category: "Nature", price: 370.00, img: "https://alinutri.ind.br/wp-content/uploads/2023/08/NATURE_FORM_PRO_HIPO_CAES_AD_RG.png", highlight: false },
     { name: "Nature formula pro raças pequenas e medias 2,5kg", category: "Nature", price: 77.00, img: "https://alinutri.ind.br/wp-content/uploads/2023/08/NATURE_FORM_PRO_CAES_AD_RP_M.png", highlight: false },
