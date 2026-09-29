@@ -17,7 +17,7 @@
 }
 
 body {
-    background-color: var(--bege);
+    background-color: #faffe8;
     color: var(--preto);
 }
 
@@ -34,14 +34,30 @@ header {
     z-index: 100;
 }
 
+/* ==========================================
+   SLOGAN MANUSCRITO NO CABEÇALHO
+   ========================================== */
 .header-container {
-    max-width: 1200px;
-    margin: 0 auto;
     display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
     align-items: center;
-    gap: 15px;
+    justify-content: space-between;
+    /* Garante que a logo fica à esquerda e a barra à direita */
+    width: 100%;
+}
+
+.slogan {
+    font-family: 'Dancing Script', cursive;
+    /* Aplica a fonte manuscrita */
+    font-size: 32px;
+    /* Tamanho elegante */
+    color: var(--secundaria);
+    /* Branco para destacar no verde */
+    text-align: center;
+    flex-grow: 1;
+    /* Faz a frase ocupar e centralizar no espaço livre do meio */
+    margin: 0 20px;
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.2);
+    /* Sombra leve para leitura mais fácil */
 }
 
 .logo {
@@ -84,6 +100,95 @@ h2 {
 /* =======================================================
    CARROSSEL DE DESTAQUES
    ======================================================= */
+/* ==========================================
+   ESTILOS DO MOSTRUÁRIO ANIMADO (LARGURA TOTAL)
+   ========================================== */
+/* ==========================================
+   MOSTRUÁRIO DE PONTA A PONTA (SEM BORDAS)
+   ========================================== */
+.mostruario-section {
+    width: 100vw;
+    position: relative;
+    /* Anula qualquer margem ou padding herdada do container pai */
+    margin-left: calc(-50vw + 50%);
+    margin-right: calc(-50vw + 50%);
+    max-width: 100vw;
+    margin-top: 30px;
+    margin-bottom: 30px;
+    overflow: hidden;
+}
+
+.mostruario-section h2 {
+    text-align: center;
+    margin-bottom: 15px;
+    color: var(--primaria, #008000);
+    font-size: 22px;
+}
+
+.mostruario-container {
+    width: 100%;
+    overflow: hidden;
+    position: relative;
+    padding: 10px 0;
+}
+
+/* Pista do carrossel */
+.mostruario-track {
+    display: flex;
+    gap: 20px;
+    width: max-content;
+    animation: rolarMostruario 310s linear infinite;
+}
+
+/* Pausa ao passar o rato/dedo */
+.mostruario-container:hover .mostruario-track {
+    animation-play-state: paused;
+}
+
+/* Card individual do mostruário */
+.mostruario-card {
+    background: #fff;
+    border: 2px solid var(--secundaria, #FFC107);
+    border-radius: 15px;
+    padding: 10px;
+    width: 160px;
+    flex-shrink: 0;
+    text-align: center;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+}
+
+.mostruario-card img {
+    max-width: 100px;
+    height: 100px;
+    object-fit: contain;
+    margin-bottom: 8px;
+}
+
+.mostruario-card h4 {
+    font-size: 13px;
+    color: #333;
+    margin-bottom: 5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mostruario-card p {
+    font-size: 12px;
+    color: var(--primaria, #008000);
+    font-weight: bold;
+}
+
+/* Animação de rotação contínua */
+@keyframes rolarMostruario {
+    0% {
+        transform: translateX(0);
+    }
+
+    100% {
+        transform: translateX(-50%);
+    }
+}
 
 .carousel-container {
     display: flex;
@@ -137,18 +242,14 @@ h2 {
 }
 
 .product-card {
-    background: #fff;
-    border-radius: 10px;
-    padding: 15px;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
-    text-align: center;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    align-items: center;
-    height: 320px;
-    /* Trava a altura padrão de todos os cartões */
-    transition: transform 0.2s, box-shadow 0.2s;
+    height: 100%;
+    /* Faz todos os cartões terem a mesma altura */
+    background-color: var(--Bege);
+    border: 2px solid var(--primaria);
+    border-radius: 8px;
+    overflow: hidden;
 }
 
 .product-card:hover {
@@ -157,39 +258,141 @@ h2 {
 }
 
 .product-card img {
-    max-width: 100%;
-    height: 160px;
+    width: 100%;
+    height: 180px;
+    /* Impede a imagem de ficar gigante no PC */
     object-fit: contain;
-    margin-bottom: 10px;
+    /* Mantém a proporção da foto sem cortar */
+    padding: 15px;
+    box-sizing: border-box;
 }
 
+/* TÍTULO QUE RESOLVE A SOBREPOSIÇÃO */
 .product-title {
-    font-size: 15px;
+    font-size: 14px;
     font-weight: bold;
+    text-align: center;
+    padding: 5px 15px;
+    white-space: normal;
+    line-height: 1.4;
+    flex-grow: 1;
+    /* Empurra o rodapé para longe do título */
+    color: #333;
     margin-bottom: 10px;
-    color: var(--preto);
-    overflow: hidden;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
 }
 
-.product-price {
-    font-size: 18px;
-    color: var(--primaria);
-    font-weight: bold;
+/* ==========================================
+   CAIXA DE PREÇO E BOTÃO (DESKTOP)
+   ========================================== */
+.rodape-produto {
+    display: flex;
+    flex-direction: column;
+    /* Volta a empilhar o preço em cima do botão */
+    align-items: center;
+    /* Centraliza os elementos */
+    width: 100%;
     margin-top: auto;
-    /* Mantém o preço sempre alinhado na parte inferior */
+    padding-top: 15px;
+    padding-bottom: 15px;
+    box-sizing: border-box;
 }
+
+.rodape-produto .product-price {
+    font-size: 20px;
+    /* Preço em destaque */
+    color: #008000;
+    /* Cor verde do preço */
+    font-weight: bold;
+    margin-bottom: 12px;
+    /* Espaço entre o preço e o botão */
+}
+
+.btn-whatsapp-produto {
+    display: inline-block;
+    background-color: #25D366;
+    /* Verde oficial do WhatsApp */
+    color: white;
+    text-decoration: none;
+    font-size: 18px;
+    font-weight: bold;
+    text-align: center;
+    padding: 10px 15px;
+    /* Deixa o botão mais "gordinho" */
+    border-radius: 5px;
+    width: 85%;
+    /* Botão largo, quase da largura do cartão */
+    max-width: 250px;
+    box-sizing: border-box;
+    transition: background-color 0.3s;
+}
+
+.btn-whatsapp-produto:hover {
+    background-color: #128C7E;
+}
+
+
 
 /* ==========================================
    ADAPTAÇÃO AUTOMÁTICA PARA TELEMÓVEL (Mobile)
    ========================================== */
 @media (max-width: 768px) {
 
+    /* ==========================================
+   SLOGAN MANUSCRITO NO CABEÇALHO
+   ========================================== */
     .logo {
-        max-height: 60px;
-        display: block;
-        margin: auto;
+        max-height: 45px !important;
+    }
+
+
+    .search-container {
+        width: 90% !important;
+        /* Força a caixa a ocupar quase toda a largura do telemóvel */
+        max-width: none !important;
+        /* Remove qualquer limite antigo */
+        display: flex;
+        justify-content: center;
+        margin: 0 auto;
+        /* Centraliza a barra perfeitamente */
+    }
+
+    #search-bar {
+        width: 100% !important;
+        /* Obriga a barra a esticar a 100% da caixa pai */
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        /* Essencial para o padding funcionar sem estourar o layout */
+
+        padding: 8px 20px !important;
+        /* Altura e espaço interno confortáveis */
+        border: 2px solid var(--secundaria, #FFC107);
+        border-radius: 35px;
+        outline: none;
+        font-size: 14px;
+        background-color: #fff;
+    }
+
+    .header-container {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        /* Garante que a logo fica à esquerda e a barra à direita */
+        width: 100%;
+    }
+
+    .slogan {
+        font-family: 'Dancing Script', cursive;
+        /* Aplica a fonte manuscrita */
+        font-size: 20px !important;
+        /* Tamanho elegante */
+        color: var(--secundaria);
+        /* Branco para destacar no verde */
+        text-align: center;
+        flex-grow: 1;
+        /* Faz a frase ocupar e centralizar no espaço livre do meio */
+        margin: 0 20px;
+        text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.2);
+        /* Sombra leve para leitura mais fácil */
     }
 
     /* 1. Forçar 2 colunas no Carrossel e no Catálogo */
@@ -245,14 +448,64 @@ h2 {
         color: #333;
     }
 
-    /* 5. Preços */
-    .produto .preco {
-        font-size: 16px !important;
-        text-align: center;
-        padding-bottom: 12px;
+    /* A caixa flexível que divide o espaço entre preço e botão */
+    .rodape-produto {
+        display: flex;
+        justify-content: space-between;
+        /* Empurra um para cada lado */
+        align-items: center;
+        /* Alinha os dois verticalmente ao centro */
+        width: 100%;
+        padding: 5px 8px 10px 8px;
+        box-sizing: border-box;
         margin-top: auto;
+        /* Garante que fiquem colados ao fundo do cartão */
+    }
+
+    /* O preço ajustado para a nova linha */
+    .product-price {
+        font-size: 14px !important;
         color: #008000;
         font-weight: bold;
+        margin: 0 !important;
+        /* Tira as margens para não desalinharem */
+    }
+
+    /* O seu botão, agora lado a lado */
+    /* BOTÃO WHATSAPP MOBILE (À prova de falhas) */
+    .btn-whatsapp-produto {
+        background-color: #25D366;
+        color: white;
+        text-decoration: none;
+        font-weight: bold;
+        text-align: center;
+        border-radius: 5px;
+        white-space: nowrap;
+        /* Não deixa a palavra quebrar */
+
+        /* 1. ANULA A LARGURA GIGANTE DO COMPUTADOR */
+        width: auto !important;
+
+        /* 2. CONTROLO DO TAMANHO DA LETRA */
+        font-size: 11px !important;
+
+        /* 3. CONTROLO DO PREENCHIMENTO (Altura vs Largura) */
+        /* Mude os números abaixo à vontade, o !important garante que vão funcionar */
+        padding: 5px 8px !important;
+    }
+
+    /* Adaptação do Slogan para Telemóvel */
+    .header-container {
+        flex-direction: column;
+        /* Empilha a logo, a frase e a barra de pesquisa */
+    }
+
+    .slogan {
+        font-size: 24px;
+        /* Letra um pouco mais pequena no telemóvel */
+        margin: 5px 0 15px 0;
+        /* Espaço entre a logo e a barra */
+        width: 100%;
     }
 }
 
@@ -284,4 +537,11 @@ h2 {
     width: 35px;
     height: 35px;
     margin: 0 !important;
+}
+
+/* Estilo do Botão do WhatsApp nos Produtos */
+
+.btn-whatsapp-produto:hover {
+    background-color: #128C7E;
+    /* Verde mais escuro ao passar o rato (PC) */
 }
