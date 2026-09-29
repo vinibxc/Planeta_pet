@@ -219,21 +219,27 @@ function renderProducts(filterText = "") {
             grid.className = 'products-grid';
 
             categoryProducts.forEach(product => {
-                // Verifica se a imagem é um link externo (começa com http) ou arquivo local
-                const imgPath = product.img.startsWith('http') ? product.img : `img/${product.img}`;
-                // --- VARIÁVEIS DO WHATSAPP (Adicionadas aqui) ---
+                // 1. Tratamento robusto da imagem (suporta link externo ou pasta local)
+                const imagemOriginal = product.image || product.img || 'default.png';
+                const imgPath = (imagemOriginal.startsWith('http://') || imagemOriginal.startsWith('https://'))
+                    ? imagemOriginal
+                    : `img/${imagemOriginal}`;
+
+                // 2. Tratamento do nome para evitar erros de aspas ao passar para o pop-up
+                const nomeSeguro = product.name.replace(/'/g, "\\'");
+
+                // --- VARIÁVEIS DO WHATSAPP ---
                 const mensagemTexto = `Olá vim pelo site, gostaria de saber se este produto ${product.name} ainda está disponivel`;
                 const linkWhatsapp = `https://wa.me/${numeroWhatsApp}?text=${encodeURIComponent(mensagemTexto)}`;
 
-                // CRIA O CARTÃO HTML PARA O PRODUTO ATUAL
-                // CRIA O CARTÃO HTML PARA O PRODUTO ATUAL
+                // CRIA O CARTÃO HTML COM O CLIQUE PARA ABRIR O MODAL/POP-UP
                 const cardHTML = `
-                    <div class="product-card">
+                    <div class="product-card" onclick="abrirModalProduto('${imgPath}', '${nomeSeguro}', ${product.price})" style="cursor: pointer;">
                         <img src="${imgPath}" alt="${product.name}" onerror="this.onerror=null; this.src='img/reserva.png'">
                         <div class="product-title">${product.name}</div>
                         
-                        <!-- NOVA CAIXA: Mantém o preço e botão na mesma linha -->
-                        <div class="rodape-produto">
+                        <!-- CAIXA: Mantém o preço e botão na mesma linha -->
+                        <div class="rodape-produto" onclick="event.stopPropagation()">
                             <div class="product-price">R$ ${product.price.toFixed(2).replace('.', ',')}</div>
                             <a href="${linkWhatsapp}" target="_blank" class="btn-whatsapp-produto">
                                 WhatsApp
@@ -257,7 +263,10 @@ function renderProducts(filterText = "") {
     });
 
     // Oculta a área do carrossel se o usuário estiver buscando algo ou se não houver destaques
-    document.querySelector('.carousel-section').style.display = (filterText === "" && hasHighlights) ? 'block' : 'none';
+    const carouselSection = document.querySelector('.carousel-section');
+    if (carouselSection) {
+        carouselSection.style.display = (filterText === "" && hasHighlights) ? 'block' : 'none';
+    }
 
     // Mensagem de "não encontrado"
     if (catalogContainer.innerHTML === "") {
@@ -277,15 +286,21 @@ function iniciarMostruarioAleatorio() {
 
     // 3. Renderiza os cartões tratando imagens locais e links externos
     track.innerHTML = itensAleatorios.map(product => {
+
+        // PASSO A: Descobre o nome ou link da imagem
         const imagemOriginal = product.image || product.img || 'default.png';
 
-        // Verifica se a imagem é um link externo (começa com http ou https) ou local
+        // PASSO B: Verifica se é um link externo (http) ou foto da pasta (img/)
         const imgPath = (imagemOriginal.startsWith('http://') || imagemOriginal.startsWith('https://'))
             ? imagemOriginal
             : `img/${imagemOriginal}`;
 
+        // PASSO C: Trata o nome do produto para evitar erros com aspas no pop-up
+        const nomeSeguro = product.name.replace(/'/g, "\\'");
+
+        // PASSO D: Constrói o cartão final e ativa a função de clique (abrirModalProduto)
         return `
-            <div class="mostruario-card">
+            <div class="mostruario-card" onclick="abrirModalProduto('${imgPath}', '${nomeSeguro}', ${product.price})">
                 <img src="${imgPath}" alt="${product.name}" onerror="this.src='img/Logo.png'">
                 <h4>${product.name}</h4>
                 <p>R$ ${product.price.toFixed(2).replace('.', ',')}</p>
@@ -297,6 +312,28 @@ function iniciarMostruarioAleatorio() {
 document.addEventListener('DOMContentLoaded', () => {
     iniciarMostruarioAleatorio();
 });
+
+// Função para abrir o pop-up com as informações da ração clicada
+function abrirModalProduto(imagem, nome, preco) {
+    document.getElementById('modal-img').src = imagem;
+    document.getElementById('modal-titulo').innerText = nome;
+    document.getElementById('modal-preco').innerText = 'R$ ' + preco.toFixed(2).replace('.', ',');
+
+    // Configurar o link do WhatsApp para enviar mensagem já com o nome da ração
+    // Substitua "5571999999999" pelo número real do Planeta Pet (com código do país 55 e DDD)
+    const numeroWhatsApp = "5571999999999";
+    const textoMensagem = encodeURIComponent(`Olá Planeta Pet! Tenho interesse no produto: ${nome}`);
+    document.getElementById('modal-whatsapp').href = `https://wa.me/${numeroWhatsApp}?text=${textoMensagem}`;
+
+    // Mostra o pop-up
+    document.getElementById('produto-modal').classList.add('ativo');
+}
+
+// Função para fechar o pop-up
+function fecharModalProduto() {
+    document.getElementById('produto-modal').classList.remove('ativo');
+}
+
 
 // Evento da Barra de Busca
 document.getElementById('search-bar').addEventListener('input', (e) => {
