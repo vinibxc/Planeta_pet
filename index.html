@@ -7,7 +7,7 @@
     <title>Planeta Pet - Catálogo</title>
     <!-- Adicione esta linha para puxar a fonte manuscrita -->
     <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=1.9">
+    <link rel="stylesheet" href="style.css?v=1.1">
     <link rel="icon" href="img/Logo.png" type="image/png">
 </head>
 
@@ -27,6 +27,23 @@
         </div>
     </header>
 
+    <!-- MENU DE CATEGORIAS (ABAS) -->
+    <nav class="menu-categorias-container">
+        <ul class="menu-categorias" id="menu-categorias">
+            <!-- O 'onclick' passa o nome exato da categoria e o próprio botão (this) -->
+            <li><button class="btn-categoria ativo" onclick="filtrarCategoria('Todas', this)">Página Inicial</button>
+            </li>
+            <li><button class="btn-categoria" onclick="filtrarCategoria('Rações', this)">Rações</button></li>
+            <li><button class="btn-categoria"
+                    onclick="filtrarCategoria('Medicamentos Pets', this)">Medicamentos</button></li>
+            <li><button class="btn-categoria"
+                    onclick="filtrarCategoria('Acessórios para Pets', this)">Acessórios</button></li>
+            <li><button class="btn-categoria" onclick="filtrarCategoria('Produtos para Aves', this)">Aves</button></li>
+            <li><button class="btn-categoria" onclick="filtrarCategoria('Produtos para Humanos', this)">Para
+                    Humanos</button></li>
+        </ul>
+    </nav>
+
     <!-- SECÇÃO DE MOSTRUÁRIO ALEATÓRIO -->
     <section class="mostruario-section">
         <div class="mostruario-container">
@@ -38,7 +55,7 @@
 
     <!-- Carrossel de Destaques -->
     <section class="carousel-section">
-        <h2>Destaques e Ofertas</h2>
+        <h2>PROMOÇÕES</h2>
         <div class="carousel-container" id="carousel">
             <!-- Preenchido via JavaScript -->
         </div>
@@ -56,7 +73,7 @@
         <img src="https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg" alt="WhatsApp">
     </a>
 
-    <script src="script.js?v=1.7"></script>
+    <script src="script.js?v=1.9"></script>
 </body>
 
 <!-- MODAL / POP-UP DE PRODUTO -->

@@ -9,6 +9,16 @@
     --preto: #333;
 }
 
+/* 1. CORREÇÃO DE ENQUADRAMENTO: Remove o scroll horizontal */
+html,
+body {
+    overflow-x: hidden;
+    /* Corta qualquer vazamento para a direita/esquerda */
+    width: 100%;
+    margin: 0;
+    padding: 0;
+}
+
 * {
     margin: 0;
     padding: 0;
@@ -17,7 +27,7 @@
 }
 
 body {
-    background-color: #faffe8;
+    background-color: #fdfff8;
     color: var(--preto);
 }
 
@@ -34,30 +44,21 @@ header {
     z-index: 100;
 }
 
-/* ==========================================
-   SLOGAN MANUSCRITO NO CABEÇALHO
-   ========================================== */
 .header-container {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    /* Garante que a logo fica à esquerda e a barra à direita */
     width: 100%;
 }
 
 .slogan {
     font-family: 'Dancing Script', cursive;
-    /* Aplica a fonte manuscrita */
     font-size: 32px;
-    /* Tamanho elegante */
     color: var(--secundaria);
-    /* Branco para destacar no verde */
     text-align: center;
     flex-grow: 1;
-    /* Faz a frase ocupar e centralizar no espaço livre do meio */
     margin: 0 20px;
     text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.2);
-    /* Sombra leve para leitura mais fácil */
 }
 
 .logo {
@@ -79,6 +80,78 @@ header {
     background-color: #fff;
 }
 
+
+/* ==========================================
+   MENU DE CATEGORIAS (Navegação em Abas)
+   ========================================== */
+.menu-categorias-container {
+    background-color: #fff;
+    border-bottom: 2px solid #eee;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    position: sticky;
+    top: 90px;
+    /* Ajuste este valor dependendo da altura do seu header para ficar preso no topo ao descer a página */
+    z-index: 99;
+}
+
+.menu-categorias {
+    display: flex;
+    list-style: none;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px;
+    overflow-x: auto;
+    /* Permite deslizar no telemóvel */
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Esconde a barra de scroll no menu de navegação */
+.menu-categorias::-webkit-scrollbar {
+    display: none;
+}
+
+.menu-categorias li {
+    flex-shrink: 0;
+}
+
+.btn-categoria {
+    background: none;
+    border: none;
+    padding: 15px 20px;
+    font-size: 16px;
+    font-weight: bold;
+    color: #666;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    transition: all 0.3s ease;
+    white-space: nowrap;
+    /* Não quebra o texto em duas linhas */
+}
+
+.btn-categoria:hover {
+    color: var(--primaria, #008000);
+}
+
+/* Estilo do botão quando a aba está selecionada */
+.btn-categoria.ativo {
+    color: var(--primaria, #008000);
+    border-bottom: 3px solid var(--secundaria, #FFC107);
+}
+
+/* Ajuste no mobile */
+@media (max-width: 768px) {
+    .menu-categorias-container {
+        top: 135px;
+        /* Compensa a altura maior do header no mobile */
+    }
+
+    .btn-categoria {
+        font-size: 14px;
+        padding: 12px 15px;
+    }
+}
+
 /* =======================================================
    SEÇÕES E TÍTULOS
    ======================================================= */
@@ -97,25 +170,24 @@ h2 {
     padding-bottom: 5px;
 }
 
-/* =======================================================
-   CARROSSEL DE DESTAQUES
-   ======================================================= */
 /* ==========================================
-   ESTILOS DO MOSTRUÁRIO ANIMADO (LARGURA TOTAL)
-   ========================================== */
-/* ==========================================
-   MOSTRUÁRIO DE PONTA A PONTA (SEM BORDAS)
+   MOSTRUÁRIO DE PONTA A PONTA (MARQUEE INFINITO)
    ========================================== */
 .mostruario-section {
     width: 100vw;
     position: relative;
-    /* Anula qualquer margem ou padding herdada do container pai */
     margin-left: calc(-50vw + 50%);
     margin-right: calc(-50vw + 50%);
     max-width: 100vw;
     margin-top: 30px;
     margin-bottom: 30px;
     overflow: hidden;
+
+    background-image: url('img/seu-fundo.png');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    padding: 20px 0;
 }
 
 .mostruario-section h2 {
@@ -132,33 +204,42 @@ h2 {
     padding: 10px 0;
 }
 
-/* Pista do carrossel */
 .mostruario-track {
     display: flex;
     gap: 20px;
     width: max-content;
-    animation: rolarMostruario 310s linear infinite;
+    animation: rolarMostruario 450s linear infinite;
 }
 
-/* Pausa ao passar o rato/dedo */
 .mostruario-container:hover .mostruario-track {
     animation-play-state: paused;
 }
 
-/* Card individual do mostruário */
+@keyframes rolarMostruario {
+    0% {
+        transform: translateX(0);
+    }
+
+    100% {
+        transform: translateX(-50%);
+    }
+}
+
+/* Card pequenino apenas para o mostruário infinito */
 .mostruario-card {
-    background: #fff;
-    border: 2px solid var(--secundaria, #FFC107);
+    background-color: var(--Bege);
+    border: 2px solid var(--primaria);
     border-radius: 15px;
     padding: 10px;
     width: 160px;
     flex-shrink: 0;
     text-align: center;
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    cursor: pointer;
 }
 
 .mostruario-card img {
-    max-width: 100px;
+    width: 100%;
     height: 100px;
     object-fit: contain;
     margin-bottom: 8px;
@@ -174,28 +255,29 @@ h2 {
 }
 
 .mostruario-card p {
-    font-size: 12px;
-    color: var(--primaria, #008000);
+    font-size: 14px;
+    color: #008000;
     font-weight: bold;
 }
 
-/* Animação de rotação contínua */
-@keyframes rolarMostruario {
-    0% {
-        transform: translateX(0);
-    }
-
-    100% {
-        transform: translateX(-50%);
-    }
-}
-
+/* =======================================================
+   CARROSSEL DE DESTAQUES E OFERTAS
+   ======================================================= */
 .carousel-container {
     display: flex;
     overflow-x: auto;
     gap: 20px;
     padding-bottom: 15px;
     scroll-snap-type: x mandatory;
+    align-items: stretch;
+    /* Faz todos terem a mesma altura */
+}
+
+/* 2. CORREÇÃO DOS CARDS DE DESTAQUE: Força a largura para não esmagar */
+.carousel-container .product-card {
+    flex: 0 0 260px;
+    /* Trava a largura exatamente como no Grid abaixo */
+    min-width: 260px;
 }
 
 .carousel-container::-webkit-scrollbar {
@@ -208,16 +290,15 @@ h2 {
 }
 
 /* =======================================================
-   ESTRUTURA DOS CARDS E PRODUTOS (CORRIGIDO)
+   CATÁLOGO (GRADE) E ESTILO PRINCIPAL DOS CARDS
    ======================================================= */
-
 .category-block {
     margin-bottom: 40px;
 }
 
 .category-title {
     font-size: 24px;
-    color: var(--secondary);
+    color: var(--secundaria);
     margin-bottom: 15px;
     text-transform: uppercase;
 }
@@ -225,31 +306,24 @@ h2 {
 .products-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    /* 4 produtos por linha no PC */
+    /* 4 produtos por linha */
     gap: 20px;
     padding: 20px;
     max-width: 1200px;
     margin: 0 auto;
 }
 
-.produto {
-    background: #fff;
-    border: 1px solid #ddd;
-    border-radius: 8px;
-    padding: 15px;
-    text-align: center;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
-}
-
+/* Design Restaurado do Card (Idêntico à sua imagem de referência) */
 .product-card {
     display: flex;
     flex-direction: column;
     height: 100%;
-    /* Faz todos os cartões terem a mesma altura */
     background-color: var(--Bege);
     border: 2px solid var(--primaria);
     border-radius: 8px;
     overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .product-card:hover {
@@ -260,69 +334,52 @@ h2 {
 .product-card img {
     width: 100%;
     height: 180px;
-    /* Impede a imagem de ficar gigante no PC */
     object-fit: contain;
-    /* Mantém a proporção da foto sem cortar */
     padding: 15px;
-    box-sizing: border-box;
+    background-color: transparent;
+    /* Mantém o fundo bege da caixa */
 }
 
-/* TÍTULO QUE RESOLVE A SOBREPOSIÇÃO */
 .product-title {
     font-size: 14px;
     font-weight: bold;
     text-align: center;
     padding: 5px 15px;
-    white-space: normal;
-    line-height: 1.4;
-    flex-grow: 1;
-    /* Empurra o rodapé para longe do título */
     color: #333;
-    margin-bottom: 10px;
+    flex-grow: 1;
+    /* Ocupa o espaço livre e empurra preço para o fundo */
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
-/* ==========================================
-   CAIXA DE PREÇO E BOTÃO (DESKTOP)
-   ========================================== */
+/* CAIXA DE PREÇO E BOTÃO */
 .rodape-produto {
     display: flex;
     flex-direction: column;
-    /* Volta a empilhar o preço em cima do botão */
     align-items: center;
-    /* Centraliza os elementos */
     width: 100%;
-    margin-top: auto;
-    padding-top: 15px;
-    padding-bottom: 15px;
-    box-sizing: border-box;
+    padding: 15px;
 }
 
 .rodape-produto .product-price {
     font-size: 20px;
-    /* Preço em destaque */
     color: #008000;
-    /* Cor verde do preço */
     font-weight: bold;
     margin-bottom: 12px;
-    /* Espaço entre o preço e o botão */
 }
 
 .btn-whatsapp-produto {
     display: inline-block;
     background-color: #25D366;
-    /* Verde oficial do WhatsApp */
     color: white;
     text-decoration: none;
     font-size: 18px;
     font-weight: bold;
     text-align: center;
     padding: 10px 15px;
-    /* Deixa o botão mais "gordinho" */
     border-radius: 5px;
-    width: 85%;
-    /* Botão largo, quase da largura do cartão */
-    max-width: 250px;
-    box-sizing: border-box;
+    width: 100%;
     transition: background-color 0.3s;
 }
 
@@ -332,187 +389,107 @@ h2 {
 
 
 
+
 /* ==========================================
    ADAPTAÇÃO AUTOMÁTICA PARA TELEMÓVEL (Mobile)
    ========================================== */
 @media (max-width: 768px) {
-
-    /* ==========================================
-   SLOGAN MANUSCRITO NO CABEÇALHO
-   ========================================== */
     .logo {
         max-height: 45px !important;
     }
 
-
     .search-container {
         width: 90% !important;
-        /* Força a caixa a ocupar quase toda a largura do telemóvel */
         max-width: none !important;
-        /* Remove qualquer limite antigo */
         display: flex;
         justify-content: center;
         margin: 0 auto;
-        /* Centraliza a barra perfeitamente */
     }
 
     #search-bar {
         width: 100% !important;
-        /* Obriga a barra a esticar a 100% da caixa pai */
         max-width: 100% !important;
-        box-sizing: border-box !important;
-        /* Essencial para o padding funcionar sem estourar o layout */
-
         padding: 8px 20px !important;
-        /* Altura e espaço interno confortáveis */
         border: 2px solid var(--secundaria, #FFC107);
         border-radius: 35px;
-        outline: none;
         font-size: 14px;
-        background-color: #fff;
     }
 
     .header-container {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        /* Garante que a logo fica à esquerda e a barra à direita */
-        width: 100%;
+        flex-direction: column;
     }
 
     .slogan {
-        font-family: 'Dancing Script', cursive;
-        /* Aplica a fonte manuscrita */
         font-size: 20px !important;
-        /* Tamanho elegante */
-        color: var(--secundaria);
-        /* Branco para destacar no verde */
-        text-align: center;
-        flex-grow: 1;
-        /* Faz a frase ocupar e centralizar no espaço livre do meio */
-        margin: 0 20px;
-        text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.2);
-        /* Sombra leve para leitura mais fácil */
+        margin: 5px 0 15px 0;
+        width: 100%;
     }
 
-    /* 1. Forçar 2 colunas no Carrossel e no Catálogo */
+    /* Transforma o Carrossel e o Catálogo em 2 colunas perfeitas no Telemóvel */
     .carousel-container,
-    .catalog-section .produtos-grid,
-    /* Caso o JS use esta classe */
-    .catalog-section div[class*="grid"] {
+    .products-grid {
         display: grid !important;
         grid-template-columns: repeat(2, 1fr) !important;
         gap: 10px !important;
         padding: 10px;
         width: 100%;
-        box-sizing: border-box;
         overflow-x: hidden !important;
-        /* Desativa o scroll horizontal antigo */
     }
 
-    /* 2. Cartões de Produto (Bordas limpas, sem espremer) */
-    .produto {
-        width: 100% !important;
-        box-sizing: border-box;
-        padding: 0 !important;
-        display: flex !important;
-        flex-direction: column !important;
-        background-color: #fff;
-        border: 1px solid #e0e0e0;
-        border-radius: 4px;
-        overflow: hidden;
-        min-width: 0;
+    /* 2. CORREÇÃO DOS CARDS DE DESTAQUE: Força a largura para não esmagar */
+    .carousel-container .product-card {
+        flex: 0 0 260px;
+        min-width: 260px;
+        height: auto;
+        /* Permite que o stretch funcione corretamente no carrossel */
     }
 
-    /* 3. Imagens (Maiores, fundo cinza e linha separadora) */
-    .produto img {
-        width: 100% !important;
-        height: 140px !important;
-        object-fit: contain !important;
-        padding: 15px;
-        box-sizing: border-box;
-        background-color: #fcfcfc;
-        border-bottom: 1px solid #e0e0e0;
-        margin: 0 !important;
-    }
-
-    /* 4. Títulos (Texto da esquerda para a direita) */
-    .produto h3 {
-        font-size: 13px !important;
-        text-align: center;
-        padding: 10px 8px 5px 8px;
-        margin: 0;
-        line-height: 1.3;
-        white-space: normal !important;
-        word-wrap: break-word;
-        color: #333;
-    }
-
-    /* A caixa flexível que divide o espaço entre preço e botão */
-    .rodape-produto {
+    /* Design Restaurado do Card */
+    .product-card {
         display: flex;
-        justify-content: space-between;
-        /* Empurra um para cada lado */
-        align-items: center;
-        /* Alinha os dois verticalmente ao centro */
-        width: 100%;
-        padding: 5px 8px 10px 8px;
-        box-sizing: border-box;
-        margin-top: auto;
-        /* Garante que fiquem colados ao fundo do cartão */
+        flex-direction: column;
+        align-self: stretch;
+        /* A MÁGICA: Força todos os cards a acompanharem a altura do cartão mais alto da linha */
+        background-color: var(--Bege);
+        border: 2px solid var(--primaria);
+        border-radius: 8px;
+        overflow: hidden;
+        cursor: pointer;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
 
-    /* O preço ajustado para a nova linha */
-    .product-price {
-        font-size: 14px !important;
-        color: #008000;
-        font-weight: bold;
-        margin: 0 !important;
-        /* Tira as margens para não desalinharem */
-    }
-
-    /* O seu botão, agora lado a lado */
-    /* BOTÃO WHATSAPP MOBILE (À prova de falhas) */
-    .btn-whatsapp-produto {
-        background-color: #25D366;
-        color: white;
-        text-decoration: none;
+    .product-title {
+        font-size: 14px;
         font-weight: bold;
         text-align: center;
-        border-radius: 5px;
-        white-space: nowrap;
-        /* Não deixa a palavra quebrar */
-
-        /* 1. ANULA A LARGURA GIGANTE DO COMPUTADOR */
-        width: auto !important;
-
-        /* 2. CONTROLO DO TAMANHO DA LETRA */
-        font-size: 11px !important;
-
-        /* 3. CONTROLO DO PREENCHIMENTO (Altura vs Largura) */
-        /* Mude os números abaixo à vontade, o !important garante que vão funcionar */
-        padding: 5px 8px !important;
+        padding: 5px 15px;
+        color: #333;
+        flex-grow: 1;
+        /* Ocupa o espaço livre e empurra o botão firmemente para o fundo */
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 50px;
+        /* Garante altura mínima para acomodar produtos de 2 linhas sem pular */
     }
 
-    /* Adaptação do Slogan para Telemóvel */
-    .header-container {
-        flex-direction: column;
-        /* Empilha a logo, a frase e a barra de pesquisa */
+    .rodape-produto {
+        padding: 10px !important;
     }
 
-    .slogan {
-        font-size: 24px;
-        /* Letra um pouco mais pequena no telemóvel */
-        margin: 5px 0 15px 0;
-        /* Espaço entre a logo e a barra */
-        width: 100%;
+    .rodape-produto .product-price {
+        font-size: 16px !important;
+    }
+
+    .btn-whatsapp-produto {
+        font-size: 14px !important;
+        padding: 8px !important;
     }
 }
 
 /* =======================================================
-   BOTÃO FLUTUANTE WHATSAPP
+   BOTÃO FLUTUANTE WHATSAPP (GERAL)
    ======================================================= */
-
 .whatsapp-btn {
     position: fixed;
     bottom: 25px;
@@ -536,18 +513,10 @@ h2 {
 .whatsapp-btn img {
     width: 35px;
     height: 35px;
-    margin: 0 !important;
-}
-
-/* Estilo do Botão do WhatsApp nos Produtos */
-
-.btn-whatsapp-produto:hover {
-    background-color: #128C7E;
-    /* Verde mais escuro ao passar o rato (PC) */
 }
 
 /* ==========================================
-   MODAL DE PRODUTO (POP-UP)
+   MODAL DE PRODUTO (POP-UP AMPLIADO)
    ========================================== */
 .modal-overlay {
     position: fixed;
@@ -556,27 +525,24 @@ h2 {
     width: 100vw;
     height: 100vh;
     background-color: rgba(0, 0, 0, 0.7);
-    /* Fundo escuro transparente */
     z-index: 9999;
-    /* Fica por cima de tudo no site */
     display: flex;
     align-items: center;
     justify-content: center;
     opacity: 0;
     visibility: hidden;
     transition: all 0.3s ease;
-    /* Animação suave */
 }
 
-/* Quando o modal recebe a classe 'ativo' pelo JavaScript */
 .modal-overlay.ativo {
     opacity: 1;
     visibility: visible;
 }
 
 .modal-content {
-    background-color: #fff;
+    background-color: #fff3e5;
     padding: 25px;
+    border: 3px solid var(--primaria, #008000);
     border-radius: 15px;
     width: 90%;
     max-width: 350px;
@@ -589,7 +555,6 @@ h2 {
 
 .modal-overlay.ativo .modal-content {
     transform: scale(1);
-    /* Efeito de zoom ao abrir */
 }
 
 .fechar-modal {
@@ -631,14 +596,8 @@ h2 {
     text-decoration: none;
     font-weight: bold;
     font-size: 16px;
-    transition: background 0.2s;
 }
 
 .btn-whatsapp:hover {
     background-color: #1ebe5d;
-}
-
-/* Sugestão: Adicione cursor de mãozinha nos cards do mostruário para o cliente saber que pode clicar */
-.mostruario-card {
-    cursor: pointer;
 }

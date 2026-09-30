@@ -1,18 +1,137 @@
 // =======================================================
 // CATÁLOGO DE PRODUTOS PLANETA PET
-// Adicione, remova ou edite os produtos abaixo.
 // =======================================================
 
+// --- VARIÁVEIS GLOBAIS ---
+const numeroWhatsApp = "5571999999999";
+let categoriaAtual = 'Todas'; // Define a aba inicial
+
+// --- FUNÇÃO DO MENU DE ABAS ---
+function filtrarCategoria(categoriaEscolhida, botaoClicado) {
+    categoriaAtual = categoriaEscolhida;
+
+    // Remove a classe 'ativo' de todos os botões do menu
+    const botoes = document.querySelectorAll('.btn-categoria');
+    botoes.forEach(btn => btn.classList.remove('ativo'));
+
+    // Adiciona a classe 'ativo' apenas ao botão clicado
+    if (botaoClicado) {
+        botaoClicado.classList.add('ativo');
+    }
+
+    // Mantém a pesquisa se o utilizador já tiver digitado algo
+    const textoBusca = document.getElementById('search-bar') ? document.getElementById('search-bar').value : "";
+    renderProducts(textoBusca);
+}
+
+// --- FUNÇÃO PRINCIPAL DE RENDERIZAÇÃO DOS PRODUTOS ---
+function renderProducts(filterText = "") {
+    const catalogContainer = document.getElementById('catalog');
+    const carouselContainer = document.getElementById('carousel');
+    const carouselSection = document.querySelector('.carousel-section');
+    const mostruarioInfinito = document.querySelector('.mostruario-section');
+
+    if (!catalogContainer || !carouselContainer) return;
+
+    catalogContainer.innerHTML = "";
+    carouselContainer.innerHTML = "";
+    let hasHighlights = false;
+
+    // 1. Filtra os produtos pela Aba e pela Pesquisa
+    let produtosVisiveis = products.filter(product => {
+        // Inteligência: Se o produto não tiver a propriedade 'aba' definida, assume que é 'Rações'
+        const abaDoProduto = product.aba || 'Rações';
+
+        const bateComAba = (categoriaAtual === 'Todas') || (abaDoProduto === categoriaAtual);
+        const bateComPesquisa = product.name.toLowerCase().includes(filterText.toLowerCase());
+
+        return bateComAba && bateComPesquisa;
+    });
+
+    // 2. Ordem das marcas (Títulos que separam as rações/produtos)
+    const marcasOrdem = [
+        "Xerife", "Foster", "Destak", "Gran Plus", "Quatree", "Billy Dog & Cat", "Nature",
+        "Alcanis", "Ammy dog", "Pitty", "Vittamax", "Quartz", "Faisca", "Snow", "Garf",
+        "Whiskas", "Receita especial", "Evolute", "Cafés e Doces", "Medicamentos", "Acessórios"
+    ];
+
+    // 3. Renderiza os blocos na tela
+    marcasOrdem.forEach(marca => {
+        const produtosDaMarca = produtosVisiveis.filter(p => p.category === marca);
+
+        if (produtosDaMarca.length > 0) {
+            const catBlock = document.createElement('div');
+            catBlock.className = 'category-block';
+
+            // Renderiza o título da marca/secção
+            catBlock.innerHTML = `<h3 class="category-title">${marca}</h3>`;
+
+            const grid = document.createElement('div');
+            grid.className = 'products-grid';
+
+            produtosDaMarca.forEach(product => {
+                const imagemOriginal = product.image || product.img || 'default.png';
+                const imgPath = (imagemOriginal.startsWith('http://') || imagemOriginal.startsWith('https://'))
+                    ? imagemOriginal
+                    : `img/${imagemOriginal}`;
+
+                const nomeSeguro = product.name.replace(/'/g, "\\'");
+                const mensagemTexto = `Olá vim pelo site, gostaria de saber se este produto ${product.name} ainda está disponivel`;
+                const linkWhatsapp = `https://wa.me/${numeroWhatsApp}?text=${encodeURIComponent(mensagemTexto)}`;
+
+                const cardHTML = `
+                    <div class="product-card" onclick="abrirModalProduto('${imgPath}', '${nomeSeguro}', ${product.price})">
+                        <img src="${imgPath}" alt="${product.name}" onerror="this.onerror=null; this.src='img/Logo.png'">
+                        <div class="product-title">${product.name}</div>
+                        <div class="rodape-produto" onclick="event.stopPropagation()">
+                            <div class="product-price">R$ ${product.price.toFixed(2).replace('.', ',')}</div>
+                            <a href="${linkWhatsapp}" target="_blank" class="btn-whatsapp-produto">WhatsApp</a>
+                        </div>
+                    </div>
+                `;
+
+                grid.innerHTML += cardHTML;
+
+                // Adiciona ao carrossel de destaques se for a Página Inicial e não houver filtro
+                if (product.highlight && filterText === "" && categoriaAtual === 'Todas') {
+                    carouselContainer.innerHTML += cardHTML;
+                    hasHighlights = true;
+                }
+            });
+
+            catBlock.appendChild(grid);
+            catalogContainer.appendChild(catBlock);
+        }
+    });
+
+    // Controla a visibilidade dos carrosséis: só aparecem na "Página Inicial" e sem pesquisa ativa
+    if (categoriaAtual === 'Todas' && filterText === "") {
+        if (carouselSection) carouselSection.style.display = hasHighlights ? 'block' : 'none';
+        if (mostruarioInfinito) mostruarioInfinito.style.display = 'block';
+    } else {
+        if (carouselSection) carouselSection.style.display = 'none';
+        if (mostruarioInfinito) mostruarioInfinito.style.display = 'none';
+    }
+
+    // Mensagem caso a aba não tenha produtos ou a pesquisa falhe
+    if (catalogContainer.innerHTML === "") {
+        catalogContainer.innerHTML = "<p style='text-align:center; padding: 20px; font-size: 18px; color: #666;'>Nenhum produto encontrado nesta secção.</p>";
+    }
+}
+
+// =======================================================
+// BASE DE DADOS DOS PRODUTOS
+// =======================================================
 const products = [
 
     // ---------------------------------------------------
-    // MARCA: XERIFE
+    // MARCA: XERIFE (Como não tem 'aba', o sistema assume automaticamente 'Rações')
     // ---------------------------------------------------
-    { name: "Xerife original (sabor carne) 25kg", category: "Xerife", price: 150.00, img: "Xerife original.png", highlight: true },
+    { name: "Xerife original (sabor carne) 25kg", category: "Xerife", price: 150.00, img: "Xerife original.png", highlight: false },
     { name: "Xerife original (sabor carne) 15kg", category: "Xerife", price: 103.00, img: "Xerife original.png", highlight: false },
     { name: "Xerife original (sabor carne) 7kg", category: "Xerife", price: 48.00, img: "Xerife original.png", highlight: false },
     { name: "Xerife protein (sabor carne e frango) 25kg", category: "Xerife", price: 179.00, img: "Xerife protein.png", highlight: false },
-    { name: "Xerife filhotes (sabor frango) 25kg", category: "Xerife", price: 225.00, img: "Xerife filhotes.png", highlight: true },
+    { name: "Xerife filhotes (sabor frango) 25kg", category: "Xerife", price: 225.00, img: "Xerife filhotes.png", highlight: false },
     { name: "Xerife filhotes (sabor frango) 7kg", category: "Xerife", price: 65.00, img: "Xerife filhotes.png", highlight: false },
     { name: "Xerife filhotes (sabor frango) 3kg", category: "Xerife", price: 34.99, img: "Xerife filhotes.png", highlight: false },
 
@@ -104,14 +223,14 @@ const products = [
     { name: "Ammy dog raças pequenas e medias 15kg", category: "Ammy dog", price: 130.00, img: "https://alinutri.ind.br/wp-content/uploads/2026/01/MODELO-SITE-PRODUTO-40.png", highlight: false },
     { name: "Ammy dog raças pequenas e medias 10kg", category: "Ammy dog", price: 82.00, img: "https://alinutri.ind.br/wp-content/uploads/2026/01/MODELO-SITE-PRODUTO-40.png", highlight: false },
     { name: "Ammy dog protein BCAA 15kg", category: "Ammy dog", price: 130.00, img: "https://alinutri.ind.br/wp-content/uploads/2026/01/MODELO-SITE-PRODUTO-38.png", highlight: false },
-    { name: "Ammy dog protein BCAA 10kg", category: "Ammy dog", price: 82.00, img: "https://alinutri.ind.br/wp-content/uploads/2026/01/MODELO-SITE-PRODUTO-38.png", highlight: true },
+    { name: "Ammy dog protein BCAA 10kg", category: "Ammy dog", price: 82.00, img: "https://alinutri.ind.br/wp-content/uploads/2026/01/MODELO-SITE-PRODUTO-38.png", highlight: false },
     { name: "Ammy dog filhotes (sabor carne e leite) 15kg", category: "Ammy dog", price: 147.00, img: "https://alinutri.ind.br/wp-content/uploads/2026/01/MODELO-SITE-PRODUTO-41.png", highlight: false },
     { name: "Ammy dog filhotes (sabor carne e leite) 10kg", category: "Ammy dog", price: 100.00, img: "https://alinutri.ind.br/wp-content/uploads/2026/01/MODELO-SITE-PRODUTO-41.png", highlight: false },
 
     // ---------------------------------------------------
     // MARCA: PITTY
     // ---------------------------------------------------
-    { name: "Pitty (sabor carne) 15kg", category: "Pitty", price: 88.00, img: "Pitty.png", highlight: true },
+    { name: "Pitty (sabor carne) 15kg", category: "Pitty", price: 88.00, img: "Pitty.png", highlight: false },
 
     // ---------------------------------------------------
     // MARCA: VITTAMAX
@@ -142,9 +261,9 @@ const products = [
     // ---------------------------------------------------
     { name: "Snow dog power raças medias e grandes (sabor frango, banana e amendoim) 15kg", category: "Snow", price: 178.00, img: "https://brazilianpetfoods.com.br/wp-content/uploads/2025/08/DENTE-DE-LEAO.png", highlight: false },
     { name: "Snow dog raças pequenas e minis (sabor cordeiro e hortelã) 15kg", category: "Snow", price: 140.00, img: "Snow_dog_raças_pequenas_e_minis.png", highlight: false },
-    { name: "Snow cat (sabores do mar) 25kg", category: "Snow", price: 245.00, img: "Snow_cat_sabores_do_mar.png", highlight: true },
+    { name: "Snow cat (sabores do mar) 25kg", category: "Snow", price: 245.00, img: "Snow_cat_sabores_do_mar.png", highlight: false },
     { name: "Snow cat (sabor peixe) 25kg", category: "Snow", price: 249.00, img: "Snow_cat_sabor_peixe.png", highlight: false },
-    { name: "Snow cat (sabor peixe) 10kg", category: "Snow", price: 100.00, img: "Snow_cat_sabor_peixe.png", highlight: true },
+    { name: "Snow cat (sabor peixe) 10kg", category: "Snow", price: 100.00, img: "Snow_cat_sabor_peixe.png", highlight: false },
 
     // ---------------------------------------------------
     // MARCA: GARF
@@ -174,131 +293,57 @@ const products = [
     { name: "Evolute raças pequenas e medias 15kg", category: "Evolute", price: 172.90, img: "https://alinutri.ind.br/wp-content/uploads/2023/09/2.png", highlight: false },
     { name: "Evolute raças grandes 1kg", category: "Evolute", price: 14.00, img: "https://alinutri.ind.br/wp-content/uploads/2023/09/evolute-site.png", highlight: false },
     { name: "Evolute filhotes 1kg", category: "Evolute", price: 14.00, img: "https://alinutri.ind.br/wp-content/uploads/2023/09/1.png", highlight: false },
+
+    // =======================================================
+    // NOVOS PRODUTOS (EXEMPLO DE COMO ADICIONAR COM A PROPRIEDADE 'aba')
+    // =======================================================
+    {
+        name: "Café Torrado Especial",
+        category: "Cafés e Doces",
+        price: 65.00,
+        img: "cafe.png",
+        highlight: false,
+        aba: "Produtos para Humanos" // <-- Adicione a aba nos novos produtos!
+    },
+    {
+        name: "Coador de pano",
+        category: "Cafés e Doces",
+        price: 15.00,
+        img: "coador.png",
+        highlight: false,
+        aba: "Produtos para Humanos" // <-- Adicione a aba nos novos produtos!
+    }
 ];
 
 // =======================================================
 // CONFIGURAÇÕES DO WHATSAPP DA LOJA
 // =======================================================
-const numeroWhatsApp = "5573982560240"; // INSIRA O DDD + NÚMERO DO WHATSAPP AQUI
+
 const msgPadrao = encodeURIComponent("Olá! Vim pelo site da Planeta Pet e gostaria de saber mais sobre os produtos.");
-document.getElementById('wa-btn').href = `https://wa.me/${numeroWhatsApp}?text=${msgPadrao}`;
-
-// =======================================================
-// LÓGICA DO SITE (Não precisa alterar nada daqui para baixo)
-// =======================================================
-
-// Define a ordem em que as categorias aparecerão na tela
-const categoryOrder = [
-    "Xerife", "Foster", "Destak", "Gran Plus", "Quatree", "Billy Dog & Cat", "Nature",
-    "Alcanis", "Ammy dog", "Pitty", "Vittamax", "Quartz", "Faisca", "Snow", "Garf",
-    "Whiskas", "Receita especial", "Evolute",
-    "Petiscos e Sachês", "Farmácia Veterinária", "Higiene e Estética",
-    "Acessórios e Comedouros", "Brinquedos", "Aves e Diversos"
-];
-
-function renderProducts(filterText = "") {
-    const catalogContainer = document.getElementById('catalog');
-    const carouselContainer = document.getElementById('carousel');
-
-    catalogContainer.innerHTML = "";
-    carouselContainer.innerHTML = "";
-
-    let hasHighlights = false;
-
-    // Renderiza as categorias na ordem definida acima
-    categoryOrder.forEach(category => {
-        const categoryProducts = products.filter(p => p.category === category && p.name.toLowerCase().includes(filterText.toLowerCase()));
-
-        if (categoryProducts.length > 0) {
-            // Cria o bloco da categoria
-            const catBlock = document.createElement('div');
-            catBlock.className = 'category-block';
-            catBlock.innerHTML = `<h3 class="category-title">${category}</h3>`;
-
-            const grid = document.createElement('div');
-            grid.className = 'products-grid';
-
-            categoryProducts.forEach(product => {
-                // 1. Tratamento robusto da imagem (suporta link externo ou pasta local)
-                const imagemOriginal = product.image || product.img || 'default.png';
-                const imgPath = (imagemOriginal.startsWith('http://') || imagemOriginal.startsWith('https://'))
-                    ? imagemOriginal
-                    : `img/${imagemOriginal}`;
-
-                // 2. Tratamento do nome para evitar erros de aspas ao passar para o pop-up
-                const nomeSeguro = product.name.replace(/'/g, "\\'");
-
-                // --- VARIÁVEIS DO WHATSAPP ---
-                const mensagemTexto = `Olá vim pelo site, gostaria de saber se este produto ${product.name} ainda está disponivel`;
-                const linkWhatsapp = `https://wa.me/${numeroWhatsApp}?text=${encodeURIComponent(mensagemTexto)}`;
-
-                // CRIA O CARTÃO HTML COM O CLIQUE PARA ABRIR O MODAL/POP-UP
-                const cardHTML = `
-                    <div class="product-card" onclick="abrirModalProduto('${imgPath}', '${nomeSeguro}', ${product.price})" style="cursor: pointer;">
-                        <img src="${imgPath}" alt="${product.name}" onerror="this.onerror=null; this.src='img/reserva.png'">
-                        <div class="product-title">${product.name}</div>
-                        
-                        <!-- CAIXA: Mantém o preço e botão na mesma linha -->
-                        <div class="rodape-produto" onclick="event.stopPropagation()">
-                            <div class="product-price">R$ ${product.price.toFixed(2).replace('.', ',')}</div>
-                            <a href="${linkWhatsapp}" target="_blank" class="btn-whatsapp-produto">
-                                WhatsApp
-                            </a>
-                        </div>
-                    </div>
-                `;
-
-                grid.innerHTML += cardHTML;
-
-                // Adiciona ao carrossel se for destaque e não houver filtro ativo
-                if (product.highlight && filterText === "") {
-                    carouselContainer.innerHTML += cardHTML;
-                    hasHighlights = true;
-                }
-            });
-
-            catBlock.appendChild(grid);
-            catalogContainer.appendChild(catBlock);
-        }
-    });
-
-    // Oculta a área do carrossel se o usuário estiver buscando algo ou se não houver destaques
-    const carouselSection = document.querySelector('.carousel-section');
-    if (carouselSection) {
-        carouselSection.style.display = (filterText === "" && hasHighlights) ? 'block' : 'none';
-    }
-
-    // Mensagem de "não encontrado"
-    if (catalogContainer.innerHTML === "") {
-        catalogContainer.innerHTML = "<p style='text-align:center; padding: 20px; font-size: 18px;'>Nenhum produto encontrado com esse nome.</p>";
-    }
+const btnFixo = document.getElementById('wa-btn');
+if (btnFixo) {
+    btnFixo.href = `https://wa.me/${numeroWhatsApp}?text=${msgPadrao}`;
 }
+
+// =======================================================
+// LÓGICA DO CARROSSEL INFINITO E MODAL
+// =======================================================
 
 function iniciarMostruarioAleatorio() {
     const track = document.getElementById('mostruario-track');
     if (!track || typeof products === 'undefined') return;
 
-    // 1. Baralha os produtos de forma aleatória
     let itensAleatorios = [...products].sort(() => Math.random() - 0.5);
-
-    // 2. Duplica os itens para criar o loop infinito perfeito
     itensAleatorios = [...itensAleatorios, ...itensAleatorios];
 
-    // 3. Renderiza os cartões tratando imagens locais e links externos
     track.innerHTML = itensAleatorios.map(product => {
-
-        // PASSO A: Descobre o nome ou link da imagem
         const imagemOriginal = product.image || product.img || 'default.png';
-
-        // PASSO B: Verifica se é um link externo (http) ou foto da pasta (img/)
         const imgPath = (imagemOriginal.startsWith('http://') || imagemOriginal.startsWith('https://'))
             ? imagemOriginal
             : `img/${imagemOriginal}`;
 
-        // PASSO C: Trata o nome do produto para evitar erros com aspas no pop-up
         const nomeSeguro = product.name.replace(/'/g, "\\'");
 
-        // PASSO D: Constrói o cartão final e ativa a função de clique (abrirModalProduto)
         return `
             <div class="mostruario-card" onclick="abrirModalProduto('${imgPath}', '${nomeSeguro}', ${product.price})">
                 <img src="${imgPath}" alt="${product.name}" onerror="this.src='img/Logo.png'">
@@ -313,32 +358,27 @@ document.addEventListener('DOMContentLoaded', () => {
     iniciarMostruarioAleatorio();
 });
 
-// Função para abrir o pop-up com as informações da ração clicada
 function abrirModalProduto(imagem, nome, preco) {
     document.getElementById('modal-img').src = imagem;
     document.getElementById('modal-titulo').innerText = nome;
     document.getElementById('modal-preco').innerText = 'R$ ' + preco.toFixed(2).replace('.', ',');
 
-    // Configurar o link do WhatsApp para enviar mensagem já com o nome da ração
-    // Substitua "5571999999999" pelo número real do Planeta Pet (com código do país 55 e DDD)
-    const numeroWhatsApp = "5571999999999";
     const textoMensagem = encodeURIComponent(`Olá Planeta Pet! Tenho interesse no produto: ${nome}`);
     document.getElementById('modal-whatsapp').href = `https://wa.me/${numeroWhatsApp}?text=${textoMensagem}`;
 
-    // Mostra o pop-up
     document.getElementById('produto-modal').classList.add('ativo');
 }
 
-// Função para fechar o pop-up
 function fecharModalProduto() {
     document.getElementById('produto-modal').classList.remove('ativo');
 }
 
-
-// Evento da Barra de Busca
-document.getElementById('search-bar').addEventListener('input', (e) => {
-    renderProducts(e.target.value);
-});
+const barraPesquisa = document.getElementById('search-bar');
+if (barraPesquisa) {
+    barraPesquisa.addEventListener('input', (e) => {
+        renderProducts(e.target.value);
+    });
+}
 
 // Inicializa a página
 renderProducts();
