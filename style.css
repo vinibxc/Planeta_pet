@@ -208,7 +208,7 @@ h2 {
     display: flex;
     gap: 20px;
     width: max-content;
-    animation: rolarMostruario 450s linear infinite;
+    animation: rolarMostruario 1100s linear infinite;
 }
 
 .mostruario-container:hover .mostruario-track {
