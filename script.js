@@ -4,7 +4,7 @@
 
 // --- VARIÁVEIS GLOBAIS ---
 const numeroWhatsApp = "5573988338069";
-let categoriaAtual = 'Todas'; // Define a aba inicial
+let categoriaAtual = 'PaginaInicial'; // Define a aba inicial como a nova página inicial
 
 // --- FUNÇÃO DO MENU DE ABAS ---
 function filtrarCategoria(categoriaEscolhida, botaoClicado) {
@@ -19,8 +19,13 @@ function filtrarCategoria(categoriaEscolhida, botaoClicado) {
         botaoClicado.classList.add('ativo');
     }
 
-    // Mantém a pesquisa se o utilizador já tiver digitado algo
-    const textoBusca = document.getElementById('search-bar') ? document.getElementById('search-bar').value : "";
+    // Limpa a barra de pesquisa ao mudar de aba (opcional, mas recomendado)
+    const barraPesquisa = document.getElementById('search-bar');
+    if (barraPesquisa && categoriaEscolhida !== 'Todas') {
+        barraPesquisa.value = "";
+    }
+
+    const textoBusca = barraPesquisa ? barraPesquisa.value : "";
     renderProducts(textoBusca);
 }
 
@@ -31,24 +36,56 @@ function renderProducts(filterText = "") {
     const carouselSection = document.querySelector('.carousel-section');
     const mostruarioInfinito = document.querySelector('.mostruario-section');
 
-    if (!catalogContainer || !carouselContainer) return;
+    // Nova div no HTML para os destaques da página inicial
+    const destaquesContainer = document.getElementById('produtos-destaque');
+
+    // Controle de visibilidade das seções principais
+    const secaoHome = document.getElementById('secao-home'); // Envolve o carrossel e destaques no HTML
+    const secaoCatalogo = document.getElementById('secao-catalogo'); // Envolve o catalogContainer no HTML
+
+    if (!catalogContainer) return;
 
     catalogContainer.innerHTML = "";
-    carouselContainer.innerHTML = "";
-    let hasHighlights = false;
+    if (carouselContainer) carouselContainer.innerHTML = "";
+    if (destaquesContainer) destaquesContainer.innerHTML = "";
 
-    // 1. Filtra os produtos pela Aba e pela Pesquisa
+    // 1. LÓGICA DA PÁGINA INICIAL
+    if (categoriaAtual === 'PaginaInicial' && filterText === "") {
+        // Mostra a Home, oculta o catálogo geral
+        if (secaoHome) secaoHome.style.display = 'block';
+        if (secaoCatalogo) secaoCatalogo.style.display = 'none';
+        if (carouselSection) carouselSection.style.display = 'block';
+        if (mostruarioInfinito) mostruarioInfinito.style.display = 'block';
+
+        // Renderiza apenas os produtos marcados como destaque (highlight: true)
+        const produtosDestaque = products.filter(p => p.highlight === true);
+
+        if (destaquesContainer && produtosDestaque.length > 0) {
+            produtosDestaque.forEach(product => {
+                destaquesContainer.innerHTML += criarCardProduto(product);
+            });
+        }
+        return; // Para a execução aqui, não renderiza o resto do catálogo
+    }
+
+    // 2. LÓGICA DO CATÁLOGO E ABAS (Se não for a página inicial ou se houver pesquisa)
+
+    // Oculta a Home e mostra o catálogo
+    if (secaoHome) secaoHome.style.display = 'none';
+    if (secaoCatalogo) secaoCatalogo.style.display = 'block';
+    if (carouselSection) carouselSection.style.display = 'none';
+    if (mostruarioInfinito) mostruarioInfinito.style.display = 'none';
+
+    // Filtra os produtos pela Aba e pela Pesquisa
     let produtosVisiveis = products.filter(product => {
-        // Inteligência: Se o produto não tiver a propriedade 'aba' definida, assume que é 'Rações'
         const abaDoProduto = product.aba || 'Rações';
-
         const bateComAba = (categoriaAtual === 'Todas') || (abaDoProduto === categoriaAtual);
         const bateComPesquisa = product.name.toLowerCase().includes(filterText.toLowerCase());
 
         return bateComAba && bateComPesquisa;
     });
 
-    // 2. Ordem das marcas (Títulos que separam as rações/produtos)
+    // Ordem das marcas
     const marcasOrdem = [
         "Xerife", "Foster", "Destak", "Gran Plus", "Quatree", "Billy Dog & Cat", "Nature",
         "Alcanis", "Ammy dog", "Pitty", "Vittamax", "Quartz", "Faisca", "Snow", "Garf",
@@ -57,48 +94,20 @@ function renderProducts(filterText = "") {
         "Coleiras e guias", "Enforcador de metal", "Shampoos", "Anti-xixi/coco", "Produtos de limpeza", "Perfumes"
     ];
 
-    // 3. Renderiza os blocos na tela
+    // Renderiza os blocos na tela
     marcasOrdem.forEach(marca => {
         const produtosDaMarca = produtosVisiveis.filter(p => p.category === marca);
 
         if (produtosDaMarca.length > 0) {
             const catBlock = document.createElement('div');
             catBlock.className = 'category-block';
-
-            // Renderiza o título da marca/secção
             catBlock.innerHTML = `<h3 class="category-title">${marca}</h3>`;
 
             const grid = document.createElement('div');
             grid.className = 'products-grid';
 
             produtosDaMarca.forEach(product => {
-                const imagemOriginal = product.image || product.img || 'default.png';
-                const imgPath = (imagemOriginal.startsWith('http://') || imagemOriginal.startsWith('https://'))
-                    ? imagemOriginal
-                    : `img/${imagemOriginal}`;
-
-                const nomeSeguro = product.name.replace(/'/g, "\\'");
-                const mensagemTexto = `Olá vim pelo site, gostaria de saber se este produto ${product.name} ainda está disponivel`;
-                const linkWhatsapp = `https://wa.me/${numeroWhatsApp}?text=${encodeURIComponent(mensagemTexto)}`;
-
-                const cardHTML = `
-                    <div class="product-card" onclick="abrirModalProduto('${imgPath}', '${nomeSeguro}', ${product.price})">
-                        <img src="${imgPath}" alt="${product.name}" onerror="this.onerror=null; this.src='img/Logo.png'">
-                        <div class="product-title">${product.name}</div>
-                        <div class="rodape-produto" onclick="event.stopPropagation()">
-                            <div class="product-price">R$ ${product.price.toFixed(2).replace('.', ',')}</div>
-                            <a href="${linkWhatsapp}" target="_blank" class="btn-whatsapp-produto">WhatsApp</a>
-                        </div>
-                    </div>
-                `;
-
-                grid.innerHTML += cardHTML;
-
-                // Adiciona ao carrossel de destaques se for a Página Inicial e não houver filtro
-                if (product.highlight && filterText === "" && categoriaAtual === 'Todas') {
-                    carouselContainer.innerHTML += cardHTML;
-                    hasHighlights = true;
-                }
+                grid.innerHTML += criarCardProduto(product);
             });
 
             catBlock.appendChild(grid);
@@ -106,21 +115,34 @@ function renderProducts(filterText = "") {
         }
     });
 
-    // Controla a visibilidade dos carrosséis: só aparecem na "Página Inicial" e sem pesquisa ativa
-    if (categoriaAtual === 'Todas' && filterText === "") {
-        if (carouselSection) carouselSection.style.display = hasHighlights ? 'block' : 'none';
-        if (mostruarioInfinito) mostruarioInfinito.style.display = 'block';
-    } else {
-        if (carouselSection) carouselSection.style.display = 'none';
-        if (mostruarioInfinito) mostruarioInfinito.style.display = 'none';
-    }
-
     // Mensagem caso a aba não tenha produtos ou a pesquisa falhe
     if (catalogContainer.innerHTML === "") {
         catalogContainer.innerHTML = "<p style='text-align:center; padding: 20px; font-size: 18px; color: #666;'>Nenhum produto encontrado nesta secção.</p>";
     }
 }
 
+// Função auxiliar para gerar o HTML do card do produto (evita repetição de código)
+function criarCardProduto(product) {
+    const imagemOriginal = product.image || product.img || 'default.png';
+    const imgPath = (imagemOriginal.startsWith('http://') || imagemOriginal.startsWith('https://'))
+        ? imagemOriginal
+        : `img/${imagemOriginal}`;
+
+    const nomeSeguro = product.name.replace(/'/g, "\\'");
+    const mensagemTexto = `Olá vim pelo site, gostaria de saber se este produto ${product.name} ainda está disponivel`;
+    const linkWhatsapp = `https://wa.me/${numeroWhatsApp}?text=${encodeURIComponent(mensagemTexto)}`;
+
+    return `
+        <div class="product-card" onclick="abrirModalProduto('${imgPath}', '${nomeSeguro}', ${product.price})">
+            <img src="${imgPath}" alt="${product.name}" loading="lazy" onerror="this.onerror=null; this.src='img/Logo.png'">
+            <div class="product-title">${product.name}</div>
+            <div class="rodape-produto" onclick="event.stopPropagation()">
+                <div class="product-price">R$ ${product.price.toFixed(2).replace('.', ',')}</div>
+                <a href="${linkWhatsapp}" target="_blank" class="btn-whatsapp-produto">WhatsApp</a>
+            </div>
+        </div>
+    `;
+}
 // =======================================================
 // BASE DE DADOS DOS PRODUTOS
 // =======================================================
@@ -308,11 +330,27 @@ const products = [
     { name: "Evolute filhotes 1kg", category: "Evolute", price: 14.00, img: "Evolute filhotes.png", highlight: false },
 
     // =======================================================
-    // PRODUTOS PARA HUMANOS (ABA: Produtos para Humanos)
+    // PRODUTOS PARA AVES (ABA: Produtos para Aves)
     // =======================================================
-    { name: "Café Torrado Especial", category: "Cafés e Doces", price: 65.00, img: "Cafe.png", highlight: false, aba: "Produtos para Humanos" },
-    { name: "Coador de pano", category: "Cafés e Doces", price: 8.00, img: "Coador de pano.png", highlight: false, aba: "Produtos para Humanos" },
-    { name: "Coador de pano (cabo de metal)", category: "Cafés e Doces", price: 10.00, img: "Coador de pano (cabo de metal).png", highlight: false, aba: "Produtos para Humanos" },
+    { name: "Milho", category: "Sementes", price: 2.50, img: "Milho.png", highlight: false, aba: "Produtos para Aves" },
+    { name: "Milho moido", category: "Sementes", price: 2.50, img: "Milho moido.png", highlight: false, aba: "Produtos para Aves" },
+    { name: "Semente de girassol", category: "Sementes", price: 10.00, img: "Semente de girassol.png", highlight: false, aba: "Produtos para Aves" },
+    { name: "Semente de girassol gigante", category: "Sementes", price: 16.00, img: "Semente de girassol gigante.png", highlight: false, aba: "Produtos para Aves" },
+    { name: "Semente para papagio", category: "Sementes", price: 16.00, img: "Semente para papagio.png", highlight: false, aba: "Produtos para Aves" },
+    { name: "Semente para calopsita", category: "Sementes", price: 12.00, img: "Semente para calopsita.png", highlight: false, aba: "Produtos para Aves" },
+    { name: "Semente para coleiro", category: "Sementes", price: 10.50, img: "Semente para coleiro.png", highlight: false, aba: "Produtos para Aves" },
+    { name: "Semente para canario", category: "Sementes", price: 11.99, img: "Semente para canario.png", highlight: false, aba: "Produtos para Aves" },
+    { name: "Painco mileto", category: "Sementes", price: 29.99, img: "Painco mileto.png", highlight: false, aba: "Produtos para Aves" },
+    { name: "Alimento completo para passaros Coleiro", category: "Sementes", price: 21.99, img: "Alimento completo para passaros Coleiro.png", highlight: false, aba: "Produtos para Aves" },
+
+    { name: "Banheira com gancho", category: "Acessórios para aves", price: 5.00, img: "Banheira com gancho.png", highlight: false, aba: "Produtos para Aves" },
+    { name: "Comedouro 1 furo com gancho", category: "Acessórios para aves", price: 4.50, img: "Comedouro 1 furo com gancho.png", highlight: false, aba: "Produtos para Aves" },
+    { name: "Comedouro 2 furos com gancho", category: "Acessórios para aves", price: 7.99, img: "Comedouro 2 furos com gancho.png", highlight: false, aba: "Produtos para Aves" },
+    { name: "Porta vitamina pequeno", category: "Acessórios para aves", price: 3.50, img: "Porta vitamina pequeno.png", highlight: false, aba: "Produtos para Aves" },
+    { name: "Porta vitamina medio", category: "Acessórios para aves", price: 4.50, img: "Porta vitamina medio.png", highlight: false, aba: "Produtos para Aves" },
+    { name: "Porta vitamina grande", category: "Acessórios para aves", price: 4.50, img: "Porta vitamina grande.png", highlight: false, aba: "Produtos para Aves" },
+    { name: "Bebedouro reto", category: "Acessórios para aves", price: 4.00, img: "Bebedouro reto.png", highlight: false, aba: "Produtos para Aves" },
+    { name: "Bebedouro tubular caçula palito", category: "Acessórios para aves", price: 4.00, img: "Bebedouro tubular caçula palito.png", highlight: false, aba: "Produtos para Aves" },
 
     // =======================================================
     // MEDICAMENTOS E INSETICIDAS (ABA: Medicamentos Pets)
@@ -339,8 +377,8 @@ const products = [
     { name: "Calmavet 30ml", category: "Medicamentos", price: 49.90, img: "Calmavet 30ml.png", highlight: false, aba: "Medicamentos Pets" },
     { name: "Otodermin 20ml", category: "Medicamentos", price: 41.00, img: "Otodermin 20ml.png", highlight: false, aba: "Medicamentos Pets" },
     { name: "Otovet 20ml", category: "Medicamentos", price: 47.60, img: "Otovet 20ml.png", highlight: false, aba: "Medicamentos Pets" },
-    { name: "Colírio 20ml", category: "Medicamentos", price: 24.99, img: "Colírio 20ml.png", highlight: false, aba: "Medicamentos Pets" },
-    { name: "Colírio 15ml", category: "Medicamentos", price: 0.00, img: "Colírio 15ml.png", highlight: false, aba: "Medicamentos Pets" },
+    { name: "Colírio 20ml", category: "Medicamentos", price: 24.99, img: "Colirio.png", highlight: false, aba: "Medicamentos Pets" },
+    { name: "Colírio 15ml", category: "Medicamentos", price: 0.00, img: "Colirio.png", highlight: false, aba: "Medicamentos Pets" },
     { name: "Inibidex", category: "Medicamentos", price: 10.00, img: "Inibidex.png", highlight: false, aba: "Medicamentos Pets" },
     { name: "Tussedan 100ml", category: "Medicamentos", price: 60.00, img: "Tussedan 100ml.png", highlight: false, aba: "Medicamentos Pets" },
     { name: "Tossicanis 90ml", category: "Medicamentos", price: 49.90, img: "Tossicanis 90ml.png", highlight: false, aba: "Medicamentos Pets" },
@@ -349,7 +387,7 @@ const products = [
     { name: "Matacura sabonete", category: "Medicamentos", price: 15.00, img: "Matacura sabonete.png", highlight: false, aba: "Medicamentos Pets" },
     { name: "Matabicheiras forte SV", category: "Medicamentos", price: 15.90, img: "Matabicheiras forte SV.png", highlight: false, aba: "Medicamentos Pets" },
     { name: "Indubras prata", category: "Medicamentos", price: 19.90, img: "Indubras prata.png", highlight: false, aba: "Medicamentos Pets" },
-    { name: "Terracan", category: "Medicamentos", price: 0.00, img: "Terracan.png", highlight: false, aba: "Medicamentos Pets" },
+    { name: "Terracam", category: "Medicamentos", price: 0.00, img: "Terracam.png", highlight: false, aba: "Medicamentos Pets" },
     { name: "Otovet 100ml", category: "Medicamentos", price: 29.90, img: "Otovet 100ml.png", highlight: false, aba: "Medicamentos Pets" },
     { name: "Kit otovet", category: "Medicamentos", price: 65.85, img: "Kit otovet.png", highlight: false, aba: "Medicamentos Pets" },
     { name: "Mectimax 3mg", category: "Medicamentos", price: 0.00, img: "Mectimax 3mg.png", highlight: false, aba: "Medicamentos Pets" },
@@ -361,9 +399,9 @@ const products = [
     { name: "Sabonete tiuran 80g", category: "Medicamentos", price: 39.99, img: "Sabonete tiuran 80g.png", highlight: false, aba: "Medicamentos Pets" },
     { name: "Shampoo e condicionador clorexidina 500ml", category: "Medicamentos", price: 28.00, img: "Shampoo e condicionador clorexidina 500ml.png", highlight: false, aba: "Medicamentos Pets" },
     { name: "Shampoo e condicionador 6 em 1 500ml", category: "Medicamentos", price: 25.00, img: "Shampoo e condicionador 6 em 1 500ml.png", highlight: false, aba: "Medicamentos Pets" },
-    { name: "Ultra lac", category: "Medicamentos", price: 160.00, img: "Ultra lac.png", highlight: false, aba: "Medicamentos Pets" },
-    { name: "Bombadog", category: "Medicamentos", price: 120.00, img: "Bombadog.png", highlight: false, aba: "Medicamentos Pets" },
-    { name: "Bomba gold", category: "Medicamentos", price: 150.00, img: "Bomba gold.png", highlight: false, aba: "Medicamentos Pets" },
+    { name: "Ultra lac", category: "Medicamentos", price: 160.00, img: "Ultra lac.png", highlight: true, aba: "Medicamentos Pets" },
+    { name: "Bombadog", category: "Medicamentos", price: 120.00, img: "Bombadog.png", highlight: true, aba: "Medicamentos Pets" },
+    { name: "Bombadog gold", category: "Medicamentos", price: 150.00, img: "Bombadog gold.png", highlight: true, aba: "Medicamentos Pets" },
     { name: "Calciofarm mix 120 ml", category: "Medicamentos", price: 40.00, img: "Calciofarm mix 120 ml.png", highlight: false, aba: "Medicamentos Pets" },
     { name: "Calciofarm mix 30 ml", category: "Medicamentos", price: 21.00, img: "Calciofarm mix 30 ml.png", highlight: false, aba: "Medicamentos Pets" },
     { name: "Glicopan pet 125ml", category: "Medicamentos", price: 76.00, img: "Glicopan pet 125ml.png", highlight: false, aba: "Medicamentos Pets" },
@@ -379,10 +417,10 @@ const products = [
     { name: "Thuya avicula naturrich", category: "Medicamentos", price: 8.50, img: "Thuya avicula naturrich.png", highlight: false, aba: "Medicamentos Pets" },
     { name: "Mosquito", category: "Medicamentos", price: 12.00, img: "Mosquito.png", highlight: false, aba: "Medicamentos Pets" },
     { name: "Defenza fluralaner 45mg 2~4,5kg", category: "Medicamentos", price: 58.00, img: "Defenza fluralaner 45mg 2~4,5kg.png", highlight: false, aba: "Medicamentos Pets" },
-    { name: "Defenza fluralaner 100mg 4,5~10kg", category: "Medicamentos", price: 60.00, img: "Defenza fluralaner 100mg 4,5~10kg.png", highlight: false, aba: "Medicamentos Pets" },
-    { name: "Defenza fluralaner 200mg 10~20kg", category: "Medicamentos", price: 68.00, img: "Defenza fluralaner 200mg 10~20kg.png", highlight: false, aba: "Medicamentos Pets" },
-    { name: "Defenza fluralaner 400mg 20~40kg", category: "Medicamentos", price: 94.00, img: "Defenza fluralaner 400mg 20~40kg.png", highlight: false, aba: "Medicamentos Pets" },
-    { name: "Defenza fluralaner 560mg 40~56kg", category: "Medicamentos", price: 105.00, img: "Defenza fluralaner 560mg 40~56kg.png", highlight: false, aba: "Medicamentos Pets" },
+    { name: "Defenza fluralaner 100mg 4,5~10kg", category: "Medicamentos", price: 60.00, img: "Defenza fluralaner 100mg 4,5~10kg.png", highlight: true, aba: "Medicamentos Pets" },
+    { name: "Defenza fluralaner 200mg 10~20kg", category: "Medicamentos", price: 68.00, img: "Defenza fluralaner 200mg 10~20kg.png", highlight: true, aba: "Medicamentos Pets" },
+    { name: "Defenza fluralaner 400mg 20~40kg", category: "Medicamentos", price: 94.00, img: "Defenza fluralaner 400mg 20~40kg.png", highlight: true, aba: "Medicamentos Pets" },
+    { name: "Defenza fluralaner 560mg 40~56kg", category: "Medicamentos", price: 105.00, img: "Defenza fluralaner 560mg 40~56kg.png", highlight: true, aba: "Medicamentos Pets" },
     { name: "Nexgard spectra 30,1-60kg", category: "Medicamentos", price: 149.90, img: "Nexgard spectra 30,1-60kg.png", highlight: false, aba: "Medicamentos Pets" },
     { name: "Nexgard spectra 3,6-7,5kg", category: "Medicamentos", price: 70.00, img: "Nexgard spectra 3,6-7,5kg.png", highlight: false, aba: "Medicamentos Pets" },
     { name: "Nexgard spectra 2-3,5kg", category: "Medicamentos", price: 85.90, img: "Nexgard spectra 2-3,5kg.png", highlight: false, aba: "Medicamentos Pets" },
@@ -399,8 +437,8 @@ const products = [
     { name: "Vermivet composto", category: "Medicamentos", price: 30.00, img: "Vermivet composto.png", highlight: false, aba: "Medicamentos Pets" },
     { name: "Vermiver filhote 20ml", category: "Medicamentos", price: 65.00, img: "Vermiver filhote 20ml.png", highlight: false, aba: "Medicamentos Pets" },
     { name: "Natu verm comprimido", category: "Medicamentos", price: 10.00, img: "Natu verm comprimido.png", highlight: false, aba: "Medicamentos Pets" },
-    { name: "Natu verm plus 4cp/10kg", category: "Medicamentos", price: 17.00, img: "Natu verm plus 4cp/10kg.png", highlight: false, aba: "Medicamentos Pets" },
-    { name: "Natu verm plus 2cp/25kg", category: "Medicamentos", price: 20.00, img: "Natu verm plus 2cp/25kg.png", highlight: false, aba: "Medicamentos Pets" },
+    { name: "Natu verm plus 4cp/10kg", category: "Medicamentos", price: 17.00, img: "Natu verm plus 4cp10kg.png", highlight: false, aba: "Medicamentos Pets" },
+    { name: "Natu verm plus 2cp/25kg", category: "Medicamentos", price: 20.00, img: "Natu verm plus 2cp25kg.png", highlight: false, aba: "Medicamentos Pets" },
     { name: "Avitrin VR", category: "Medicamentos", price: 29.90, img: "Avitrin VR.png", highlight: false, aba: "Medicamentos Pets" },
     { name: "Avitrin reprodução", category: "Medicamentos", price: 35.00, img: "Avitrin reprodução.png", highlight: false, aba: "Medicamentos Pets" },
     { name: "Avitrin Canto", category: "Medicamentos", price: 28.00, img: "Avitrin Canto.png", highlight: false, aba: "Medicamentos Pets" },
@@ -416,29 +454,6 @@ const products = [
     { name: "Cola rato", category: "Inseticidas", price: 6.00, img: "Cola rato.png", highlight: false, aba: "Medicamentos Pets" },
     { name: "TalfonTop 100g", category: "Inseticidas", price: 5.00, img: "TalfonTop 100g.png", highlight: false, aba: "Medicamentos Pets" },
     { name: "TalfonTop 1kg", category: "Inseticidas", price: 36.00, img: "TalfonTop 1kg.png", highlight: false, aba: "Medicamentos Pets" },
-
-    // =======================================================
-    // PRODUTOS PARA AVES (ABA: Produtos para Aves)
-    // =======================================================
-    { name: "Milho", category: "Sementes", price: 2.50, img: "Milho.png", highlight: false, aba: "Produtos para Aves" },
-    { name: "Milho moido", category: "Sementes", price: 2.50, img: "Milho moido.png", highlight: false, aba: "Produtos para Aves" },
-    { name: "Semente de girassol", category: "Sementes", price: 10.00, img: "Semente de girassol.png", highlight: false, aba: "Produtos para Aves" },
-    { name: "Semente de girassol gigante", category: "Sementes", price: 16.00, img: "Semente de girassol gigante.png", highlight: false, aba: "Produtos para Aves" },
-    { name: "Semente para papagio", category: "Sementes", price: 16.00, img: "Semente para papagio.png", highlight: false, aba: "Produtos para Aves" },
-    { name: "Semente para calopsita", category: "Sementes", price: 12.00, img: "Semente para calopsita.png", highlight: false, aba: "Produtos para Aves" },
-    { name: "Semente para coleiro", category: "Sementes", price: 10.50, img: "Semente para coleiro.png", highlight: false, aba: "Produtos para Aves" },
-    { name: "Semente para canario", category: "Sementes", price: 11.99, img: "Semente para canario.png", highlight: false, aba: "Produtos para Aves" },
-    { name: "Painco mileto", category: "Sementes", price: 29.99, img: "Painco mileto.png", highlight: false, aba: "Produtos para Aves" },
-    { name: "Alimento completo para passaros Coleiro", category: "Sementes", price: 21.99, img: "Alimento completo para passaros Coleiro.png", highlight: false, aba: "Produtos para Aves" },
-
-    { name: "Banheira com gancho", category: "Acessórios para aves", price: 5.00, img: "Banheira com gancho.png", highlight: false, aba: "Produtos para Aves" },
-    { name: "Comedouro 1 furo com gancho", category: "Acessórios para aves", price: 4.50, img: "Comedouro 1 furo com gancho.png", highlight: false, aba: "Produtos para Aves" },
-    { name: "Comedouro 2 furos com gancho", category: "Acessórios para aves", price: 7.99, img: "Comedouro 2 furos com gancho.png", highlight: false, aba: "Produtos para Aves" },
-    { name: "Porta vitamina pequeno", category: "Acessórios para aves", price: 3.50, img: "Porta vitamina pequeno.png", highlight: false, aba: "Produtos para Aves" },
-    { name: "Porta vitamina medio", category: "Acessórios para aves", price: 4.50, img: "Porta vitamina medio.png", highlight: false, aba: "Produtos para Aves" },
-    { name: "Porta vitamina grande", category: "Acessórios para aves", price: 4.50, img: "Porta vitamina grande.png", highlight: false, aba: "Produtos para Aves" },
-    { name: "Bebedouro reto", category: "Acessórios para aves", price: 4.00, img: "Bebedouro reto.png", highlight: false, aba: "Produtos para Aves" },
-    { name: "Bebedouro tubular caçula palito", category: "Acessórios para aves", price: 4.00, img: "Bebedouro tubular caçula palito.png", highlight: false, aba: "Produtos para Aves" },
 
     // =======================================================
     // ACESSÓRIOS PARA PETS (ABA: Acessórios para Pets)
@@ -615,9 +630,16 @@ const products = [
     { name: "Perfume passion Avi pet 120ml", category: "Perfumes", price: 16.00, img: "Perfume passion Avi pet 120ml.png", highlight: false, aba: "Higiene" },
     { name: "Perfume rich Avi pet 120ml", category: "Perfumes", price: 16.00, img: "Perfume rich Avi pet 120ml.png", highlight: false, aba: "Higiene" },
     { name: "Perfume tale baby pet 120ml", category: "Perfumes", price: 16.00, img: "Perfume tale baby pet 120ml.png", highlight: false, aba: "Higiene" },
-    { name: "Perfume legend Avi pet 120ml", category: "Perfumes", price: 16.00, img: "Perfume legend Avi pet 120ml.png", highlight: false, aba: "Higiene" }
-];
+    { name: "Perfume legend Avi pet 120ml", category: "Perfumes", price: 16.00, img: "Perfume legend Avi pet 120ml.png", highlight: false, aba: "Higiene" },
 
+    // =======================================================
+    // PRODUTOS PARA HUMANOS (ABA: Produtos para Humanos)
+    // =======================================================
+    { name: "Café Torrado Especial", category: "Cafés e Doces", price: 65.00, img: "Cafe.png", highlight: false, aba: "Produtos para Humanos" },
+    { name: "Coador de pano", category: "Cafés e Doces", price: 8.00, img: "Coador de pano.png", highlight: false, aba: "Produtos para Humanos" },
+    { name: "Coador de pano (cabo de metal)", category: "Cafés e Doces", price: 10.00, img: "Coador de pano (cabo de metal).png", highlight: false, aba: "Produtos para Humanos" },
+
+];
 // =======================================================
 // CONFIGURAÇÕES DO WHATSAPP DA LOJA
 // =======================================================
@@ -679,6 +701,10 @@ function fecharModalProduto() {
 const barraPesquisa = document.getElementById('search-bar');
 if (barraPesquisa) {
     barraPesquisa.addEventListener('input', (e) => {
+        // Se o usuário começar a digitar na Página Inicial, muda automaticamente para 'Todas' para procurar no catálogo todo
+        if (categoriaAtual === 'PaginaInicial' && e.target.value !== "") {
+            categoriaAtual = 'Todas';
+        }
         renderProducts(e.target.value);
     });
 }

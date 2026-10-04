@@ -30,52 +30,72 @@
     <!-- MENU DE CATEGORIAS (ABAS) -->
     <nav class="menu-categorias-container">
         <ul class="menu-categorias" id="menu-categorias">
-            <!-- O 'onclick' passa o nome exato da categoria e o próprio botão (this) -->
-            <li><button class="btn-categoria ativo" onclick="filtrarCategoria('Todas', this)">Página Inicial</button>
-            </li>
+            <!-- O botão da Página Inicial agora chama a aba 'PaginaInicial' no script.js -->
+            <li><button class="btn-categoria ativo" id="btn-home"
+                    onclick="filtrarCategoria('PaginaInicial', this)">Página Inicial</button></li>
+
+            <!-- O botão Todos os Produtos agora chama a aba 'Todas' -->
+            <li><button class="btn-categoria" id="btn-todos" onclick="filtrarCategoria('Todas', this)">Todos os
+                    Produtos</button></li>
+
             <li><button class="btn-categoria" onclick="filtrarCategoria('Rações', this)">Rações</button></li>
+            <li><button class="btn-categoria" onclick="filtrarCategoria('Produtos para Aves', this)">Aves</button></li>
             <li><button class="btn-categoria"
                     onclick="filtrarCategoria('Medicamentos Pets', this)">Medicamentos</button></li>
-
             <li><button class="btn-categoria" onclick="filtrarCategoria('Higiene', this)">Higiene</button></li>
             <li><button class="btn-categoria"
                     onclick="filtrarCategoria('Acessórios para Pets', this)">Acessórios</button></li>
-            <li><button class="btn-categoria" onclick="filtrarCategoria('Produtos para Aves', this)">Aves</button></li>
             <li><button class="btn-categoria" onclick="filtrarCategoria('Produtos para Humanos', this)">Para
                     Humanos</button></li>
         </ul>
     </nav>
 
-    <!-- SECÇÃO DE MOSTRUÁRIO ALEATÓRIO -->
-    <section class="mostruario-section">
-        <div class="mostruario-container">
-            <div class="mostruario-track" id="mostruario-track">
-                <!-- Os produtos serão injetados aqui via JavaScript -->
+    <!-- BLOCO 1: PÁGINA INICIAL -->
+    <section id="secao-home">
+        <!-- SECÇÃO DE MOSTRUÁRIO ALEATÓRIO -->
+        <section class="mostruario-section">
+            <div class="mostruario-container">
+                <div class="mostruario-track" id="mostruario-track">
+                    <!-- Os produtos serão injetados aqui via JavaScript -->
+                </div>
             </div>
-        </div>
-    </section>
-
-    <!-- Carrossel de Destaques -->
-    <section class="carousel-section">
-        <h2>PROMOÇÕES</h2>
-        <div class="carousel-container" id="carousel">
-            <!-- Preenchido via JavaScript -->
-        </div>
-    </section>
-
-    <!-- Categorias e Produtos -->
-    <main>
-        <section class="catalog-section" id="catalog">
-            <!-- Categorias preenchidas via JavaScript -->
         </section>
-    </main>
+
+        <!-- Carrossel de Promoções -->
+        <section class="carousel-section">
+            <h2>PROMOÇÕES</h2>
+            <div class="carousel-container" id="carousel">
+                <!-- Preenchido via JavaScript (se a lógica do carrossel antigo se mantiver) -->
+            </div>
+        </section>
+
+        <!-- Destaques Manuais (Produtos com highlight: true) -->
+        <section class="destaques-section" style="padding: 20px; max-width: 1200px; margin: 0 auto;">
+            <h2 style="text-align: center; color: #ff6b00; margin-bottom: 20px;">PRODUTOS EM DESTAQUE</h2>
+            <!-- Reaproveita a classe products-grid para manter o mesmo estilo dos cards no CSS -->
+            <div class="products-grid" id="produtos-destaque">
+                <!-- Os destaques serão injetados aqui via JavaScript -->
+            </div>
+        </section>
+    </section>
+
+    <!-- BLOCO 2: CATÁLOGO GERAL (Oculto ao iniciar) -->
+    <section id="secao-catalogo" style="display: none;">
+        <main>
+            <section class="catalog-section" id="catalog">
+                <!-- Categorias preenchidas via JavaScript -->
+            </section>
+        </main>
+    </section>
 
     <!-- Botão WhatsApp -->
     <a href="#" id="wa-btn" class="whatsapp-btn" target="_blank">
         <img src="https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg" alt="WhatsApp">
     </a>
 
-    <script src="script.js?v=2.4"></script>
+    <!-- Incrementada a versão do script para evitar cache do navegador durante os testes -->
+    <script src="script.js?v=2.5"></script>
+    <!--Ao atualizar a pasta img subir o comando " sudo chmod -R 755 /var/www/planeta_pet/ " no servidor-->
 </body>
 
 <!-- MODAL / POP-UP DE PRODUTO -->
