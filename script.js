@@ -3,7 +3,7 @@
 // =======================================================
 
 // --- VARIÁVEIS GLOBAIS ---
-const numeroWhatsApp = "5573988338069";
+const numeroWhatsApp = "5573982560240";
 let categoriaAtual = 'PaginaInicial'; // Define a aba inicial como a nova página inicial
 
 // --- FUNÇÃO DO MENU DE ABAS ---
@@ -87,10 +87,10 @@ function renderProducts(filterText = "") {
 
     // Ordem das marcas
     const marcasOrdem = [
-        "Xerife", "Foster", "Destak", "Gran Plus", "Quatree", "Billy Dog & Cat", "Nature",
+        "Xerife", "Foster", "Destak", "Gran Plus", "Quatree", "Quali day", "Billy Dog & Cat", "Nature",
         "Alcanis", "Ammy dog", "Pitty", "Vittamax", "Quartz", "Faisca", "Snow", "Garf",
         "Whiskas", "Receita especial", "Evolute", "Cafés e Doces", "Medicamentos", "Inseticidas",
-        "Sementes", "Acessórios para aves", "Acessórios", "Casas e camas", "Comedor", "Brinquedos",
+        "Sementes", "Ração para aves", "Acessórios para aves", "Acessórios", "Casas e camas", "Comedor", "Brinquedos",
         "Coleiras e guias", "Enforcador de metal", "Shampoos", "Anti-xixi/coco", "Produtos de limpeza", "Perfumes"
     ];
 
@@ -210,6 +210,12 @@ const products = [
     { name: "Quatree supreme natural gato castrado (sabor salmão, batata doce, brocolis e maçã) 2,5kg", category: "Quatree", price: 70.00, img: "Quatree supreme natural gato castrado (sabor salmao, batata doce, brocolis e maca).png", highlight: false },
     { name: "Quatree supreme natural gato castrado (sabor frango, batata doce, brocolis e maçã) 1kg", category: "Quatree", price: 20.00, img: "Quatree supreme natural gato castrado (sabor frango, batata doce, brocolis e maca).png", highlight: false },
     // ---------------------------------------------------
+    // MARCA: QUATREE
+    // ---------------------------------------------------
+    { name: "Quali day pro life sênior raças pequenas 2,5kg", category: "Quali day", price: 70.00, img: "Quali day pro life sênior raças pequenas.png", highlight: false },
+
+
+    // ---------------------------------------------------
     // MARCA: BILLY DOG & BILLY CAT
     // ---------------------------------------------------
     { name: "Billy dog (sabor carne e batata doce)25kg", category: "Billy Dog & Cat", price: 200.00, img: "Billy dog (sabor carne e batata doce).png", highlight: false },
@@ -295,13 +301,13 @@ const products = [
     // MARCA: SNOW (DOG & CAT)
     // ---------------------------------------------------
     { name: "Snow dog power raças medias e grandes (sabor frango, banana e amendoim) 15kg", category: "Snow", price: 200.00, img: "Snow dog power raças medias e grandes (sabor frango, banana e amendoim).png", highlight: false },
-    { name: "Snow dog raças pequenas e minis (sabor cordeiro e hortelã) 15kg", category: "Snow", price: 140.00, img: "Snow dog raças pequenas e minis (sabor cordeiro e hortelã).png", highlight: false },
+    { name: "Snow dog raças pequenas e minis (sabor cordeiro e hortelã) 15kg", category: "Snow", price: 149.00, img: "Snow dog raças pequenas e minis (sabor cordeiro e hortelã).png", highlight: false },
     { name: "Snow cat (sabores do mar) 25kg", category: "Snow", price: 245.00, img: "Snow cat (sabores do mar).png", highlight: false },
     { name: "Snow cat (sabor peixe) 25kg", category: "Snow", price: 249.00, img: "Snow cat (sabor peixe).png", highlight: false },
-    { name: "Snow cat (sabor peixe) 10kg", category: "Snow", price: 100.00, img: "Snow cat (sabor peixe).png", highlight: false },
+    { name: "Snow cat (sabor peixe) 10kg", category: "Snow", price: 105.00, img: "Snow cat (sabor peixe).png", highlight: false },
 
     // ---------------------------------------------------
-    // MARCA: GARF
+    // MARCA: GARF6
     // ---------------------------------------------------
     { name: "Garf mix 25kg", category: "Garf", price: 200.00, img: "Garf mix.png", highlight: false },
     { name: "Garf mix 10kg", category: "Garf", price: 80.00, img: "Garf mix.png", highlight: false },
@@ -332,25 +338,29 @@ const products = [
     // =======================================================
     // PRODUTOS PARA AVES (ABA: Produtos para Aves)
     // =======================================================
-    { name: "Milho", category: "Sementes", price: 2.50, img: "Milho.png", highlight: false, aba: "Produtos para Aves" },
-    { name: "Milho moido", category: "Sementes", price: 2.50, img: "Milho moido.png", highlight: false, aba: "Produtos para Aves" },
-    { name: "Semente de girassol", category: "Sementes", price: 10.00, img: "Semente de girassol.png", highlight: false, aba: "Produtos para Aves" },
-    { name: "Semente de girassol gigante", category: "Sementes", price: 16.00, img: "Semente de girassol gigante.png", highlight: false, aba: "Produtos para Aves" },
-    { name: "Semente para papagio", category: "Sementes", price: 16.00, img: "Semente para papagio.png", highlight: false, aba: "Produtos para Aves" },
-    { name: "Semente para calopsita", category: "Sementes", price: 12.00, img: "Semente para calopsita.png", highlight: false, aba: "Produtos para Aves" },
-    { name: "Semente para coleiro", category: "Sementes", price: 10.50, img: "Semente para coleiro.png", highlight: false, aba: "Produtos para Aves" },
-    { name: "Semente para canario", category: "Sementes", price: 11.99, img: "Semente para canario.png", highlight: false, aba: "Produtos para Aves" },
-    { name: "Painco mileto", category: "Sementes", price: 29.99, img: "Painco mileto.png", highlight: false, aba: "Produtos para Aves" },
+    { name: "Milho (L)", category: "Sementes", price: 2.50, img: "Milho.png", highlight: false, aba: "Produtos para Aves" },
+    { name: "Milho moido (L)", category: "Sementes", price: 2.50, img: "Milho moido.png", highlight: false, aba: "Produtos para Aves" },
+    { name: "Semente de girassol (kg)", category: "Sementes", price: 10.00, img: "Semente de girassol.png", highlight: false, aba: "Produtos para Aves" },
+    { name: "Semente de girassol gigante (kg)", category: "Sementes", price: 16.00, img: "Semente de girassol.png", highlight: false, aba: "Produtos para Aves" },
+    { name: "Semente para papagio (kg)", category: "Sementes", price: 16.00, img: "Semente para papagio.png", highlight: false, aba: "Produtos para Aves" },
+    { name: "Semente para calopsita (kg)", category: "Sementes", price: 12.00, img: "Semente para calopsita.png", highlight: false, aba: "Produtos para Aves" },
+    { name: "Semente para coleiro (kg)", category: "Sementes", price: 10.50, img: "Semente para coleiro.png", highlight: false, aba: "Produtos para Aves" },
+    { name: "Semente para canario (kg)", category: "Sementes", price: 11.99, img: "Semente para canario.png", highlight: false, aba: "Produtos para Aves" },
+    { name: "Painco mileto (kg)", category: "Sementes", price: 29.99, img: "Painco mileto.png", highlight: false, aba: "Produtos para Aves" },
     { name: "Alimento completo para passaros Coleiro", category: "Sementes", price: 21.99, img: "Alimento completo para passaros Coleiro.png", highlight: false, aba: "Produtos para Aves" },
-
+    //Ração para aves
+    { name: "Pintovita 25kg", category: "Ração para aves", price: 11.99, img: "Pintovita.png", highlight: false, aba: "Produtos para Aves" },
+    { name: "Pintovita 10kg", category: "Ração para aves", price: 11.99, img: "Pintovita.png", highlight: false, aba: "Produtos para Aves" },
+    { name: "Pintovita 5kg", category: "Ração para aves", price: 11.99, img: "Pintovita.png", highlight: false, aba: "Produtos para Aves" },
+    //Acessórios para aves
     { name: "Banheira com gancho", category: "Acessórios para aves", price: 5.00, img: "Banheira com gancho.png", highlight: false, aba: "Produtos para Aves" },
     { name: "Comedouro 1 furo com gancho", category: "Acessórios para aves", price: 4.50, img: "Comedouro 1 furo com gancho.png", highlight: false, aba: "Produtos para Aves" },
     { name: "Comedouro 2 furos com gancho", category: "Acessórios para aves", price: 7.99, img: "Comedouro 2 furos com gancho.png", highlight: false, aba: "Produtos para Aves" },
     { name: "Porta vitamina pequeno", category: "Acessórios para aves", price: 3.50, img: "Porta vitamina pequeno.png", highlight: false, aba: "Produtos para Aves" },
-    { name: "Porta vitamina medio", category: "Acessórios para aves", price: 4.50, img: "Porta vitamina medio.png", highlight: false, aba: "Produtos para Aves" },
-    { name: "Porta vitamina grande", category: "Acessórios para aves", price: 4.50, img: "Porta vitamina grande.png", highlight: false, aba: "Produtos para Aves" },
+    { name: "Porta vitamina medio", category: "Acessórios para aves", price: 4.50, img: "Porta vitamina pequeno.png", highlight: false, aba: "Produtos para Aves" },
+    { name: "Porta vitamina grande", category: "Acessórios para aves", price: 4.50, img: "Porta vitamina pequeno.png", highlight: false, aba: "Produtos para Aves" },
     { name: "Bebedouro reto", category: "Acessórios para aves", price: 4.00, img: "Bebedouro reto.png", highlight: false, aba: "Produtos para Aves" },
-    { name: "Bebedouro tubular caçula palito", category: "Acessórios para aves", price: 4.00, img: "Bebedouro tubular caçula palito.png", highlight: false, aba: "Produtos para Aves" },
+    { name: "Bebedouro tubular caçula palito", category: "Acessórios para aves", price: 4.00, img: "Bebedouro tubular cacula palito.png", highlight: false, aba: "Produtos para Aves" },
 
     // =======================================================
     // MEDICAMENTOS E INSETICIDAS (ABA: Medicamentos Pets)
@@ -401,7 +411,7 @@ const products = [
     { name: "Shampoo e condicionador 6 em 1 500ml", category: "Medicamentos", price: 25.00, img: "Shampoo e condicionador 6 em 1 500ml.png", highlight: false, aba: "Medicamentos Pets" },
     { name: "Ultra lac", category: "Medicamentos", price: 160.00, img: "Ultra lac.png", highlight: true, aba: "Medicamentos Pets" },
     { name: "Bombadog", category: "Medicamentos", price: 120.00, img: "Bombadog.png", highlight: true, aba: "Medicamentos Pets" },
-    { name: "Bombadog gold", category: "Medicamentos", price: 150.00, img: "Bombadog gold.png", highlight: true, aba: "Medicamentos Pets" },
+    { name: "Bombadog gold", category: "Medicamentos", price: 160.00, img: "Bombadog gold.png", highlight: true, aba: "Medicamentos Pets" },
     { name: "Calciofarm mix 120 ml", category: "Medicamentos", price: 40.00, img: "Calciofarm mix 120 ml.png", highlight: false, aba: "Medicamentos Pets" },
     { name: "Calciofarm mix 30 ml", category: "Medicamentos", price: 21.00, img: "Calciofarm mix 30 ml.png", highlight: false, aba: "Medicamentos Pets" },
     { name: "Glicopan pet 125ml", category: "Medicamentos", price: 76.00, img: "Glicopan pet 125ml.png", highlight: false, aba: "Medicamentos Pets" },
@@ -477,20 +487,20 @@ const products = [
     { name: "Cama aviper tamanho 1", category: "Casas e camas", price: 29.00, img: "Cama aviper tamanho.png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Cama aviper tamanho 4", category: "Casas e camas", price: 65.00, img: "Cama aviper tamanho.png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Cama aviper tamanho 5", category: "Casas e camas", price: 82.00, img: "Cama aviper tamanho.png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Cama Fofucho's pet azul (g)", category: "Casas e camas", price: 135.00, img: "Cama Fofucho's pet azul (g).png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Cama Fofucho's pet vermelha (m)", category: "Casas e camas", price: 99.00, img: "Cama Fofucho's pet vermelha (m).png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Cama Fofucho's pet roza (p)", category: "Casas e camas", price: 95.00, img: "Cama Fofucho's pet roza (p).png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Cama Fofucho's pet azul (g)", category: "Casas e camas", price: 135.00, img: "Cama Fofucho's pet azul.png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Cama Fofucho's pet vermelha (m)", category: "Casas e camas", price: 99.00, img: "Cama Fofucho's pet vermelha.png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Cama Fofucho's pet roza (p)", category: "Casas e camas", price: 95.00, img: "Cama Fofucho's pet roza.png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Cama dogs bed tamanho 2", category: "Casas e camas", price: 39.90, img: "Cama dogs bed tamanho 2.png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Cama Pró Canine tamanho 2", category: "Casas e camas", price: 39.90, img: "Cama Pró Canine tamanho 2.png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Cama colchão Fofucho's pet (m)", category: "Casas e camas", price: 85.00, img: "Cama colchão Fofucho's pet (m).png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Cama colchão Fofucho's pet (g)", category: "Casas e camas", price: 120.00, img: "Cama colchão Fofucho's pet (g).png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Cama colchão Fofucho's pet (g)", category: "Casas e camas", price: 120.00, img: "Cama colchão Fofucho's pet (m).png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Cama colchão Chickâo (m)", category: "Casas e camas", price: 89.99, img: "Cama colchão Chickâo (m).png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Cama colchão Chickâo (p)", category: "Casas e camas", price: 49.90, img: "Cama colchão Chickâo (p).png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Cama colchão Chickâo (p)", category: "Casas e camas", price: 49.90, img: "Cama colchão Chickâo (m).png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Casinha de tecido transportadora quadrada", category: "Casas e camas", price: 149.00, img: "Casinha de tecido transportadora quadrada.png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Casinha de tecido transportadora arredondada (p)", category: "Casas e camas", price: 99.00, img: "Casinha de tecido transportadora arredondada (p).png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Casinha de tecido transportadora arredondada (m)", category: "Casas e camas", price: 135.00, img: "Casinha de tecido transportadora arredondada (m).png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Bolsa de tecido transportadora arredondada (p)", category: "Casas e camas", price: 99.00, img: "Bolsa de tecido transportadora arredondada (p).png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Bolsa de tecido transportadora arredondada (m)", category: "Casas e camas", price: 129.00, img: "Bolsa de tecido transportadora arredondada (m).png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Casinha de tecido transportadora arredondada (p)", category: "Casas e camas", price: 99.00, img: "Casinha de tecido transportadora arredondada.png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Casinha de tecido transportadora arredondada (m)", category: "Casas e camas", price: 135.00, img: "Casinha de tecido transportadora arredondada.png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Bolsa de tecido transportadora arredondada (p)", category: "Casas e camas", price: 99.00, img: "Bolsa de tecido transportadora arredondada.png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Bolsa de tecido transportadora arredondada (m)", category: "Casas e camas", price: 129.00, img: "Bolsa de tecido transportadora arredondada.png", highlight: false, aba: "Acessórios para Pets" },
 
     { name: "Comedor duplo", category: "Comedor", price: 20.00, img: "Comedor duplo.png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Comedor duplo (G)", category: "Comedor", price: 30.00, img: "Comedor duplo (G).png", highlight: false, aba: "Acessórios para Pets" },
@@ -498,28 +508,29 @@ const products = [
     { name: "Comedor duplo formato de sapo", category: "Comedor", price: 25.00, img: "Comedor duplo formato de sapo.png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Comedor suspenso duplo", category: "Comedor", price: 30.00, img: "Comedor suspenso duplo.png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Comedor em formato de cachorro", category: "Comedor", price: 34.99, img: "Comedor em formato de cachorro.png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Comedor de plastico com valeta d'agua(m)", category: "Comedor", price: 9.99, img: "Comedor de plastico com valeta d'agua(m).png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Comedor de plastico com valeta d'agua (p)", category: "Comedor", price: 7.99, img: "Comedor de plastico com valeta d'agua (p).png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Comedor de plastico transparente com valeta d'agua (p)", category: "Comedor", price: 7.00, img: "Comedor de plastico transparente com valeta d'agua (p).png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Comedor de plastico com valeta d'agua (g)", category: "Comedor", price: 11.99, img: "Comedor de plastico com valeta d'agua (g).png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Comedor de plastico com valeta d'agua(m)", category: "Comedor", price: 9.99, img: "Comedor de plastico com valeta d'agua.png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Comedor de plastico com valeta d'agua (p)", category: "Comedor", price: 7.99, img: "Comedor de plastico com valeta d'agua.png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Comedor de plastico transparente com valeta d'agua (p)", category: "Comedor", price: 7.00, img: "Comedor de plastico transparente com valeta d'agua.png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Comedor de plastico com valeta d'agua (g)", category: "Comedor", price: 11.99, img: "Comedor de plastico com valeta d'agua.png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Comedor de plastico (gg)", category: "Comedor", price: 40.00, img: "Comedor de plastico (gg).png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Comedor de metal (p)", category: "Comedor", price: 19.90, img: "Comedor de metal (p).png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Comedor de metal (m)", category: "Comedor", price: 45.00, img: "Comedor de metal (m).png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Comedor de metal com valeta d'agua (m)", category: "Comedor", price: 47.00, img: "Comedor de metal com valeta d'agua (m).png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Comedor de metal com valeta d'agua (g)", category: "Comedor", price: 58.00, img: "Comedor de metal com valeta d'agua (g).png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Comedord de aluminiu (m)", category: "Comedor", price: 35.00, img: "Comedord de aluminiu (m).png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Comedor de metal (p)", category: "Comedor", price: 19.90, img: "Comedor de metal.png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Comedor de metal (m)", category: "Comedor", price: 45.00, img: "Comedor de metal.png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Comedor de metal com valeta d'agua (m)", category: "Comedor", price: 47.00, img: "Comedor de metal com valeta d'agua.png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Comedor de metal com valeta d'agua (g)", category: "Comedor", price: 58.00, img: "Comedor de metal com valeta d'agua.png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Comedor de aluminiu (m)", category: "Comedor", price: 35.00, img: "Comedor de aluminiu.png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Comedor suspenso duplo para gatos", category: "Comedor", price: 15.00, img: "Comedor suspenso duplo para gatos.png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Comedor suspenso para gatos", category: "Comedor", price: 15.00, img: "Comedor suspenso para gatos.png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Comedor suspenso para cães", category: "Comedor", price: 15.00, img: "Comedor suspenso para cães.png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Comedor suspenso para cães", category: "Comedor", price: 15.00, img: "Comedor suspenso para caes.png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Bebedouro para cães com pelos longos (bigodes)", category: "Comedor", price: 15.00, img: "Bebedouro para cães com pelos longos (bigodes).png", highlight: false, aba: "Acessórios para Pets" },
 
-    { name: "Galinha de borracha (p)", category: "Brinquedos", price: 5.99, img: "Galinha de borracha (p).png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Galinha de borracha (m)", category: "Brinquedos", price: 11.99, img: "Galinha de borracha (m).png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Galinha de borracha (g)", category: "Brinquedos", price: 19.99, img: "Galinha de borracha (g).png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Galinha de borracha (p)", category: "Brinquedos", price: 5.99, img: "Galinha de borracha.png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Galinha de borracha (m)", category: "Brinquedos", price: 11.99, img: "Galinha de borracha.png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Galinha de borracha (g)", category: "Brinquedos", price: 19.99, img: "Galinha de borracha.png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Chinelo de pano", category: "Brinquedos", price: 20.00, img: "Chinelo de pano.png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Pelucia de garrafa", category: "Brinquedos", price: 49.90, img: "Pelucia de garrafa.png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Cabo de guerra com bolinhas", category: "Brinquedos", price: 69.90, img: "Cabo de guerra com bolinhas.png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Pneu de brinquedo (G)", category: "Brinquedos", price: 40.00, img: "Pneu de brinquedo (G).png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Pneu de brinquedo (M)", category: "Brinquedos", price: 34.99, img: "Pneu de brinquedo (M).png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Pneu de brinquedo (G)", category: "Brinquedos", price: 40.00, img: "Pneu de brinquedo.png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Pneu de brinquedo (M)", category: "Brinquedos", price: 34.99, img: "Pneu de brinquedo.png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Cenoura de borracha", category: "Brinquedos", price: 20.00, img: "Cenoura de borracha.png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Milho de borracha", category: "Brinquedos", price: 20.00, img: "Milho de borracha.png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Botão patinha", category: "Brinquedos", price: 24.90, img: "Botão patinha.png", highlight: false, aba: "Acessórios para Pets" },
@@ -532,7 +543,6 @@ const products = [
     { name: "Bola de borracha com pontas 2D pet", category: "Brinquedos", price: 40.00, img: "Bola de borracha com pontas 2D pet.png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Base de carpete com bola fixada na mola", category: "Brinquedos", price: 29.90, img: "Base de carpete com bola fixada na mola.png", highlight: false, aba: "Acessórios para Pets" },
 
-    { name: "Coleira para gato com pingente", category: "Coleiras e guias", price: 15.00, img: "Coleira para gato com pingente.png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Peitoral + guia N0", category: "Coleiras e guias", price: 11.00, img: "Peitoral + guia.png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Peitoral + guia N0 de setin", category: "Coleiras e guias", price: 20.00, img: "Peitoral + guia de setin.png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Peitoral + guia N2", category: "Coleiras e guias", price: 14.00, img: "Peitoral + guia.png", highlight: false, aba: "Acessórios para Pets" },
@@ -542,37 +552,39 @@ const products = [
     { name: "Peitoral + guia N4", category: "Coleiras e guias", price: 20.00, img: "Peitoral + guia.png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Peitoral + guia N5", category: "Coleiras e guias", price: 22.00, img: "Peitoral + guia.png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Focinheira", category: "Coleiras e guias", price: 29.90, img: "Focinheira.png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Coleira com pingente em formato de osso personalizavel (m)", category: "Coleiras e guias", price: 20.00, img: "Coleira com pingente em formato de osso personalizavel (m).png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Coleira com pingente em formato de osso personalizavel (p)", category: "Coleiras e guias", price: 9.00, img: "Coleira com pingente em formato de osso personalizavel (p).png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Focinheira de metal", category: "Coleiras e guias", price: 29.90, img: "Focinheira de metal.png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Coleira para gato com pingente", category: "Coleiras e guias", price: 15.00, img: "Coleira para gato com pingente.png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Coleira com pingente em formato de osso personalizavel (m)", category: "Coleiras e guias", price: 20.00, img: "Coleira com pingente em formato de osso personalizavel.png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Coleira com pingente em formato de osso personalizavel (p)", category: "Coleiras e guias", price: 9.00, img: "Coleira com pingente em formato de osso personalizavel.png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Coleira de couro com pingente redondo personalizavel", category: "Coleiras e guias", price: 12.00, img: "Coleira de couro com pingente redondo personalizavel.png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Coleira pra gato com strass (gato)", category: "Coleiras e guias", price: 20.00, img: "Coleira pra gato com strass (gato).png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Coleira com guia", category: "Coleiras e guias", price: 15.00, img: "Coleira com guia.png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Coleira de plastico", category: "Coleiras e guias", price: 18.00, img: "Coleira de plastico.png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Fucinheira de metal", category: "Coleiras e guias", price: 40.00, img: "Fucinheira de metal.png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Peitoral confortavel (p)", category: "Coleiras e guias", price: 19.90, img: "Peitoral confortavel (p).png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Peitoral confortavel (m)", category: "Coleiras e guias", price: 19.90, img: "Peitoral confortavel (m).png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Coleira de nylon chata (m)", category: "Coleiras e guias", price: 15.00, img: "Coleira de nylon chata (m).png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Coleira de nylon chata (p)", category: "Coleiras e guias", price: 11.00, img: "Coleira de nylon chata (p).png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Coleira de nylon chata (g)", category: "Coleiras e guias", price: 18.00, img: "Coleira de nylon chata (g).png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Peitoral confortavel (p)", category: "Coleiras e guias", price: 19.90, img: "Peitoral confortavel.png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Peitoral confortavel (m)", category: "Coleiras e guias", price: 19.90, img: "Peitoral confortavel.png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Coleira de nylon chata (m)", category: "Coleiras e guias", price: 15.00, img: "Coleira de nylon chata.png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Coleira de nylon chata (p)", category: "Coleiras e guias", price: 11.00, img: "Coleira de nylon chata.png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Coleira de nylon chata (g)", category: "Coleiras e guias", price: 18.00, img: "Coleira de nylon chata.png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Coleira nylon chato reforçado listrada", category: "Coleiras e guias", price: 35.00, img: "Coleira nylon chato reforçado listrada.png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Coleira de couro (p)", category: "Coleiras e guias", price: 18.00, img: "Coleira de couro (p).png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Coleira de couro (g)", category: "Coleiras e guias", price: 30.00, img: "Coleira de couro (g).png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Coleira de couro (p)", category: "Coleiras e guias", price: 18.00, img: "Coleira de couro.png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Coleira de couro (g)", category: "Coleiras e guias", price: 30.00, img: "Coleira de couro.png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Cinto", category: "Coleiras e guias", price: 20.00, img: "Cinto.png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Guia + peitoral nailon", category: "Coleiras e guias", price: 22.00, img: "Guia + peitoral nailon.png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Guia retratil 3m", category: "Coleiras e guias", price: 39.90, img: "Guia retratil.png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Guia retratil 3m", category: "Coleiras e guias", price: 39.90, img: "Guia retratil 3m.png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Guia de silicone Neopro", category: "Coleiras e guias", price: 25.00, img: "Guia de silicone Neopro.png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Guia mãos livres", category: "Coleiras e guias", price: 53.90, img: "Guia mãos livres.png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Guia de nylon chata (G)", category: "Coleiras e guias", price: 20.00, img: "Guia de nylon chata (G).png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Guia de nylon chata (p)", category: "Coleiras e guias", price: 12.00, img: "Guia de nylon chata (p).png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Guia mãos livres", category: "Coleiras e guias", price: 53.90, img: "Guia maos livres.png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Guia de nylon chata (G)", category: "Coleiras e guias", price: 20.00, img: "Guia de nylon chata.png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Guia de nylon chata (p)", category: "Coleiras e guias", price: 12.00, img: "Guia de nylon chata.png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Guia nylon com estofado", category: "Coleiras e guias", price: 35.00, img: "Guia nylon com estofado.png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Guia de nylon", category: "Coleiras e guias", price: 28.00, img: "Guia de nylon.png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Guia mais peitoral de setin Casa de patas", category: "Coleiras e guias", price: 35.00, img: "Guia mais peitoral de setin Casa de patas.png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Guia mais peitoral de nylon chato (m)", category: "Coleiras e guias", price: 32.00, img: "Guia mais peitoral de nylon chato (m).png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Guia mais peitoral de nylon chato (g)", category: "Coleiras e guias", price: 32.00, img: "Guia mais peitoral de nylon chato (g).png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Guia meia corrente meia nylon 16mmx35cm (m)", category: "Coleiras e guias", price: 35.00, img: "Guia meia corrente meia nylon (m).png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Guia meia corrente meia nylon 16mmx60cm (g)", category: "Coleiras e guias", price: 40.00, img: "Guia meia corrente meia nylon (g).png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Guia mais peitoral de nylon chato (novas M)", category: "Coleiras e guias", price: 35.00, img: "Guia mais peitoral de nylon chato (novas M).png", highlight: false, aba: "Acessórios para Pets" },
-    { name: "Guia mais peitoral de nylon chato (novas g)", category: "Coleiras e guias", price: 40.00, img: "Guia mais peitoral de nylon chato (novas g).png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Guia mais peitoral de nylon chato (m)", category: "Coleiras e guias", price: 32.00, img: "Guia mais peitoral de nylon chato.png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Guia mais peitoral de nylon chato (g)", category: "Coleiras e guias", price: 32.00, img: "Guia mais peitoral de nylon chato.png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Guia meia corrente meia nylon 16mmx35cm (m)", category: "Coleiras e guias", price: 35.00, img: "Guia meia corrente meia nylon 16mmx35cm.png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Guia meia corrente meia nylon 16mmx60cm (g)", category: "Coleiras e guias", price: 40.00, img: "Guia meia corrente meia nylon 16mmx60cm.png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Guia mais peitoral de nylon chato (M)", category: "Coleiras e guias", price: 35.00, img: "Guia mais peitoral de nylon chato.png", highlight: false, aba: "Acessórios para Pets" },
+    { name: "Guia mais peitoral de nylon chato (g)", category: "Coleiras e guias", price: 40.00, img: "Guia mais peitoral de nylon chato.png", highlight: false, aba: "Acessórios para Pets" },
 
     { name: "Enforcador triplo chato 3,0x70", category: "Enforcador de metal", price: 49.00, img: "Enforcador triplo chato.png", highlight: false, aba: "Acessórios para Pets" },
     { name: "Enforcador triplo chato 2,5x50", category: "Enforcador de metal", price: 40.00, img: "Enforcador triplo chato.png", highlight: false, aba: "Acessórios para Pets" },
@@ -592,45 +604,46 @@ const products = [
     // =======================================================
     // HIGIENE ANIMAL (ABA: Higiene)
     // =======================================================
-    { name: "Shampoo neutro procão 500ml", category: "Shampoos", price: 18.00, img: "Shampoo neutro procão.png", highlight: false, aba: "Higiene" },
-    { name: "Shampoo filhote procão 500ml", category: "Shampoos", price: 18.00, img: "Shampoo filhote procão.png", highlight: false, aba: "Higiene" },
-    { name: "Shampoo Strawberry + marshmallow avipet 700ml", category: "Shampoos", price: 18.00, img: "Shampoo Strawberry + marshmallow avipet.png", highlight: false, aba: "Higiene" },
-    { name: "Shampoo aloe vera avipet 700ml", category: "Shampoos", price: 18.00, img: "Shampoo aloe vera avipet.png", highlight: false, aba: "Higiene" },
-    { name: "Shampoo sensitive skin avipet 700ml", category: "Shampoos", price: 18.00, img: "Shampoo sensitive skin avipet.png", highlight: false, aba: "Higiene" },
-    { name: "Shampoo neutro natural avipet 700ml", category: "Shampoos", price: 18.00, img: "Shampoo neutro natural avipet.png", highlight: false, aba: "Higiene" },
-    { name: "Shampoo filhotes puppies natural avipet 700ml", category: "Shampoos", price: 18.00, img: "Shampoo filhotes puppies natural avipet.png", highlight: false, aba: "Higiene" },
-    { name: "Shampoo pró canine plus 2x1 coco 700ml", category: "Shampoos", price: 18.00, img: "Shampoo pró canine plus 2x1 coco.png", highlight: false, aba: "Higiene" },
-    { name: "Shampoo neutro D-pantenol uau au 500ml", category: "Shampoos", price: 24.99, img: "Shampoo neutro D-pantenol uau au.png", highlight: false, aba: "Higiene" },
-    { name: "Shampoo pelos caros D-pantenol uau au 500ml", category: "Shampoos", price: 24.99, img: "Shampoo pelos caros D-pantenol uau au.png", highlight: false, aba: "Higiene" },
-    { name: "Shampoo dermoprotetor bem querer 300ml", category: "Shampoos", price: 69.90, img: "Shampoo dermoprotetor bem querer.png", highlight: false, aba: "Higiene" },
+    { name: "Shampoo neutro procão 500ml", category: "Shampoos", price: 18.00, img: "Shampoo neutro procao 500ml.png", highlight: false, aba: "Higiene" },
+    { name: "Shampoo filhote procão 500ml", category: "Shampoos", price: 18.00, img: "Shampoo filhote procao 500ml.png", highlight: false, aba: "Higiene" },
+    { name: "Shampoo Strawberry + marshmallow avipet 700ml", category: "Shampoos", price: 18.00, img: "Shampoo Strawberry + marshmallow avipet 700ml.png", highlight: false, aba: "Higiene" },
+    { name: "Shampoo aloe vera avipet 700ml", category: "Shampoos", price: 18.00, img: "Shampoo aloe vera avipet 700ml.png", highlight: false, aba: "Higiene" },
+    { name: "Shampoo sensitive skin avipet 700ml", category: "Shampoos", price: 18.00, img: "Shampoo sensitive skin avipet 700ml.png", highlight: false, aba: "Higiene" },
+    { name: "Shampoo neutro natural avipet 700ml", category: "Shampoos", price: 18.00, img: "Shampoo neutro natural avipet 700ml.png", highlight: false, aba: "Higiene" },
+    { name: "Shampoo filhotes puppies natural avipet 700ml", category: "Shampoos", price: 18.00, img: "Shampoo filhotes puppies natural avipet 700ml.png", highlight: false, aba: "Higiene" },
+    { name: "Shampoo pró canine plus 2x1 coco 700ml", category: "Shampoos", price: 18.00, img: "Shampoo pro canine plus 2x1 coco 700ml.png", highlight: false, aba: "Higiene" },
+    { name: "Shampoo neutro D-pantenol uau au 500ml", category: "Shampoos", price: 24.99, img: "Shampoo neutro D-pantenol uau au 500ml.png", highlight: false, aba: "Higiene" },
+    { name: "Shampoo pelos caros D-pantenol uau au 500ml", category: "Shampoos", price: 24.99, img: "Shampoo pelos caros D-pantenol uau au 500ml.png", highlight: false, aba: "Higiene" },
+    { name: "Shampoo dermoprotetor bem querer 300ml", category: "Shampoos", price: 69.90, img: "Shampoo dermoprotetor bem querer 300ml.png", highlight: false, aba: "Higiene" },
 
-    { name: "Tapete higiênico gold pads para cães 60x60cm", category: "Anti-xixi/coco", price: 3.00, img: "Tapete higienico gold pads para cães 60x60cm.png", highlight: false, aba: "Higiene" },
-    { name: "Tapete higiênico pro max 60x55xm", category: "Anti-xixi/coco", price: 12.00, img: "Tapete higienico pro max 60x55xm.png", highlight: false, aba: "Higiene" },
+    { name: "Tapete higiênico gold pads para cães 60x60cm", category: "Anti-xixi/coco", price: 3.00, img: "Tapete higienico gold pads para caes 60x60cm.png", highlight: false, aba: "Higiene" },
+    { name: "Tapete higiênico pro max 60x55cm", category: "Anti-xixi/coco", price: 12.00, img: "Tapete higienico pro max 60x55cm.png", highlight: false, aba: "Higiene" },
     { name: "Areia para gatos Avipet grãos tradicionais 4kg", category: "Anti-xixi/coco", price: 8.00, img: "Areia para gatos Avipet grãos tradicionais.png", highlight: false, aba: "Higiene" },
     { name: "Areia para gatos Avipet grãos finos perfumados 4kg", category: "Anti-xixi/coco", price: 8.00, img: "Areia para gatos Avipet grãos finos perfumados.png", highlight: false, aba: "Higiene" },
     { name: "Areia para gatos Avipet grãos medios 4kg", category: "Anti-xixi/coco", price: 8.00, img: "Areia para gatos Avipet grãos medios.png", highlight: false, aba: "Higiene" },
-    { name: "Areia para gatos 100% natural Docat original granulado 4kg", category: "Anti-xixi/coco", price: 8.00, img: "Areia para gatos 100% natural Docat original granulado.png", highlight: false, aba: "Higiene" },
+    { name: "Areia para gatos 100% natural Docat original granulado 4kg", category: "Anti-xixi/coco", price: 8.00, img: "Areia para gatos natural Docat original granulado.png", highlight: false, aba: "Higiene" },
     { name: "Areia para gatos Carecat tradicional 4kg", category: "Anti-xixi/coco", price: 15.00, img: "Areia para gatos Carecat tradicional.png", highlight: false, aba: "Higiene" },
     { name: "Areia para gatos Carecat perfumada 4kg", category: "Anti-xixi/coco", price: 15.00, img: "Areia para gatos Carecat perfumada.png", highlight: false, aba: "Higiene" },
     { name: "Kit higienico para gatos", category: "Anti-xixi/coco", price: 18.00, img: "Kit higienico para gatos.png", highlight: false, aba: "Higiene" },
     { name: "Escova de dentes", category: "Anti-xixi/coco", price: 5.00, img: "Escova de dentes.png", highlight: false, aba: "Higiene" },
+    { name: "Escova de dentes dedal", category: "Anti-xixi/coco", price: 5.00, img: "Escova de dentes dedal.png", highlight: false, aba: "Higiene" },
     { name: "Kit cata caca", category: "Anti-xixi/coco", price: 15.00, img: "Kit cata caca.png", highlight: false, aba: "Higiene" },
 
     { name: "Limpador nautralizador de odores 2L uau au", category: "Produtos de limpeza", price: 3.00, img: "Limpador nautralizador de odores 2L uau au.png", highlight: false, aba: "Higiene" },
     { name: "Limpa pisos neutraliza odores", category: "Produtos de limpeza", price: 14.99, img: "Limpa pisos neutraliza odores.png", highlight: false, aba: "Higiene" },
     { name: "kit xixi pode e xixi não pode Avi pet 530ml", category: "Produtos de limpeza", price: 9.99, img: "kit xixi pode e xixi não pode Avi pet 530ml.png", highlight: false, aba: "Higiene" },
 
-    { name: "Colônia baby bem querer", category: "Perfumes", price: 49.90, img: "Colonia baby bem querer.png", highlight: false, aba: "Higiene" },
+    { name: "Colônia baby bem querer 120ml", category: "Perfumes", price: 49.90, img: "Colonia baby bem querer.png", highlight: false, aba: "Higiene" },
     { name: "Colônia masculina good boy bem querer 120ml", category: "Perfumes", price: 49.90, img: "Colonia masculina good boy bem querer 120ml.png", highlight: false, aba: "Higiene" },
     { name: "Colônia masculina bad boy bem querer 120ml", category: "Perfumes", price: 49.90, img: "Colonia masculina bad boy bem querer 120ml.png", highlight: false, aba: "Higiene" },
     { name: "Colônia masculina lord bem querer 120ml", category: "Perfumes", price: 49.90, img: "Colonia masculina lord bem querer 120ml.png", highlight: false, aba: "Higiene" },
     { name: "Colônia feminina lady bem querer 120ml", category: "Perfumes", price: 49.90, img: "Colonia feminina lady bem querer 120ml.png", highlight: false, aba: "Higiene" },
     { name: "Colônia feminina princesa bem querer 120ml", category: "Perfumes", price: 49.90, img: "Colonia feminina princesa bem querer 120ml.png", highlight: false, aba: "Higiene" },
-    { name: "Perfume tale Avi pet 120ml", category: "Perfumes", price: 16.00, img: "Perfume tale Avi pet 120ml.png", highlight: false, aba: "Higiene" },
-    { name: "Perfume passion Avi pet 120ml", category: "Perfumes", price: 16.00, img: "Perfume passion Avi pet 120ml.png", highlight: false, aba: "Higiene" },
-    { name: "Perfume rich Avi pet 120ml", category: "Perfumes", price: 16.00, img: "Perfume rich Avi pet 120ml.png", highlight: false, aba: "Higiene" },
-    { name: "Perfume tale baby pet 120ml", category: "Perfumes", price: 16.00, img: "Perfume tale baby pet 120ml.png", highlight: false, aba: "Higiene" },
-    { name: "Perfume legend Avi pet 120ml", category: "Perfumes", price: 16.00, img: "Perfume legend Avi pet 120ml.png", highlight: false, aba: "Higiene" },
+    { name: "Perfume tale Avi pet 120ml", category: "Perfumes", price: 16.00, img: "Perfume Avi pet 120ml.png", highlight: false, aba: "Higiene" },
+    { name: "Perfume passion Avi pet 120ml", category: "Perfumes", price: 16.00, img: "Perfume Avi pet 120ml.png", highlight: false, aba: "Higiene" },
+    { name: "Perfume rich Avi pet 120ml", category: "Perfumes", price: 16.00, img: "Perfume Avi pet 120ml.png", highlight: false, aba: "Higiene" },
+    { name: "Perfume tale baby Avi pet 120ml", category: "Perfumes", price: 16.00, img: "Perfume Avi pet 120ml.png", highlight: false, aba: "Higiene" },
+    { name: "Perfume legend Avi pet 120ml", category: "Perfumes", price: 16.00, img: "Perfume Avi pet 120ml.png", highlight: false, aba: "Higiene" },
 
     // =======================================================
     // PRODUTOS PARA HUMANOS (ABA: Produtos para Humanos)

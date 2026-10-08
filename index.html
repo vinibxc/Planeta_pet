@@ -7,7 +7,9 @@
     <title>Planeta Pet - Catálogo</title>
     <!-- Adicione esta linha para puxar a fonte manuscrita -->
     <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=2.1">
+    <!-- Fonte temática para os títulos (Chewy) -->
+    <link href="https://fonts.googleapis.com/css2?family=Chewy&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=2.5">
     <link rel="icon" href="img/Logo.png" type="image/png">
 </head>
 
@@ -63,7 +65,6 @@
 
         <!-- Carrossel de Promoções -->
         <section class="carousel-section">
-            <h2>PROMOÇÕES</h2>
             <div class="carousel-container" id="carousel">
                 <!-- Preenchido via JavaScript (se a lógica do carrossel antigo se mantiver) -->
             </div>
@@ -71,7 +72,7 @@
 
         <!-- Destaques Manuais (Produtos com highlight: true) -->
         <section class="destaques-section" style="padding: 20px; max-width: 1200px; margin: 0 auto;">
-            <h2 style="text-align: center; color: #ff6b00; margin-bottom: 20px;">PRODUTOS EM DESTAQUE</h2>
+            <h2>PROMOÇÕES</h2>
             <!-- Reaproveita a classe products-grid para manter o mesmo estilo dos cards no CSS -->
             <div class="products-grid" id="produtos-destaque">
                 <!-- Os destaques serão injetados aqui via JavaScript -->
@@ -92,10 +93,46 @@
     <a href="#" id="wa-btn" class="whatsapp-btn" target="_blank">
         <img src="https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg" alt="WhatsApp">
     </a>
+    <!-- Botão Google Maps -->
+    <a href="https://share.google/k2daDHMpK5ANQDurm" id="maps-btn" class="maps-btn" target="_blank"
+        title="Visite a loja e deixe sua avaliação!">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/a/aa/Google_Maps_icon_%282020%29.svg"
+            alt="Google Maps">
+    </a>
 
     <!-- Incrementada a versão do script para evitar cache do navegador durante os testes -->
-    <script src="script.js?v=2.5"></script>
+    <script src="script.js?v=3.0"></script>
     <!--Ao atualizar a pasta img subir o comando " sudo chmod -R 755 /var/www/planeta_pet/ " no servidor-->
+
+
+    <!-- ==========================================
+         RODAPÉ DO SITE
+         ========================================== -->
+    <footer class="site-footer">
+        <div class="footer-container">
+            <!-- Esquerda: Informações da Loja -->
+            <div class="footer-loja">
+                <h4>Planeta Pet</h4>
+                <p>CNPJ: 59.117.227/0001-64</p>
+                <p>Endereço: Av. Paralela, N11 - Stella Reis</p>
+                <p>Eunápolis - BA, Brasil</p>
+                <p>Contato: (73) 9 8256-0240</p>
+            </div>
+
+            <!-- Centro: Logo da Loja -->
+            <div class="footer-logo">
+                <!-- Se a sua logo original tiver letras pretas que somem no fundo verde, use a logo branca aqui (se tiver) ou deixe a formatação CSS cuidar do fundo -->
+                <img src="img/Logo.png" alt="Logo Planeta Pet">
+            </div>
+
+            <!-- Direita: Créditos do Criador -->
+            <div class="footer-criador">
+                <h4>Desenvolvido por</h4>
+                <p>Vinícius Xavier</p>
+                <p>Contato: (73) 9 8833-8069</p>
+            </div>
+        </div>
+    </footer>
 </body>
 
 <!-- MODAL / POP-UP DE PRODUTO -->

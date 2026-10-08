@@ -163,11 +163,19 @@ section {
 }
 
 h2 {
-    color: var(--primaria);
+    color: var(--primaria, #008000);
+    font-family: 'Chewy', cursive;
+    font-size: 50px;
+    /* Ajuste o tamanho conforme preferir */
+    letter-spacing: 5px;
+    /* Espaçamento para dar um ar mais desenhado */
+    font-weight: normal;
+    /* A fonte Chewy já é naturalmente grossa */
+    text-align: center;
     margin-bottom: 20px;
-    border-bottom: 3px solid var(--secundaria);
+    border-bottom: 5px solid var(--primaria, #008000);
     display: inline-block;
-    padding-bottom: 5px;
+    padding-bottom: 2px;
 }
 
 /* ==========================================
@@ -387,8 +395,52 @@ h2 {
     background-color: #128C7E;
 }
 
+/* ==========================================
+   BOTÕES FLUTUANTES (WHATSAPP E MAPS)
+   ========================================== */
+.whatsapp-btn,
+.maps-btn {
+    position: fixed;
+    right: 25px;
+    /* Eixo central perfeitamente igual para ambos */
+    width: 60px;
+    /* Tamanho exato igual */
+    height: 60px;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+    z-index: 1000;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
 
+/* Posição Vertical (Empilhamento) */
+.whatsapp-btn {
+    bottom: 25px;
+    background-color: #25d366;
+}
 
+.maps-btn {
+    bottom: 100px;
+    /* 25px de base + 60px do botão + 15px de margem */
+    background-color: #ffffff;
+}
+
+/* Tamanho das Imagens/Ícones dentro dos botões flutuantes */
+.whatsapp-btn img,
+.maps-btn img {
+    width: 35px;
+    height: 35px;
+    object-fit: contain;
+}
+
+/* Efeito ao passar o rato nos flutuantes */
+.whatsapp-btn:hover,
+.maps-btn:hover {
+    transform: scale(1.1);
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
+}
 
 /* ==========================================
    ADAPTAÇÃO AUTOMÁTICA PARA TELEMÓVEL (Mobile)
@@ -436,12 +488,12 @@ h2 {
         overflow-x: hidden !important;
     }
 
-    /* 2. CORREÇÃO DOS CARDS DE DESTAQUE: Força a largura para não esmagar */
+    /* CORREÇÃO: Remove o min-width de 260px que "esmagava" os cards no celular */
     .carousel-container .product-card {
-        flex: 0 0 260px;
-        min-width: 260px;
+        flex: unset !important;
+        min-width: 0 !important;
+        width: 100% !important;
         height: auto;
-        /* Permite que o stretch funcione corretamente no carrossel */
     }
 
     /* Design Restaurado do Card */
@@ -449,7 +501,6 @@ h2 {
         display: flex;
         flex-direction: column;
         align-self: stretch;
-        /* A MÁGICA: Força todos os cards a acompanharem a altura do cartão mais alto da linha */
         background-color: var(--Bege);
         border: 2px solid var(--primaria);
         border-radius: 8px;
@@ -458,32 +509,52 @@ h2 {
         transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
 
+    /* CORREÇÃO: Garante que as imagens não esticam na vertical e fiquem quadradas */
+    .product-card img,
+    .mostruario-card img {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1 / 1;
+        object-fit: contain;
+        padding: 5px;
+        /* Dá um respiro à imagem */
+    }
+
     .product-title {
-        font-size: 14px;
+        font-size: 13px !important;
+        /* Ligeiramente menor para caber melhor */
         font-weight: bold;
         text-align: center;
-        padding: 5px 15px;
+        padding: 5px 8px;
         color: #333;
         flex-grow: 1;
-        /* Ocupa o espaço livre e empurra o botão firmemente para o fundo */
         display: flex;
         align-items: center;
         justify-content: center;
-        min-height: 50px;
-        /* Garante altura mínima para acomodar produtos de 2 linhas sem pular */
+        min-height: 45px;
     }
 
+    /* CORREÇÃO: Coloca o botão embaixo do preço para não faltar largura */
     .rodape-produto {
-        padding: 10px !important;
+        padding: 8px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        /* Empilha preço e botão */
+        align-items: center !important;
+        gap: 5px !important;
     }
 
     .rodape-produto .product-price {
-        font-size: 16px !important;
+        font-size: 15px !important;
     }
 
     .btn-whatsapp-produto {
-        font-size: 14px !important;
-        padding: 8px !important;
+        width: 100% !important;
+        /* Botão ocupa toda a largura do rodapé */
+        text-align: center;
+        font-size: 13px !important;
+        padding: 6px !important;
+        box-sizing: border-box;
     }
 }
 
@@ -600,4 +671,112 @@ h2 {
 
 .btn-whatsapp:hover {
     background-color: #1ebe5d;
+}
+
+/* =======================================================
+   RODAPÉ (FOOTER)
+   ======================================================= */
+.site-footer {
+    background-color: var(--primaria, #008b1f);
+    /* O mesmo verde do cabeçalho */
+    color: #ffffff;
+    /* Texto em branco para dar contraste */
+    padding: 20px 15px;
+    margin-top: 40px;
+    box-shadow: 0 -4px 10px rgba(0, 0, 0, 0.1);
+}
+
+.footer-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+/* Divisões de espaço igual para manter a logo exatamente no meio */
+.footer-loja,
+.footer-criador {
+    flex: 1;
+}
+
+.footer-loja {
+    text-align: left;
+}
+
+.footer-criador {
+    text-align: right;
+}
+
+.footer-loja h4 {
+    font-size: 18px;
+    color: var(--secundaria, #ffa903);
+    /* Títulos em amarelo/laranja da sua paleta */
+    margin-bottom: 12px;
+    font-family: Arial, sans-serif;
+    letter-spacing: 1px;
+}
+
+.footer-criador h4 {
+    font-size: 18px;
+    color: var(--secundaria, #ffa903);
+    /* Títulos em amarelo/laranja da sua paleta */
+    margin-bottom: 12px;
+    font-family: Arial, sans-serif;
+    letter-spacing: 1px;
+    text-align: right;
+    padding-right: 90px;
+}
+
+.footer-loja p {
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 5px;
+}
+
+.footer-criador p {
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 5px;
+    text-align: right;
+    padding-right: 90px;
+}
+
+.footer-logo {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.footer-logo img {
+    max-width: 130px;
+    height: auto;
+    /* Opcional: Se a sua logo ficar "invisível" no verde, descomente as duas linhas abaixo para colocar um fundo branquinho redondo por trás dela */
+    /* background-color: #ffffff; */
+    /* border-radius: 50%; */
+    /* padding: 10px; */
+}
+
+/* Ajuste Responsivo para Telemóvel (Mobile) */
+@media (max-width: 768px) {
+    .footer-container {
+        flex-direction: column;
+        /* Empilha os três blocos */
+        text-align: center;
+        gap: 30px;
+        /* Espaço entre os blocos */
+    }
+
+    .footer-loja,
+    .footer-criador {
+        text-align: center;
+        /* Centraliza o texto no telemóvel */
+    }
+
+    .footer-logo {
+        order: -1;
+        /* Joga a logo para o topo da lista no telemóvel */
+        margin-bottom: 10px;
+    }
 }
