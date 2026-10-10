@@ -725,7 +725,7 @@ h2 {
     font-family: Arial, sans-serif;
     letter-spacing: 1px;
     text-align: right;
-    padding-right: 90px;
+    padding-right: 40px;
 }
 
 .footer-loja p {
@@ -739,7 +739,7 @@ h2 {
     line-height: 1.6;
     margin-bottom: 5px;
     text-align: right;
-    padding-right: 90px;
+    padding-right: 40px;
 }
 
 .footer-logo {
@@ -750,7 +750,7 @@ h2 {
 }
 
 .footer-logo img {
-    max-width: 130px;
+    max-width: 250px;
     height: auto;
     /* Opcional: Se a sua logo ficar "invisível" no verde, descomente as duas linhas abaixo para colocar um fundo branquinho redondo por trás dela */
     /* background-color: #ffffff; */
@@ -759,24 +759,43 @@ h2 {
 }
 
 /* Ajuste Responsivo para Telemóvel (Mobile) */
+/* Ajuste Responsivo para Telemóvel (Mobile) */
+/* ==========================================
+   RODAPÉ NO TELEMÓVEL (Alinhamento Forçado)
+   ========================================== */
 @media (max-width: 768px) {
     .footer-container {
-        flex-direction: column;
-        /* Empilha os três blocos */
-        text-align: center;
-        gap: 30px;
-        /* Espaço entre os blocos */
+        display: block !important;
+        /* Remove o flex do container principal para evitar distorções */
+        text-align: center !important;
+        padding-bottom: 20px;
+        /* Dá espaço para não colar nos botões flutuantes */
+    }
+
+    .footer-logo {
+        display: block !important;
+        margin: 0 auto 20px auto !important;
     }
 
     .footer-loja,
     .footer-criador {
-        text-align: center;
-        /* Centraliza o texto no telemóvel */
+        width: 100% !important;
+        display: block !important;
+        text-align: center !important;
+        padding: 0 !important;
+        /* Zera completamente qualquer padding da direita/esquerda */
+        margin: 0 auto 20px auto !important;
+        /* Centraliza a própria caixa e dá espaço em baixo */
     }
 
-    .footer-logo {
-        order: -1;
-        /* Joga a logo para o topo da lista no telemóvel */
-        margin-bottom: 10px;
+    /* Força os textos internos a centralizarem de forma absoluta */
+    .footer-loja h4,
+    .footer-criador h4,
+    .footer-loja p,
+    .footer-criador p {
+        text-align: center !important;
+        padding: 0 !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
     }
 }
