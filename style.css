@@ -213,6 +213,16 @@ h2 {
 }
 
 .mostruario-track {
+    display: flex;
+    /* <-- ADICIONADO: Força os cartões a ficarem lado a lado */
+    flex-wrap: nowrap;
+    /* <-- ADICIONADO: Impede que desçam para a próxima linha */
+    gap: 15px;
+    /* <-- ADICIONADO: Dá um espaço bonito entre os cartões */
+
+    animation: rolarMostruario 40s linear infinite;
+    /* <-- ADICIONADO: Faz o carrossel andar sozinho (ajuste os 40s para mais rápido ou mais lento) */
+
     overflow-x: auto;
     /* Permite a rolagem */
     scrollbar-width: none;
