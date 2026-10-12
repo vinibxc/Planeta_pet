@@ -4,12 +4,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="google-adsense-account" content="ca-pub-5761354141678845">
     <title>Planeta Pet - Catálogo</title>
     <!-- Adicione esta linha para puxar a fonte manuscrita -->
     <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
     <!-- Fonte temática para os títulos (Chewy) -->
     <link href="https://fonts.googleapis.com/css2?family=Chewy&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=2.6">
+    <link rel="stylesheet" href="style.css?v=2.7">
     <link rel="icon" href="img/Logo.png" type="image/png">
 </head>
 
@@ -48,7 +49,7 @@
             <li><button class="btn-categoria"
                     onclick="filtrarCategoria('Acessórios para Pets', this)">Acessórios</button></li>
             <li><button class="btn-categoria" onclick="filtrarCategoria('Produtos para Humanos', this)">Para
-                    Humanos</button></li>
+                    Donos</button></li>
         </ul>
     </nav>
 
@@ -101,7 +102,7 @@
     </a>
 
     <!-- Incrementada a versão do script para evitar cache do navegador durante os testes -->
-    <script src="script.js?v=3.1"></script>
+    <script src="script.js?v=3.5"></script>
     <!--Ao atualizar a pasta img subir o comando " sudo chmod -R 755 /var/www/planeta_pet/ " no servidor-->
 
 
@@ -143,9 +144,11 @@
         <img id="modal-img" src="" alt="Produto">
         <h3 id="modal-titulo">Nome do Produto</h3>
         <p id="modal-preco">R$ 00,00</p>
+        <!-- Elemento de stock adicionado -->
+        <div id="modal-estoque" style="font-size: 14px; font-weight: bold; margin: 8px 0; text-align: center;"></div>
         <!-- Botão direto para o WhatsApp -->
         <a id="modal-whatsapp" href="#" target="_blank" class="btn-whatsapp">
-            <i class="fab fa-whatsapp"></i> Comprar
+            <i class="fab fa-whatsapp"></i> <span id="modal-texto-botao">Comprar</span>
         </a>
     </div>
 </div>

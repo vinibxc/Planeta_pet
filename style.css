@@ -213,10 +213,17 @@ h2 {
 }
 
 .mostruario-track {
-    display: flex;
-    gap: 20px;
-    width: max-content;
-    animation: rolarMostruario 1200s linear infinite;
+    overflow-x: auto;
+    /* Permite a rolagem */
+    scrollbar-width: none;
+    /* Oculta a barra de rolagem no Firefox */
+    -ms-overflow-style: none;
+    /* Oculta a barra no IE e Edge */
+}
+
+.mostruario-track::-webkit-scrollbar {
+    display: none;
+    /* Oculta a barra de rolagem no Chrome/Safari */
 }
 
 .mostruario-container:hover .mostruario-track {
