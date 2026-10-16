@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planeta Pet - Minha Conta</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" href="img/Logo.png" type="image/png">
+    <style>
+        /* Estilos dos Toasts para a Conta */
+        #toast-container { position: fixed; top: 25px; right: 25px; z-index: 10000; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+        .toast-msg { background-color: var(--primaria); color: white; padding: 12px 20px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); font-size: 14px; font-weight: bold; display: flex; align-items: center; gap: 10px; transform: translateX(150%); transition: transform 0.4s cubic-bezier(0.68, -0.55, 0.27, 1.55); pointer-events: auto; }
+        .toast-msg.show { transform: translateX(0); }
+        .toast-msg.erro { background-color: #e74c3c; }
+        .toast-msg.aviso { background-color: var(--secundaria); color: #333; }
+    </style>
+</head>
+<body style="background-color: #fdfff8; margin: 0; padding: 20px; font-family: Arial, sans-serif;">
+
+    <div style="max-width: 600px; margin: 20px auto; background: white; border: 3px solid var(--primaria); padding: 30px; border-radius: 12px; box-shadow: 0 5px 20px rgba(0,0,0,0.1);">
+        
+        <div style="text-align: center; margin-bottom: 10px;">
+            <img src="img/Logo.png" alt="Planeta Pet" style="max-height: 70px;">
+        </div>
+        <h3 style="color: var(--primaria); text-align: center; border: none; margin-top: 0; margin-bottom: 25px; font-size: 20px;">Painel do Cliente</h3>
+        
+        <!-- 1. DADOS PESSOAIS -->
+        <div style="background: #fff3e5; padding: 15px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #ffa903;">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f5d7b5; padding-bottom: 8px; margin-bottom: 10px;">
+                <h4 style="margin: 0; color: #333; font-size: 16px;">Dados Pessoais</h4>
+                <button onclick="toggleEditarPerfil()" style="background: none; border: none; color: #008b1f; cursor: pointer; font-weight: bold; text-decoration: underline; font-size: 13px;">Editar</button>
+            </div>
+            
+            <div id="view-perfil" style="font-size: 14px;">
+                <p style="margin: 4px 0;"><strong>Nome:</strong> <span id="perfil-nome">-</span></p>
+                <p style="margin: 4px 0;"><strong>E-mail:</strong> <span id="perfil-email">-</span></p>
+                <p style="margin: 4px 0;"><strong>Telefone:</strong> <span id="perfil-telefone">Não informado</span></p>
+            </div>
+
+            <div id="form-perfil" style="display: none; margin-top: 10px;">
+                <input type="text" id="edit-nome" placeholder="Nome Completo" style="width: 100%; padding: 8px; margin-bottom: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 13px;">
+                <input type="text" id="edit-telefone" placeholder="Telefone / WhatsApp" style="width: 100%; padding: 8px; margin-bottom: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 13px;">
+                <button onclick="salvarEdicaoPerfil()" style="width: 100%; background: #008b1f; color: white; border: none; padding: 8px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 13px;">Salvar Alterações</button>
+            </div>
+        </div>
+
+        <!-- 2. GESTÃO DE ENDEREÇOS -->
+        <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #ddd;">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #ddd; padding-bottom: 8px; margin-bottom: 10px;">
+                <h4 style="margin: 0; color: #333; font-size: 16px;">Meus Endereços</h4>
+                <button onclick="toggleNovoEndereco()" style="background: none; border: none; color: #008b1f; cursor: pointer; font-weight: bold; text-decoration: underline; font-size: 13px;">+ Adicionar</button>
+            </div>
+            
+            <div id="lista-enderecos-conta" style="max-height: 150px; overflow-y: auto; font-size: 13px;">
+                <p style="color: #666; text-align: center;">Carregando...</p>
+            </div>
+
+            <div id="form-novo-endereco" style="display: none; margin-top: 15px; padding-top: 15px; border-top: 1px dashed #ccc;">
+                <p style="margin: 0 0 8px 0; font-size: 13px; font-weight: bold; color: #555;">Cadastrar Novo Endereço:</p>
+                <div style="display: flex; gap: 8px; margin-bottom: 6px;">
+                    <input type="text" id="end-cep" placeholder="CEP" style="width: 40%; padding: 7px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px;">
+                    <input type="text" id="end-estado" placeholder="UF" style="width: 25%; padding: 7px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px;">
+                    <input type="text" id="end-cidade" placeholder="Cidade" style="width: 35%; padding: 7px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px;">
+                </div>
+                <input type="text" id="end-rua" placeholder="Logradouro / Rua" style="width: 100%; padding: 7px; margin-bottom: 6px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; box-sizing: border-box;">
+                <div style="display: flex; gap: 8px; margin-bottom: 6px;">
+                    <input type="text" id="end-numero" placeholder="Número" style="width: 40%; padding: 7px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px;">
+                    <input type="text" id="end-bairro" placeholder="Bairro" style="width: 60%; padding: 7px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px;">
+                </div>
+                <input type="text" id="end-complemento" placeholder="Complemento (Opcional)" style="width: 100%; padding: 7px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; box-sizing: border-box; margin-bottom: 8px;">
+                
+                <button onclick="salvarNovoEndereco()" style="width: 100%; background: #2e8b57; color: white; border: none; padding: 8px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 13px;">Guardar Endereço</button>
+            </div>
+        </div>
+
+        <!-- 3. HISTÓRICO DE PEDIDOS -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <h4 style="color: #333; font-size: 16px; margin: 0;">Meus Pedidos</h4>
+            <input type="date" id="filtro-data" onchange="filtrarPedidosPorData()" style="padding: 5px; font-size: 12px; border: 1px solid #ccc; border-radius: 4px; cursor: pointer; color: #555;">
+        </div>
+        
+        <div id="historico-pedidos" style="max-height: 250px; overflow-y: auto; border: 1px solid #eee; padding: 10px; border-radius: 6px; margin-bottom: 20px;">
+            <p style="text-align: center; color: #666;">Carregando histórico...</p>
+        </div>
+
+        <div style="display: flex; gap: 10px;">
+            <button onclick="fazerLogout()" style="flex: 1; padding: 12px; background: #e74c3c; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;">Terminar Sessão</button>
+            <a href="index.html" style="flex: 1; padding: 12px; background: #2e8b57; color: white; text-decoration: none; border-radius: 6px; font-weight: bold; text-align: center; display: inline-block;">Voltar à Loja</a>
+        </div>
+    </div>
+
+    <script>
+        let todosOsPedidos = [];
+        let clienteAtual = null;
+
+        document.addEventListener("DOMContentLoaded", function() {
+            const clienteSalvo = localStorage.getItem('clienteLogado');
+            if (!clienteSalvo) {
+                mostrarNotificacao("Precisa de iniciar sessão primeiro.", "aviso");
+                setTimeout(() => { window.location.href = 'perfil.html'; }, 1500);
+                return;
+            }
+
+            clienteAtual = JSON.parse(clienteSalvo);
+            atualizarExibicaoPerfil();
+            carregarEnderecos();
+            carregarPedidos();
+        });
+
+        function mostrarNotificacao(mensagem, tipo = 'sucesso') {
+            let container = document.getElementById('toast-container');
+            if (!container) {
+                container = document.createElement('div');
+                container.id = 'toast-container';
+                document.body.appendChild(container);
+            }
+            const toast = document.createElement('div');
+            toast.className = `toast-msg ${tipo}`;
+            let icone = tipo === 'erro' ? '❌' : (tipo === 'aviso' ? '⚠️' : '✅');
+            toast.innerHTML = `<span>${icone}</span> <span>${mensagem}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => { toast.classList.add('show'); }, 10);
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => { toast.remove(); }, 400);
+            }, 3000);
+        }
+
+        function atualizarExibicaoPerfil() {
+            document.getElementById('perfil-nome').innerText = clienteAtual.nome || '-';
+            document.getElementById('perfil-email').innerText = clienteAtual.email || '-';
+            document.getElementById('perfil-telefone').innerText = clienteAtual.telefone || 'Não informado';
+            
+            document.getElementById('edit-nome').value = clienteAtual.nome || '';
+            document.getElementById('edit-telefone').value = clienteAtual.telefone || '';
+        }
+
+        function toggleEditarPerfil() {
+            const view = document.getElementById('view-perfil');
+            const form = document.getElementById('form-perfil');
+            if (form.style.display === 'none') {
+                form.style.display = 'block';
+                view.style.display = 'none';
+            } else {
+                form.style.display = 'none';
+                view.style.display = 'block';
+            }
+        }
+
+        function salvarEdicaoPerfil() {
+            const novoNome = document.getElementById('edit-nome').value.trim();
+            const novoTel = document.getElementById('edit-telefone').value.trim();
+            
+            if (!novoNome) {
+                mostrarNotificacao("O nome não pode estar vazio.", "aviso");
+                return;
+            }
+
+            clienteAtual.nome = novoNome;
+            clienteAtual.telefone = novoTel;
+            localStorage.setItem('clienteLogado', JSON.stringify(clienteAtual));
+            
+            atualizarExibicaoPerfil();
+            toggleEditarPerfil();
+            mostrarNotificacao("Dados atualizados com sucesso!", "sucesso");
+        }
+
+        function carregarEnderecos() {
+            fetch(`api_enderecos.php?acao=listar&cliente_id=${clienteAtual.id}`)
+                .then(res => res.json())
+                .then(data => {
+                    const container = document.getElementById('lista-enderecos-conta');
+                    if (data.sucesso && data.enderecos.length > 0) {
+                        container.innerHTML = '';
+                        data.enderecos.forEach(end => {
+                            container.innerHTML += `
+                                <div style="border-bottom: 1px solid #eee; padding-bottom: 8px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
+                                    <div>
+                                        <strong>${end.rua}, nº ${end.numero}</strong><br>
+                                        <span style="color: #666;">${end.bairro} - ${end.cidade}/${end.estado}</span>
+                                    </div>
+                                    <button onclick="excluirEndereco(${end.id})" style="background: none; border: none; color: #e74c3c; cursor: pointer; text-decoration: underline; font-weight: bold;">Excluir</button>
+                                </div>
+                            `;
+                        });
+                    } else {
+                        container.innerHTML = '<p style="text-align: center; color: #666;">Nenhum endereço cadastrado.</p>';
+                    }
+                });
+        }
+
+        function toggleNovoEndereco() {
+            const form = document.getElementById('form-novo-endereco');
+            form.style.display = form.style.display === 'none' ? 'block' : 'none';
+        }
+
+        function salvarNovoEndereco() {
+            const novoEnd = {
+                cliente_id: clienteAtual.id,
+                cep: document.getElementById('end-cep').value.trim(), rua: document.getElementById('end-rua').value.trim(),
+                numero: document.getElementById('end-numero').value.trim(), complemento: document.getElementById('end-complemento').value.trim(),
+                bairro: document.getElementById('end-bairro').value.trim(), cidade: document.getElementById('end-cidade').value.trim(),
+                estado: document.getElementById('end-estado').value.trim()
+            };
+
+            if (!novoEnd.rua || !novoEnd.numero || !novoEnd.bairro || !novoEnd.cidade) {
+                mostrarNotificacao("Preencha Rua, Número, Bairro e Cidade.", "aviso"); return;
+            }
+
+            fetch('api_enderecos.php?acao=cadastrar', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(novoEnd)
+            }).then(res => res.json()).then(data => {
+                if (data.sucesso) {
+                    mostrarNotificacao("Endereço salvo com sucesso!", "sucesso");
+                    document.querySelectorAll('#form-novo-endereco input').forEach(input => input.value = '');
+                    toggleNovoEndereco();
+                    carregarEnderecos();
+                } else { mostrarNotificacao(data.erro, "erro"); }
+            });
+        }
+
+        function excluirEndereco(id) {
+            if (confirm("Deseja realmente excluir este endereço?")) {
+                fetch('api_enderecos.php?acao=excluir', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: id, cliente_id: clienteAtual.id })
+                }).then(res => res.json()).then(data => {
+                    if (data.sucesso) {
+                        mostrarNotificacao("Endereço excluído com sucesso.", "sucesso");
+                        carregarEnderecos();
+                    }
+                });
+            }
+        }
+
+        function carregarPedidos() {
+            fetch(`api_historico.php?cliente_id=${clienteAtual.id}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.sucesso) {
+                        todosOsPedidos = data.pedidos;
+                        renderizarPedidos(todosOsPedidos);
+                    } else {
+                        document.getElementById('historico-pedidos').innerHTML = '<p style="text-align: center; color: red;">Erro ao carregar o histórico.</p>';
+                    }
+                })
+                .catch(err => console.error("Erro ao carregar histórico:", err));
+        }
+
+        function filtrarPedidosPorData() {
+            const dataSelecionada = document.getElementById('filtro-data').value;
+            if (!dataSelecionada) {
+                renderizarPedidos(todosOsPedidos);
+                return;
+            }
+            const pedidosFiltrados = todosOsPedidos.filter(pedido => pedido.data_pedido.startsWith(dataSelecionada));
+            renderizarPedidos(pedidosFiltrados);
+        }
+
+        function renderizarPedidos(listaPedidos) {
+            const container = document.getElementById('historico-pedidos');
+            if (listaPedidos.length > 0) {
+                container.innerHTML = '';
+                listaPedidos.forEach(pedido => {
+                    let itensHtml = '<ul style="padding-left: 20px; margin: 5px 0;">';
+                    if(pedido.itens && pedido.itens.length > 0) {
+                        pedido.itens.forEach(item => {
+                            itensHtml += `<li>${item.quantidade}x ${item.produto_nome} (R$ ${Number(item.preco_unitario).toFixed(2)})</li>`;
+                        });
+                    } else {
+                        itensHtml += `<li>Itens não detalhados</li>`;
+                    }
+                    itensHtml += '</ul>';
+
+                    container.innerHTML += `
+                        <div style="border-bottom: 1px solid #ddd; padding: 10px 0; margin-bottom: 8px;">
+                            <p style="margin: 0; font-weight: bold; color: var(--primaria);">Pedido #${pedido.id} - ${pedido.status}</p>
+                            <p style="margin: 2px 0; font-size: 13px;">Data: ${pedido.data_pedido}</p>
+                            <p style="margin: 2px 0; font-size: 13px;">Total: R$ ${Number(pedido.total).toFixed(2)}</p>
+                            <div style="font-size: 12px; color: #555; margin-top: 4px;">${itensHtml}</div>
+                        </div>
+                    `;
+                });
+            } else {
+                container.innerHTML = '<p style="text-align: center; color: #666; margin-top: 20px;">Nenhum pedido encontrado para esta data.</p>';
+            }
+        }
+
+        // ==========================================
+// BUSCA DE CEP AUTOMÁTICA (ViaCEP - Minha Conta)
+// ==========================================
+document.getElementById('end-cep').addEventListener('blur', function() {
+    let cep = this.value.replace(/\D/g, ''); 
+
+    if (cep.length === 8) {
+        document.getElementById('end-rua').value = "Buscando...";
+        document.getElementById('end-bairro').value = "Buscando...";
+        document.getElementById('end-cidade').value = "Buscando...";
+        document.getElementById('end-estado').value = "...";
+
+        fetch(`https://viacep.com.br/ws/${cep}/json/`)
+            .then(res => res.json())
+            .then(dados => {
+                if (!dados.erro) {
+                    document.getElementById('end-rua').value = dados.logradouro;
+                    document.getElementById('end-bairro').value = dados.bairro;
+                    document.getElementById('end-cidade').value = dados.localidade;
+                    document.getElementById('end-estado').value = dados.uf;
+                    
+                    this.value = cep.substring(0, 5) + '-' + cep.substring(5, 8);
+                    document.getElementById('end-numero').focus(); 
+                } else {
+                    mostrarNotificacao("CEP não encontrado.", "aviso");
+                    limparCamposCep();
+                }
+            })
+            .catch(err => {
+                mostrarNotificacao("Erro ao buscar o CEP.", "erro");
+                limparCamposCep();
+            });
+    } else if (cep.length > 0) {
+        mostrarNotificacao("CEP inválido. O CEP deve conter 8 dígitos.", "aviso");
+        limparCamposCep();
+    }
+});
+
+function limparCamposCep() {
+    document.getElementById('end-rua').value = "";
+    document.getElementById('end-bairro').value = "";
+    document.getElementById('end-cidade').value = "";
+    document.getElementById('end-estado').value = "";
+}
+
+        function fazerLogout() {
+            localStorage.removeItem('clienteLogado');
+            mostrarNotificacao("Sessão terminada com sucesso.", "aviso");
+            setTimeout(() => { window.location.href = 'index.html'; }, 1000);
+        }
+    </script>
+</body>
+</html>

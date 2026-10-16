@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planeta Pet - Minha Conta</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" href="img/Logo.png" type="image/png">
+    <style>
+        /* Estilos dos Toasts para o Perfil */
+        #toast-container { position: fixed; top: 25px; right: 25px; z-index: 10000; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+        .toast-msg { background-color: var(--primaria); color: white; padding: 12px 20px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); font-size: 14px; font-weight: bold; display: flex; align-items: center; gap: 10px; transform: translateX(150%); transition: transform 0.4s cubic-bezier(0.68, -0.55, 0.27, 1.55); pointer-events: auto; }
+        .toast-msg.show { transform: translateX(0); }
+        .toast-msg.erro { background-color: #e74c3c; }
+        .toast-msg.aviso { background-color: var(--secundaria); color: #333; }
+    </style>
+</head>
+<body style="background-color: #fdfff8; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0;">
+
+    <div class="modal-content" style="max-width: 400px; width: 90%; background: white; border: 3px solid var(--primaria); padding: 25px; border-radius: 12px; box-shadow: 0 5px 20px rgba(0,0,0,0.2);">
+        
+        <div style="text-align: center; margin-bottom: 20px;">
+            <img src="img/Logo.png" alt="Planeta Pet" style="max-height: 70px;">
+        </div>
+        
+        <div style="display: flex; margin-bottom: 20px; border-bottom: 2px solid #eee;">
+            <button onclick="alternarAba('login')" id="tab-login" style="flex: 1; background: none; border: none; padding: 10px; font-weight: bold; cursor: pointer; color: var(--primaria); border-bottom: 3px solid var(--primaria);">Entrar</button>
+            <button onclick="alternarAba('cadastro')" id="tab-cadastro" style="flex: 1; background: none; border: none; padding: 10px; font-weight: bold; cursor: pointer; color: #666;">Cadastrar</button>
+        </div>
+
+        <!-- Formulário de Login -->
+        <div id="secao-login">
+            <input type="email" id="email-login" placeholder="E-mail" style="width:100%; padding: 10px; margin-bottom: 10px; border:1px solid #ccc; border-radius:6px; box-sizing: border-box;">
+            <input type="password" id="senha-login" placeholder="Senha" style="width:100%; padding: 10px; margin-bottom: 15px; border:1px solid #ccc; border-radius:6px; box-sizing: border-box;">
+            <button onclick="fazerLogin()" style="width: 100%; padding: 12px; background: #2e8b57; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; margin-bottom: 10px;">Aceder à Conta</button>
+            
+            <div style="text-align: right;">
+                <a href="#" onclick="mostrarEsqueciSenha(event)" style="font-size: 12px; color: #008b1f; text-decoration: none;">Esqueceu a senha?</a>
+            </div>
+        </div>
+
+        <!-- Formulário de Cadastro -->
+        <div id="secao-cadastro" style="display: none;">
+            <input type="text" id="nome-cad" placeholder="Nome Completo" style="width:100%; padding: 10px; margin-bottom: 10px; border:1px solid #ccc; border-radius:6px; box-sizing: border-box;">
+            <input type="text" id="tel-cad" placeholder="Telefone / WhatsApp" style="width:100%; padding: 10px; margin-bottom: 10px; border:1px solid #ccc; border-radius:6px; box-sizing: border-box;">
+            <input type="email" id="email-cad" placeholder="E-mail" style="width:100%; padding: 10px; margin-bottom: 10px; border:1px solid #ccc; border-radius:6px; box-sizing: border-box;">
+            <input type="password" id="senha-cad" placeholder="Crie uma Senha" style="width:100%; padding: 10px; margin-bottom: 15px; border:1px solid #ccc; border-radius:6px; box-sizing: border-box;">
+            <button onclick="fazerCadastro()" style="width: 100%; padding: 12px; background: #2e8b57; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;">Criar Novo Perfil</button>
+        </div>
+
+        <div style="text-align: center; margin-top: 20px;">
+            <a href="index.html" style="color: #666; text-decoration: none; font-size: 14px;">← Voltar</a>
+        </div>
+    </div>
+
+    <script>
+        function mostrarNotificacao(mensagem, tipo = 'sucesso') {
+            let container = document.getElementById('toast-container');
+            if (!container) {
+                container = document.createElement('div');
+                container.id = 'toast-container';
+                document.body.appendChild(container);
+            }
+            const toast = document.createElement('div');
+            toast.className = `toast-msg ${tipo}`;
+            let icone = tipo === 'erro' ? '❌' : (tipo === 'aviso' ? '⚠️' : '✅');
+            toast.innerHTML = `<span>${icone}</span> <span>${mensagem}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => { toast.classList.add('show'); }, 10);
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => { toast.remove(); }, 400);
+            }, 3000);
+        }
+
+        function alternarAba(tipo) {
+            const secLogin = document.getElementById('secao-login');
+            const secCadastro = document.getElementById('secao-cadastro');
+            const tabLogin = document.getElementById('tab-login');
+            const tabCadastro = document.getElementById('tab-cadastro');
+
+            if (tipo === 'login') {
+                secLogin.style.display = 'block';
+                secCadastro.style.display = 'none';
+                tabLogin.style.color = 'var(--primaria)';
+                tabLogin.style.borderBottom = '3px solid var(--primaria)';
+                tabCadastro.style.color = '#666';
+                tabCadastro.style.borderBottom = 'none';
+            } else {
+                secLogin.style.display = 'none';
+                secCadastro.style.display = 'block';
+                tabCadastro.style.color = 'var(--primaria)';
+                tabCadastro.style.borderBottom = '3px solid var(--primaria)';
+                tabLogin.style.color = '#666';
+                tabLogin.style.borderBottom = 'none';
+            }
+        }
+
+        function fazerCadastro() {
+            const nome = document.getElementById('nome-cad').value.trim();
+            const telefone = document.getElementById('tel-cad').value.trim();
+            const email = document.getElementById('email-cad').value.trim();
+            const senha = document.getElementById('senha-cad').value.trim();
+
+            if (!nome || !email || !senha) {
+                mostrarNotificacao("Por favor, preencha todos os campos obrigatórios.", "aviso");
+                return;
+            }
+
+            fetch('api_auth.php?acao=cadastrar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ nome, telefone, email, senha })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.sucesso) {
+                    mostrarNotificacao(data.mensagem, "sucesso");
+                    setTimeout(() => { alternarAba('login'); }, 1000);
+                } else {
+                    mostrarNotificacao(data.erro, "erro");
+                }
+            })
+            .catch(err => console.error("Erro no registo:", err));
+        }
+
+        function fazerLogin() {
+            const email = document.getElementById('email-login').value.trim();
+            const senha = document.getElementById('senha-login').value.trim();
+
+            if (!email || !senha) {
+                mostrarNotificacao("Insira o seu e-mail e senha.", "aviso");
+                return;
+            }
+
+            fetch('api_auth.php?acao=login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, senha })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.sucesso) {
+                    mostrarNotificacao(`Bem-vindo de volta, ${data.cliente.nome}!`, "sucesso");
+                    localStorage.setItem('clienteLogado', JSON.stringify(data.cliente));
+                    setTimeout(() => { window.location.href = 'index.html'; }, 1000);
+                } else {
+                    mostrarNotificacao(data.erro, "erro");
+                }
+            })
+            .catch(err => console.error("Erro no login:", err));
+        }
+
+        function mostrarEsqueciSenha(e) {
+            e.preventDefault();
+            const email = prompt("Insira o e-mail cadastrado para recuperar a senha:");
+            if (!email) return;
+
+            fetch('api_auth.php?acao=recuperar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.sucesso) {
+                    mostrarNotificacao(data.mensagem, "sucesso");
+                } else {
+                    mostrarNotificacao(data.erro, "erro");
+                }
+            })
+            .catch(err => console.error("Erro na recuperação:", err));
+        }
+    </script>
+</body>
+</html>

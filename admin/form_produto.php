@@ -64,8 +64,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <!-- Meta tag essencial para smartphones: ajusta o zoom e a largura -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= $id ? 'Editar Produto' : 'Novo Produto' ?></title>
-    <style>
-        /* Reset básico e tipografia moderna */
+    <style>      
+       /* Reset básico e tipografia moderna */
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; padding: 15px 10px; background: #eef2f5; margin: 0; }
         
         h2 { text-align: center; color: #2c3e50; font-size: 22px; margin-bottom: 20px; margin-top: 0; }
@@ -122,6 +122,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <select id="aba" name="aba" required>
             <option value="">Selecione a Aba...</option>
             <option value="Rações">Rações</option>
+            <option value="Petiscos">Petiscos</option>
             <option value="Produtos para Aves">Produtos para Aves</option>
             <option value="Medicamentos Pets">Medicamentos Pets</option>
             <option value="Acessórios para Pets">Acessórios para Pets</option>
@@ -181,11 +182,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <script>
     const categoriasPorAba = {
         "Rações": ["Xerife", "Foster", "Destak", "Gran Plus", "Quatree", "Quali day", "Billy Dog & Cat", "Nature", "Alcanis", "Ammy dog", "Pitty", "Vittamax", "Quartz", "Faisca", "Snow", "Garf", "Whiskas", "Receita especial", "Evolute", "Bone"],
+        "Petiscos":["Sachês", "Petiscos"],
         "Produtos para Aves": ["Sementes", "Ração para aves", "Acessórios para aves"],
-        "Medicamentos Pets": ["Medicamentos", "Inseticidas"],
+        "Medicamentos Pets": ["Suplementos", "Medicamentos", "Inseticidas"],
         "Acessórios para Pets": ["Acessórios", "Casas e camas", "Comedor", "Brinquedos", "Coleiras e guias", "Enforcador de metal"],
         "Higiene": ["Shampoos", "Anti-xixi/coco", "Produtos de limpeza", "Perfumes"],
-        "Produtos para Humanos": ["Para donos", "Cafés e Doces"]
+        "Produtos para Humanos": ["Para donos", "Doces", "Temperos"]
     };
 
     const selectAba = document.getElementById('aba');

@@ -13,7 +13,6 @@
 html,
 body {
     overflow-x: hidden;
-    /* Corta qualquer vazamento para a direita/esquerda */
     width: 100%;
     margin: 0;
     padding: 0;
@@ -32,12 +31,12 @@ body {
 }
 
 /* =======================================================
-   CABEÇALHO E BUSCA
+   NOVA ESTRUTURA DO CABEÇALHO
    ======================================================= */
 
 header {
     background-color: var(--primaria);
-    padding: 15px 20px;
+    padding: 10px 15px;
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
     position: sticky;
     top: 0;
@@ -46,40 +45,137 @@ header {
 
 .header-container {
     display: flex;
+    flex-direction: column;
+    max-width: 1200px;
+    margin: 0 auto;
+    gap: 10px;
+}
+
+.header-top-row {
+    display: flex;
     align-items: center;
     justify-content: space-between;
     width: 100%;
 }
 
+.header-bottom-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+}
+
 .slogan {
     font-family: 'Dancing Script', cursive;
-    font-size: 32px;
+    font-size: 28px;
     color: var(--secundaria);
     text-align: center;
     flex-grow: 1;
-    margin: 0 20px;
     text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.2);
 }
 
 .logo {
-    max-height: 60px;
+    max-height: 50px;
 }
 
 .search-container {
     flex-grow: 1;
-    max-width: 500px;
+    max-width: 600px;
 }
 
 #search-bar {
     width: 100%;
-    padding: 12px 15px;
+    padding: 10px 15px;
     border: 2px solid var(--secundaria);
     border-radius: 25px;
     outline: none;
-    font-size: 16px;
+    font-size: 15px;
     background-color: #fff;
 }
 
+/* Ações do Topo (Perfil, Carrinho e Instalar) */
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.btn-topo-acao {
+    background-color: #ffffff;
+    color: var(--primaria);
+    border: 1px solid var(--secundaria);
+    border-radius: 20px;
+    padding: 8px 12px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    text-decoration: none;
+    transition: background 0.2s, transform 0.2s;
+    white-space: nowrap;
+}
+
+.btn-topo-acao:hover {
+    background-color: var(--Bege);
+    transform: scale(1.03);
+}
+
+.btn-instalar-topo {
+    background-color: var(--secundaria);
+    color: #fff;
+    border: none;
+    border-radius: 20px;
+    padding: 8px 12px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+}
+
+/* Ajuste específico para dispositivos móveis */
+@media (max-width: 768px) {
+    .header-top-row {
+        flex-direction: row;
+        justify-content: space-between;
+    }
+
+    .slogan {
+        font-size: 18px !important;
+        margin: 0;
+    }
+
+    .header-bottom-row {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .search-container {
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .header-actions {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .btn-topo-acao, .btn-instalar-topo {
+        flex: 1;
+        justify-content: center;
+        padding: 8px 6px;
+        font-size: 13px;
+    }
+
+    .menu-categorias-container {
+        top: 130px !important;
+    }
+}
 
 /* ==========================================
    MENU DE CATEGORIAS (Navegação em Abas)
@@ -90,7 +186,6 @@ header {
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
     position: sticky;
     top: 90px;
-    /* Ajuste este valor dependendo da altura do seu header para ficar preso no topo ao descer a página */
     z-index: 99;
 }
 
@@ -101,12 +196,10 @@ header {
     margin: 0 auto;
     padding: 0 20px;
     overflow-x: auto;
-    /* Permite deslizar no telemóvel */
     scroll-behavior: smooth;
     -webkit-overflow-scrolling: touch;
 }
 
-/* Esconde a barra de scroll no menu de navegação */
 .menu-categorias::-webkit-scrollbar {
     display: none;
 }
@@ -126,26 +219,21 @@ header {
     border-bottom: 3px solid transparent;
     transition: all 0.3s ease;
     white-space: nowrap;
-    /* Não quebra o texto em duas linhas */
 }
 
 .btn-categoria:hover {
-    color: var(--primaria, #008000);
+    color: var(--primaria);
 }
 
-/* Estilo do botão quando a aba está selecionada */
 .btn-categoria.ativo {
-    color: var(--primaria, #008000);
-    border-bottom: 3px solid var(--secundaria, #FFC107);
+    color: var(--primaria);
+    border-bottom: 3px solid var(--secundaria);
 }
 
-/* Ajuste no mobile */
 @media (max-width: 768px) {
     .menu-categorias-container {
         top: 135px;
-        /* Compensa a altura maior do header no mobile */
     }
-
     .btn-categoria {
         font-size: 14px;
         padding: 12px 15px;
@@ -155,7 +243,6 @@ header {
 /* =======================================================
    SEÇÕES E TÍTULOS
    ======================================================= */
-
 section {
     max-width: 1200px;
     margin: 30px auto;
@@ -163,17 +250,14 @@ section {
 }
 
 h2 {
-    color: var(--primaria, #008000);
+    color: var(--primaria);
     font-family: 'Chewy', cursive;
     font-size: 50px;
-    /* Ajuste o tamanho conforme preferir */
     letter-spacing: 5px;
-    /* Espaçamento para dar um ar mais desenhado */
     font-weight: normal;
-    /* A fonte Chewy já é naturalmente grossa */
     text-align: center;
     margin-bottom: 20px;
-    border-bottom: 5px solid var(--primaria, #008000);
+    border-bottom: 5px solid var(--primaria);
     display: inline-block;
     padding-bottom: 2px;
 }
@@ -190,7 +274,6 @@ h2 {
     margin-top: 30px;
     margin-bottom: 30px;
     overflow: hidden;
-
     background-image: url('img/seu-fundo.png');
     background-size: cover;
     background-position: center;
@@ -201,8 +284,10 @@ h2 {
 .mostruario-section h2 {
     text-align: center;
     margin-bottom: 15px;
-    color: var(--primaria, #008000);
+    color: var(--primaria);
     font-size: 22px;
+    border: none;
+    letter-spacing: normal;
 }
 
 .mostruario-container {
@@ -214,43 +299,17 @@ h2 {
 
 .mostruario-track {
     display: flex;
-    /* <-- ADICIONADO: Força os cartões a ficarem lado a lado */
     flex-wrap: nowrap;
-    /* <-- ADICIONADO: Impede que desçam para a próxima linha */
     gap: 15px;
-    /* <-- ADICIONADO: Dá um espaço bonito entre os cartões */
-
-    animation: rolarMostruario 40s linear infinite;
-    /* <-- ADICIONADO: Faz o carrossel andar sozinho (ajuste os 40s para mais rápido ou mais lento) */
-
     overflow-x: auto;
-    /* Permite a rolagem */
     scrollbar-width: none;
-    /* Oculta a barra de rolagem no Firefox */
     -ms-overflow-style: none;
-    /* Oculta a barra no IE e Edge */
 }
 
 .mostruario-track::-webkit-scrollbar {
     display: none;
-    /* Oculta a barra de rolagem no Chrome/Safari */
 }
 
-.mostruario-container:hover .mostruario-track {
-    animation-play-state: paused;
-}
-
-@keyframes rolarMostruario {
-    0% {
-        transform: translateX(0);
-    }
-
-    100% {
-        transform: translateX(-50%);
-    }
-}
-
-/* Card pequenino apenas para o mostruário infinito */
 .mostruario-card {
     background-color: var(--Bege);
     border: 2px solid var(--primaria);
@@ -281,7 +340,7 @@ h2 {
 
 .mostruario-card p {
     font-size: 14px;
-    color: #008000;
+    color: var(--primaria);
     font-weight: bold;
 }
 
@@ -295,13 +354,10 @@ h2 {
     padding-bottom: 15px;
     scroll-snap-type: x mandatory;
     align-items: stretch;
-    /* Faz todos terem a mesma altura */
 }
 
-/* 2. CORREÇÃO DOS CARDS DE DESTAQUE: Força a largura para não esmagar */
 .carousel-container .product-card {
     flex: 0 0 260px;
-    /* Trava a largura exatamente como no Grid abaixo */
     min-width: 260px;
 }
 
@@ -331,14 +387,12 @@ h2 {
 .products-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    /* 4 produtos por linha */
     gap: 20px;
     padding: 20px;
     max-width: 1200px;
     margin: 0 auto;
 }
 
-/* Design Restaurado do Card (Idêntico à sua imagem de referência) */
 .product-card {
     display: flex;
     flex-direction: column;
@@ -362,7 +416,6 @@ h2 {
     object-fit: contain;
     padding: 15px;
     background-color: transparent;
-    /* Mantém o fundo bege da caixa */
 }
 
 .product-title {
@@ -372,13 +425,11 @@ h2 {
     padding: 5px 15px;
     color: #333;
     flex-grow: 1;
-    /* Ocupa o espaço livre e empurra preço para o fundo */
     display: flex;
     align-items: center;
     justify-content: center;
 }
 
-/* CAIXA DE PREÇO E BOTÃO */
 .rodape-produto {
     display: flex;
     flex-direction: column;
@@ -389,9 +440,54 @@ h2 {
 
 .rodape-produto .product-price {
     font-size: 20px;
-    color: #008000;
+    color: var(--primaria);
     font-weight: bold;
     margin-bottom: 12px;
+}
+
+/* =======================================================
+   BOTÕES DUPLOS NO RODAPÉ DO CARD
+   ======================================================= */
+.botoes-acao-card {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+    align-items: center;
+}
+
+.btn-comprar-card {
+    flex: 1;
+    background-color: var(--primaria);
+    color: white;
+    border: none;
+    padding: 10px;
+    font-size: 15px;
+    font-weight: bold;
+    border-radius: 5px;
+    cursor: pointer;
+    text-align: center;
+    transition: background-color 0.3s;
+}
+
+.btn-comprar-card:hover {
+    background-color: #1e521e;
+}
+
+.btn-whatsapp-card {
+    background-color: #25D366;
+    color: white;
+    text-decoration: none;
+    font-size: 16px;
+    padding: 9px 12px;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.3s;
+}
+
+.btn-whatsapp-card:hover {
+    background-color: #128C7E;
 }
 
 .btn-whatsapp-produto {
@@ -413,16 +509,42 @@ h2 {
 }
 
 /* ==========================================
-   BOTÕES FLUTUANTES (WHATSAPP E MAPS)
+   BOTÕES FLUTUANTES GERAIS (EMPILHAMENTO)
    ========================================== */
+
+/* 1. Botão do Carrinho (Destaque Principal na Base) */
+.btn-flutuante-carrinho {
+    position: fixed;
+    bottom: 25px;
+    right: 25px; 
+    background-color: var(--primaria);
+    color: white;
+    border: none;
+    border-radius: 50px;
+    padding: 14px 20px;
+    font-size: 18px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn-flutuante-carrinho:hover {
+    transform: scale(1.05);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.4);
+}
+
+/* 2. WhatsApp e Maps (Reduzidos em 20%) */
 .whatsapp-btn,
 .maps-btn {
     position: fixed;
     right: 25px;
-    /* Eixo central perfeitamente igual para ambos */
-    width: 60px;
-    /* Tamanho exato igual */
-    height: 60px;
+    width: 48px;
+    height: 48px;
     border-radius: 50%;
     display: flex;
     justify-content: center;
@@ -432,179 +554,34 @@ h2 {
     transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
 
-/* Posição Vertical (Empilhamento) */
+/* Empilhamento Vertical */
 .whatsapp-btn {
-    bottom: 25px;
+    bottom: 95px; 
     background-color: #25d366;
 }
 
 .maps-btn {
-    bottom: 100px;
-    /* 25px de base + 60px do botão + 15px de margem */
+    bottom: 155px; 
     background-color: #ffffff;
 }
 
-/* Tamanho das Imagens/Ícones dentro dos botões flutuantes */
+/* Ícones internos reduzidos em 20% (de 35px para 28px) */
 .whatsapp-btn img,
 .maps-btn img {
-    width: 35px;
-    height: 35px;
+    width: 28px;
+    height: 28px;
     object-fit: contain;
 }
 
-/* Efeito ao passar o rato nos flutuantes */
 .whatsapp-btn:hover,
 .maps-btn:hover {
     transform: scale(1.1);
     box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
 }
 
-/* ==========================================
-   ADAPTAÇÃO AUTOMÁTICA PARA TELEMÓVEL (Mobile)
-   ========================================== */
-@media (max-width: 768px) {
-    .logo {
-        max-height: 45px !important;
-    }
-
-    .search-container {
-        width: 90% !important;
-        max-width: none !important;
-        display: flex;
-        justify-content: center;
-        margin: 0 auto;
-    }
-
-    #search-bar {
-        width: 100% !important;
-        max-width: 100% !important;
-        padding: 8px 20px !important;
-        border: 2px solid var(--secundaria, #FFC107);
-        border-radius: 35px;
-        font-size: 14px;
-    }
-
-    .header-container {
-        flex-direction: column;
-    }
-
-    .slogan {
-        font-size: 20px !important;
-        margin: 5px 0 15px 0;
-        width: 100%;
-    }
-
-    /* Transforma o Carrossel e o Catálogo em 2 colunas perfeitas no Telemóvel */
-    .carousel-container,
-    .products-grid {
-        display: grid !important;
-        grid-template-columns: repeat(2, 1fr) !important;
-        gap: 10px !important;
-        padding: 10px;
-        width: 100%;
-        overflow-x: hidden !important;
-    }
-
-    /* CORREÇÃO: Remove o min-width de 260px que "esmagava" os cards no celular */
-    .carousel-container .product-card {
-        flex: unset !important;
-        min-width: 0 !important;
-        width: 100% !important;
-        height: auto;
-    }
-
-    /* Design Restaurado do Card */
-    .product-card {
-        display: flex;
-        flex-direction: column;
-        align-self: stretch;
-        background-color: var(--Bege);
-        border: 2px solid var(--primaria);
-        border-radius: 8px;
-        overflow: hidden;
-        cursor: pointer;
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    /* CORREÇÃO: Garante que as imagens não esticam na vertical e fiquem quadradas */
-    .product-card img,
-    .mostruario-card img {
-        width: 100%;
-        height: auto;
-        aspect-ratio: 1 / 1;
-        object-fit: contain;
-        padding: 5px;
-        /* Dá um respiro à imagem */
-    }
-
-    .product-title {
-        font-size: 13px !important;
-        /* Ligeiramente menor para caber melhor */
-        font-weight: bold;
-        text-align: center;
-        padding: 5px 8px;
-        color: #333;
-        flex-grow: 1;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 45px;
-    }
-
-    /* CORREÇÃO: Coloca o botão embaixo do preço para não faltar largura */
-    .rodape-produto {
-        padding: 8px !important;
-        display: flex !important;
-        flex-direction: column !important;
-        /* Empilha preço e botão */
-        align-items: center !important;
-        gap: 5px !important;
-    }
-
-    .rodape-produto .product-price {
-        font-size: 15px !important;
-    }
-
-    .btn-whatsapp-produto {
-        width: 100% !important;
-        /* Botão ocupa toda a largura do rodapé */
-        text-align: center;
-        font-size: 13px !important;
-        padding: 6px !important;
-        box-sizing: border-box;
-    }
-}
-
-/* =======================================================
-   BOTÃO FLUTUANTE WHATSAPP (GERAL)
-   ======================================================= */
-.whatsapp-btn {
-    position: fixed;
-    bottom: 25px;
-    right: 25px;
-    background-color: #25d366;
-    border-radius: 50%;
-    width: 60px;
-    height: 60px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
-    z-index: 1000;
-    transition: transform 0.3s;
-}
-
-.whatsapp-btn:hover {
-    transform: scale(1.1);
-}
-
-.whatsapp-btn img {
-    width: 35px;
-    height: 35px;
-}
 
 /* ==========================================
-   MODAL DE PRODUTO (POP-UP AMPLIADO)
+   MODAIS GERAIS (OVERLAY E ESTRUTURA BASE)
    ========================================== */
 .modal-overlay {
     position: fixed;
@@ -628,12 +605,12 @@ h2 {
 }
 
 .modal-content {
-    background-color: #fff3e5;
+    background-color: var(--Bege, #fff3e5);
     padding: 25px;
     border: 3px solid var(--primaria, #008000);
     border-radius: 15px;
     width: 90%;
-    max-width: 350px;
+    max-width: 350px; /* Tamanho base para o Modal de Produtos */
     text-align: center;
     position: relative;
     transform: scale(0.8);
@@ -647,14 +624,101 @@ h2 {
 
 .fechar-modal {
     position: absolute;
-    top: 10px;
-    right: 15px;
-    font-size: 30px;
+    top: 15px;
+    right: 20px;
+    font-size: 26px;
     font-weight: bold;
-    color: #555;
+    color: #666;
     cursor: pointer;
+    z-index: 10;
 }
 
+/* ==========================================
+   MODAL ESPECÍFICO DO CARRINHO (CHECKOUT)
+   ========================================== */
+.carrinho-content {
+    max-width: 500px !important; /* Estica o modal apenas para o carrinho */
+    max-height: 85vh !important; /* Previne que o modal ultrapasse a tela */
+    overflow-y: auto !important; /* Cria scroll apenas dentro do modal do carrinho */
+    text-align: left;
+    padding: 20px !important;
+}
+
+/* Estilo do Scrollbar interno do Carrinho para ficar elegante */
+.carrinho-content::-webkit-scrollbar {
+    width: 6px;
+}
+.carrinho-content::-webkit-scrollbar-thumb {
+    background-color: var(--primaria);
+    border-radius: 10px;
+}
+.carrinho-content::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 10px;
+}
+
+/* Elementos da Etapa 1 do Carrinho (Lista de Produtos com Imagem) */
+.carrinho-itens-scroll {
+    max-height: 250px;
+    overflow-y: auto;
+    margin-bottom: 10px;
+}
+
+.item-carrinho-visual {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid #eee;
+}
+
+.item-carrinho-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+}
+
+.item-carrinho-img {
+    width: 50px;
+    height: 50px;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid #ddd;
+    background-color: #fff;
+    padding: 2px;
+}
+
+.item-carrinho-texto {
+    font-size: 14px;
+    color: #333;
+    line-height: 1.4;
+}
+
+.item-carrinho-preco {
+    font-size: 14px;
+    color: #555;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.btn-remover-item {
+    color: #e74c3c;
+    font-weight: bold;
+    cursor: pointer;
+    margin-left: 10px;
+    font-size: 16px;
+}
+
+.btn-remover-endereco {
+    color: #e74c3c;
+    font-size: 12px;
+    cursor: pointer;
+    text-decoration: underline;
+    margin-left: 8px;
+}
+
+/* Modal de Produto Imagem/Titulo (Popup menor) */
 #modal-img {
     width: 100%;
     max-height: 250px;
@@ -670,34 +734,90 @@ h2 {
 
 #modal-preco {
     font-size: 24px;
-    color: var(--primaria, #008000);
+    color: var(--primaria);
     font-weight: bold;
     margin-bottom: 20px;
 }
 
-.btn-whatsapp {
-    display: block;
-    background-color: #25D366;
-    color: #fff;
-    padding: 12px;
-    border-radius: 8px;
-    text-decoration: none;
-    font-weight: bold;
-    font-size: 16px;
+/* =======================================================
+   BANNER DE COOKIES E INSTALAÇÃO PWA
+   ======================================================= */
+.cookie-banner {
+    position: fixed;
+    bottom: -100px;
+    left: 0;
+    width: 100%;
+    background-color: #2c3e50;
+    color: white;
+    padding: 15px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-sizing: border-box;
+    box-shadow: 0 -2px 10px rgba(0,0,0,0.2);
+    transition: bottom 0.5s ease-in-out;
+    z-index: 9999;
+    flex-wrap: wrap;
+    gap: 15px;
 }
 
-.btn-whatsapp:hover {
-    background-color: #1ebe5d;
+.cookie-banner.show {
+    bottom: 0;
+}
+
+.cookie-banner p {
+    margin: 0;
+    font-size: 13px;
+    flex: 1;
+    min-width: 250px;
+}
+
+.cookie-banner a {
+    color: #f1c40f;
+    text-decoration: underline;
+}
+
+.btn-cookie {
+    background-color: var(--primaria);
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.btn-cookie:hover {
+    background-color: #1e521e;
+}
+
+.btn-instalar {
+    background-color: var(--primaria);
+    color: white;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-weight: bold;
+    font-size: 14px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 4px 10px rgba(46, 139, 87, 0.3);
+    transition: background 0.3s;
+    margin: 10px 0;
+}
+
+.btn-instalar:hover {
+    background-color: #1e521e;
 }
 
 /* =======================================================
    RODAPÉ (FOOTER)
    ======================================================= */
 .site-footer {
-    background-color: var(--primaria, #008b1f);
-    /* O mesmo verde do cabeçalho */
+    background-color: var(--primaria);
     color: #ffffff;
-    /* Texto em branco para dar contraste */
     padding: 20px 15px;
     margin-top: 40px;
     box-shadow: 0 -4px 10px rgba(0, 0, 0, 0.1);
@@ -711,53 +831,32 @@ h2 {
     margin: 0 auto;
 }
 
-/* Divisões de espaço igual para manter a logo exatamente no meio */
 .footer-loja,
 .footer-criador {
     flex: 1;
 }
 
-.footer-loja {
-    text-align: left;
-}
+.footer-loja { text-align: left; }
+.footer-criador { text-align: right; }
 
-.footer-criador {
-    text-align: right;
-}
-
-.footer-loja h4 {
-    font-size: 18px;
-    color: var(--secundaria, #ffa903);
-    /* Títulos em amarelo/laranja da sua paleta */
-    margin-bottom: 12px;
-    font-family: Arial, sans-serif;
-    letter-spacing: 1px;
-}
-
+.footer-loja h4,
 .footer-criador h4 {
     font-size: 18px;
-    color: var(--secundaria, #ffa903);
-    /* Títulos em amarelo/laranja da sua paleta */
+    color: var(--secundaria);
     margin-bottom: 12px;
-    font-family: Arial, sans-serif;
     letter-spacing: 1px;
-    text-align: right;
-    padding-right: 40px;
 }
 
-.footer-loja p {
-    font-size: 14px;
-    line-height: 1.6;
-    margin-bottom: 5px;
-}
+.footer-criador h4 { padding-right: 40px; }
 
+.footer-loja p,
 .footer-criador p {
     font-size: 14px;
     line-height: 1.6;
     margin-bottom: 5px;
-    text-align: right;
-    padding-right: 40px;
 }
+
+.footer-criador p { padding-right: 40px; }
 
 .footer-logo {
     flex: 1;
@@ -769,24 +868,62 @@ h2 {
 .footer-logo img {
     max-width: 250px;
     height: auto;
-    /* Opcional: Se a sua logo ficar "invisível" no verde, descomente as duas linhas abaixo para colocar um fundo branquinho redondo por trás dela */
-    /* background-color: #ffffff; */
-    /* border-radius: 50%; */
-    /* padding: 10px; */
 }
 
-/* Ajuste Responsivo para Telemóvel (Mobile) */
-/* Ajuste Responsivo para Telemóvel (Mobile) */
-/* ==========================================
-   RODAPÉ NO TELEMÓVEL (Alinhamento Forçado)
-   ========================================== */
+/* Ajustes Finais Mobile */
 @media (max-width: 768px) {
+    .carousel-container,
+    .products-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 10px !important;
+        padding: 10px;
+        width: 100%;
+        overflow-x: hidden !important;
+    }
+
+    .carousel-container .product-card {
+        flex: unset !important;
+        min-width: 0 !important;
+        width: 100% !important;
+        height: auto;
+    }
+
+    .product-card img,
+    .mostruario-card img {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1 / 1;
+        object-fit: contain;
+        padding: 5px;
+    }
+
+    .product-title {
+        font-size: 13px !important;
+        padding: 5px 8px;
+        min-height: 45px;
+    }
+
+    .rodape-produto {
+        padding: 8px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        gap: 5px !important;
+    }
+
+    .rodape-produto .product-price { font-size: 15px !important; }
+    
+    .btn-whatsapp-produto {
+        width: 100% !important;
+        font-size: 13px !important;
+        padding: 6px !important;
+    }
+
     .footer-container {
         display: block !important;
-        /* Remove o flex do container principal para evitar distorções */
         text-align: center !important;
         padding-bottom: 20px;
-        /* Dá espaço para não colar nos botões flutuantes */
     }
 
     .footer-logo {
@@ -800,12 +937,9 @@ h2 {
         display: block !important;
         text-align: center !important;
         padding: 0 !important;
-        /* Zera completamente qualquer padding da direita/esquerda */
         margin: 0 auto 20px auto !important;
-        /* Centraliza a própria caixa e dá espaço em baixo */
     }
 
-    /* Força os textos internos a centralizarem de forma absoluta */
     .footer-loja h4,
     .footer-criador h4,
     .footer-loja p,
@@ -815,4 +949,47 @@ h2 {
         margin-left: auto !important;
         margin-right: auto !important;
     }
+    
+}
+/* ==========================================
+   NOTIFICAÇÕES FLUTUANTES (TOASTS)
+   ========================================== */
+#toast-container {
+    position: fixed;
+    top: 25px;
+    right: 25px;
+    z-index: 10000;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    pointer-events: none; /* Não bloqueia cliques na tela */
+}
+
+.toast-msg {
+    background-color: var(--primaria); /* Verde padrão para sucesso */
+    color: white;
+    padding: 12px 20px;
+    border-radius: 8px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    font-size: 14px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transform: translateX(150%); /* Começa fora da tela à direita */
+    transition: transform 0.4s cubic-bezier(0.68, -0.55, 0.27, 1.55); /* Efeito elástico ao entrar */
+    pointer-events: auto;
+}
+
+.toast-msg.show {
+    transform: translateX(0); /* Desliza para dentro da tela */
+}
+
+.toast-msg.erro {
+    background-color: #e74c3c; /* Vermelho para erros/esgotado */
+}
+
+.toast-msg.aviso {
+    background-color: var(--secundaria); /* Amarelo para alertas em geral */
+    color: #333;
 }

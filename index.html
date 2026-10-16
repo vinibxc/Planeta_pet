@@ -10,26 +10,45 @@
     <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
     <!-- Fonte temática para os títulos (Chewy) -->
     <link href="https://fonts.googleapis.com/css2?family=Chewy&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=2.8">
+    <link rel="stylesheet" href="style.css?v=3.5">
     <link rel="icon" href="img/Logo.png" type="image/png">
+    <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#3b82f6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 
 <body>
-    <!-- Cabeçalho -->
-    <header>
-        <div class="header-container">
+ <!-- Cabeçalho -->
+<header>
+    <div class="header-container">
+        <!-- Linha Superior do Header: Logo e Slogan -->
+        <div class="header-top-row">
             <img src="img/Logo.png" alt="Planeta Pet" class="logo"
                 onerror="this.onerror=null; this.src='img/reserva.png'">
-
-            <!-- NOVA FRASE MANUSCRITA AQUI -->
             <div class="slogan">Tudo que seu pet precisa, direto desse planeta</div>
+        </div>
 
+        <!-- Linha Inferior do Header: Barra de Pesquisa e Ações (Perfil, Carrinho, Instalar) -->
+        <div class="header-bottom-row">
             <div class="search-container">
                 <input type="text" id="search-bar" placeholder="Buscar produtos por nome...">
             </div>
-        </div>
-    </header>
 
+            <div class="header-actions">
+                <!-- Botão de Perfil Dinâmico -->
+<a href="perfil.html" id="btn-perfil" class="btn-topo-acao" title="Minha Conta / Entrar">
+    👤 <span id="nome-usuario-topo" class="btn-texto">Perfil</span>
+</a>
+
+                <!-- Botão de Instalação Manual -->
+                <button id="btn-instalar-app" class="btn-instalar-topo" style="display: none;">
+                    📱 Instalar
+                </button>
+            </div>
+        </div>
+    </div>
+</header>
     <!-- MENU DE CATEGORIAS (ABAS) -->
     <nav class="menu-categorias-container">
         <ul class="menu-categorias" id="menu-categorias">
@@ -42,6 +61,7 @@
                     Produtos</button></li>
 
             <li><button class="btn-categoria" onclick="filtrarCategoria('Rações', this)">Rações</button></li>
+            <li><button class="btn-categoria" onclick="filtrarCategoria('Petiscos', this)">Petiscos</button></li>
             <li><button class="btn-categoria" onclick="filtrarCategoria('Produtos para Aves', this)">Aves</button></li>
             <li><button class="btn-categoria"
                     onclick="filtrarCategoria('Medicamentos Pets', this)">Medicamentos</button></li>
@@ -102,54 +122,191 @@
     </a>
 
     <!-- Incrementada a versão do script para evitar cache do navegador durante os testes -->
-    <script src="script.js?v=3.5"></script>
+    <script src="script.js?v=4.5"></script>
     <!--Ao atualizar a pasta img subir o comando " sudo chmod -R 755 /var/www/planeta_pet/ " no servidor-->
 
 
     <!-- ==========================================
          RODAPÉ DO SITE
          ========================================== -->
-    <footer class="site-footer">
-        <div class="footer-container">
-            <!-- Esquerda: Informações da Loja -->
-            <div class="footer-loja">
-                <h4>Planeta Pet</h4>
-                <p>CNPJ: 59.117.227/0001-64</p>
-                <p>Endereço: Av. Paralela, N11 - Stella Reis</p>
-                <p>Eunápolis - BA, Brasil</p>
-                <p>Contato: (73) 9 8256-0240</p>
+    <!-- Substitua o seu rodapé atual por este -->
+<footer style="text-align: center; padding: 20px; margin-top: 20px; background: #2e8b57; color: white;">
+    <p>&copy; 2026 Planeta Pet. Todos os direitos reservados.</p>
+    <div style="margin-top: 10px;">
+        <a href="sobre.html" style="color: white; margin: 0 10px;">Sobre Nós</a> | 
+        <a href="contato.html" style="color: white; margin: 0 10px;">Contato</a> | 
+        <a href="privacidade.html" style="color: white; margin: 0 10px;">Política de Privacidade</a>
+    </div>
+</footer>
+
+<!-- Banner de Consentimento de Cookies (Cole mesmo antes do </body>) -->
+<div id="cookie-banner" class="cookie-banner">
+    <p>Utilizamos cookies para personalizar anúncios e melhorar a sua experiência no site. Ao continuar a navegar, concorda com a nossa <a href="privacidade.html">Política de Privacidade</a>.</p>
+    <button id="aceitar-cookies" class="btn-cookie">Aceito</button>
+</div>
+ <div style="text-align: center; padding: 10px; background: #1e521e;">
+    <a href="admin/index.php" style="color: #a3e4d7; font-size: 13px; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;">
+        ⚙️ Painel Administrativo
+    </a>
+</div>
+<!-- Modal do Carrinho e Checkout por Etapas -->
+<div id="carrinho-modal" class="modal-overlay" onclick="fecharCarrinho()">
+    <div class="modal-content carrinho-content" style="max-width: 500px; padding: 20px;" onclick="event.stopPropagation()">
+        <span class="fechar-modal" onclick="fecharCarrinho()">&times;</span>
+        
+        <!-- NOVO CABEÇALHO DO CARRINHO (Logo + Título Lado a Lado) -->
+        <div style="display: flex; justify-content: center; align-items: center; gap: 15px; margin-bottom: 15px; margin-top: -10px;">
+            <img src="img/Logo.png" alt="Planeta Pet" style="max-height: 65px;">
+            <h2 style="color: var(--primaria); font-size: 36px; font-family: 'Chewy', cursive; margin: 0; border: none; letter-spacing: 2px; padding: 0;">Carrinho</h2>
+        </div>
+        <hr style="border: 1px solid #eee; margin-bottom: 15px;">
+
+        <div id="container-aviso-login" style="background: #fff3e5; padding: 10px; border-radius: 6px; font-size: 13px; text-align: center; margin-bottom: 12px; border: 1px solid #ffa903; display: none;">
+            Possui conta? <a href="perfil.html" style="color: #008b1f; font-weight: bold;">Entre ou cadastre-se aqui</a>
+        </div>
+        <div id="container-saudacao" style="font-size: 14px; color: #555; font-weight: bold; margin-bottom: 15px; text-align: center; display: none;"></div>
+
+        <!-- ================= ETAPA 1: PRODUTOS E CUPOM ================= -->
+        <div id="checkout-etapa-1" class="checkout-etapa">
+            <div id="lista-carrinho" class="carrinho-itens-scroll">
+                <!-- Itens com imagem injetados via JS -->
             </div>
 
-            <!-- Centro: Logo da Loja -->
-            <div class="footer-logo">
-                <!-- Se a sua logo original tiver letras pretas que somem no fundo verde, use a logo branca aqui (se tiver) ou deixe a formatação CSS cuidar do fundo -->
-                <img src="img/Logo.png" alt="Logo Planeta Pet">
+            <div style="display: flex; gap: 8px; margin-top: 15px; margin-bottom: 10px;">
+                <input type="text" id="input-cupom" placeholder="Código do Cupom" style="flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px;">
+                <button onclick="aplicarCupom()" style="background: #ffa903; color: white; border: none; padding: 10px 15px; border-radius: 4px; font-weight: bold; cursor: pointer;">Aplicar</button>
+            </div>
+            <div id="mensagem-cupom" style="font-size: 13px; margin-bottom: 10px; font-weight: bold; text-align: center;"></div>
+
+            <div style="text-align: right; font-size: 16px; font-weight: bold; margin-bottom: 15px;">
+                <div id="linha-desconto" style="display: none; color: #e74c3c; font-size: 14px; margin-bottom: 5px;"></div>
+                <div style="color: #2e8b57; font-size: 18px;">Total: R$ <span id="total-carrinho">0,00</span></div>
             </div>
 
-            <!-- Direita: Créditos do Criador -->
-            <div class="footer-criador">
-                <h4>Desenvolvido por</h4>
-                <p>Vinícius Xavier</p>
-                <p>Contato: (73) 9 8833-8069</p>
+            <button class="btn-whatsapp" onclick="avancarParaEtapa(2)" style="width: 100%; padding: 12px; background: #2e8b57; color: white; border: none; border-radius: 5px; font-size: 16px; font-weight: bold; cursor: pointer;">
+                Avançar →
+            </button>
+        </div>
+
+        <!-- ================= ETAPA 2: ENDEREÇO ================= -->
+        <div id="checkout-etapa-2" class="checkout-etapa" style="display: none;">
+            <div id="lista-enderecos-cliente" style="margin-bottom: 10px; max-height: 140px; overflow-y: auto; text-align: left; font-size: 14px;">
+                <!-- Endereços carregados aqui -->
+            </div>
+
+            <div style="text-align: left; margin-bottom: 15px;">
+                <a href="#" onclick="toggleFormEndereco(event)" style="color: #008b1f; font-weight: bold; font-size: 14px; text-decoration: underline;">+ Adicionar novo endereço</a>
+            </div>
+
+            <!-- Formulário Oculto de Novo Endereço -->
+            <div id="box-novo-endereco" style="display: none; background: #fff; padding: 15px; border-radius: 6px; border: 1px dashed #ccc; margin-bottom: 15px; text-align: left;">
+                <p style="margin: 0 0 10px 0; font-size: 14px; font-weight: bold; color: #555;">Cadastrar Novo Endereço:</p>
+                <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+                    <input type="text" id="end-cep" placeholder="CEP" style="width: 40%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                    <input type="text" id="end-estado" placeholder="UF" style="width: 25%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                    <input type="text" id="end-cidade" placeholder="Cidade" style="width: 35%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                </div>
+                <input type="text" id="end-rua" placeholder="Logradouro / Rua" style="width: 100%; padding: 8px; margin-bottom: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;">
+                <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+                    <input type="text" id="end-numero" placeholder="Número" style="width: 40%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                    <input type="text" id="end-bairro" placeholder="Bairro" style="width: 60%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                </div>
+                <input type="text" id="end-complemento" placeholder="Complemento (Opcional)" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;">
+                
+                <button onclick="salvarNovoEnderecoCarrinho()" style="margin-top: 10px; width: 100%; background: #008b1f; color: white; border: none; padding: 10px; border-radius: 4px; font-weight: bold; cursor: pointer;">Guardar Este Endereço</button>
+            </div>
+
+            <div style="display: flex; gap: 10px;">
+                <button onclick="avancarParaEtapa(1)" style="flex: 1; padding: 12px; background: #7f8c8d; color: white; border: none; border-radius: 5px; font-weight: bold; cursor: pointer;">← Voltar</button>
+                <button onclick="avancarParaEtapa(3)" style="flex: 2; padding: 12px; background: #2e8b57; color: white; border: none; border-radius: 5px; font-weight: bold; cursor: pointer;">Avançar →</button>
             </div>
         </div>
-    </footer>
+
+        <!-- ================= ETAPA 3: RESUMO E PAGAMENTO ================= -->
+        <div id="checkout-etapa-3" class="checkout-etapa" style="display: none;">
+            <!-- Resumo Dinâmico da Etapa 1 e 2 -->
+            <div id="resumo-pedido" style="background: #fff3e5; padding: 15px; border-radius: 8px; margin-bottom: 15px; text-align: left; font-size: 13px; border: 1px solid #f5d7b5;">
+                <!-- Preenchido via JS -->
+            </div>
+
+            <label style="font-size: 14px; font-weight: bold; display: block; margin-bottom: 5px; text-align: left;">Forma de Pagamento:</label>
+            <select id="cliente-pagamento" style="width: 100%; padding: 10px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px;">
+                <option value="PIX">Pagamento via PIX</option>
+                <option value="Cartao_Maquininha">Cartão na Entrega (Maquininha)</option>
+                <option value="Dinheiro">Dinheiro na Entrega</option>
+            </select>
+
+            <label style="font-size: 14px; font-weight: bold; display: block; margin-bottom: 5px; text-align: left;">Observações do Pedido:</label>
+            <textarea id="cliente-obs" placeholder="Ex: Troco para R$ 50, deixar com o porteiro..." style="width: 100%; height: 60px; padding: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; margin-bottom: 15px; font-size: 14px;"></textarea>
+
+            <div style="display: flex; gap: 10px;">
+                <button onclick="avancarParaEtapa(2)" style="flex: 1; padding: 12px; background: #7f8c8d; color: white; border: none; border-radius: 5px; font-weight: bold; cursor: pointer;">← Voltar</button>
+                <button onclick="finalizarPedidoFinal()" style="flex: 2; padding: 12px; background: #25d366; color: white; border: none; border-radius: 5px; font-weight: bold; cursor: pointer;">Confirmar e Enviar Pedido</button>
+            </div>
+        </div>
+
+    </div>
+</div>
+             <!-- Botão Flutuantes Carrinho -->
+<button class="btn-flutuante-carrinho" onclick="abrirCarrinho()">
+    🛒 <span id="contador-carrinho" style="background: var(--secundaria); color: white; border-radius: 50%; padding: 2px 8px; font-size: 14px; margin-left: 5px;">0</span>
+</button>
+
+<!-- ==========================================
+     MODAL DE AUTENTICAÇÃO (LOGIN/CADASTRO NO CHECKOUT)
+     ========================================== -->
+<div id="auth-modal" class="modal-overlay">
+    <div class="modal-content" style="max-width: 400px; padding: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
+        <span class="fechar-modal" onclick="fecharAuthModal()">&times;</span>
+        
+        <div style="text-align: center; margin-bottom: 20px;">
+            <img src="img/Logo.png" alt="Planeta Pet" style="max-height: 60px;">
+        </div>
+        
+        <!-- Abas de Alternância -->
+        <div style="display: flex; margin-bottom: 20px; border-bottom: 2px solid #eee;">
+            <button onclick="alternarAbaAuth('login')" id="tab-login-modal" style="flex: 1; background: none; border: none; padding: 10px; font-weight: bold; cursor: pointer; color: var(--primaria); border-bottom: 3px solid var(--primaria);">Entrar</button>
+            <button onclick="alternarAbaAuth('cadastro')" id="tab-cadastro-modal" style="flex: 1; background: none; border: none; padding: 10px; font-weight: bold; cursor: pointer; color: #666;">Cadastrar</button>
+        </div>
+
+        <!-- Formulário de Login -->
+        <div id="secao-login-modal">
+            <input type="email" id="email-login-modal" placeholder="E-mail" style="width:100%; padding: 10px; margin-bottom: 10px; border:1px solid #ccc; border-radius:6px; box-sizing: border-box; font-size: 14px;">
+            <input type="password" id="senha-login-modal" placeholder="Senha" style="width:100%; padding: 10px; margin-bottom: 15px; border:1px solid #ccc; border-radius:6px; box-sizing: border-box; font-size: 14px;">
+            <button onclick="fazerLoginModal()" style="width: 100%; padding: 12px; background: #2e8b57; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; margin-bottom: 10px; font-size: 15px;">Aceder à Conta</button>
+            
+            <div style="text-align: right;">
+                <a href="#" onclick="mostrarEsqueciSenhaModal(event)" style="font-size: 12px; color: #008b1f; text-decoration: none;">Esqueceu a senha?</a>
+            </div>
+        </div>
+
+        <!-- Formulário de Cadastro -->
+        <div id="secao-cadastro-modal" style="display: none;">
+            <input type="text" id="nome-cad-modal" placeholder="Nome Completo" style="width:100%; padding: 10px; margin-bottom: 10px; border:1px solid #ccc; border-radius:6px; box-sizing: border-box; font-size: 14px;">
+            <input type="text" id="tel-cad-modal" placeholder="Telefone / WhatsApp" style="width:100%; padding: 10px; margin-bottom: 10px; border:1px solid #ccc; border-radius:6px; box-sizing: border-box; font-size: 14px;">
+            <input type="email" id="email-cad-modal" placeholder="E-mail" style="width:100%; padding: 10px; margin-bottom: 10px; border:1px solid #ccc; border-radius:6px; box-sizing: border-box; font-size: 14px;">
+            <input type="password" id="senha-cad-modal" placeholder="Crie uma Senha" style="width:100%; padding: 10px; margin-bottom: 15px; border:1px solid #ccc; border-radius:6px; box-sizing: border-box; font-size: 14px;">
+            <button onclick="fazerCadastroModal()" style="width: 100%; padding: 12px; background: #2e8b57; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 15px;">Criar Novo Perfil</button>
+        </div>
+    </div>
+</div>
+
 </body>
 
 <!-- MODAL / POP-UP DE PRODUTO -->
 <div id="produto-modal" class="modal-overlay" onclick="fecharModalProduto()">
-    <!-- event.stopPropagation() impede que clicar dentro do cartão branco feche o modal -->
     <div class="modal-content" onclick="event.stopPropagation()">
         <span class="fechar-modal" onclick="fecharModalProduto()">&times;</span>
         <img id="modal-img" src="" alt="Produto">
         <h3 id="modal-titulo">Nome do Produto</h3>
         <p id="modal-preco">R$ 00,00</p>
-        <!-- Elemento de stock adicionado -->
+        <!-- Elemento de stock -->
         <div id="modal-estoque" style="font-size: 14px; font-weight: bold; margin: 8px 0; text-align: center;"></div>
-        <!-- Botão direto para o WhatsApp -->
-        <a id="modal-whatsapp" href="#" target="_blank" class="btn-whatsapp">
-            <i class="fab fa-whatsapp"></i> <span id="modal-texto-botao">Comprar</span>
-        </a>
+        
+        <!-- Recipiente para os botões dinâmicos (Comprar + WhatsApp ou Avise-me) -->
+        <div id="modal-botoes-container" style="margin-top: 15px;">
+            <!-- Preenchido via JavaScript -->
+        </div>
     </div>
 </div>
 
