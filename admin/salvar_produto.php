@@ -64,7 +64,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     // Redireciona de volta para o painel
-    header("Location: index.php");
+    header("Location: editor_estoque.php");
     exit;
 }
 ?>

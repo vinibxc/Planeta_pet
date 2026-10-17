@@ -16,24 +16,16 @@ if (isset($_POST['admin_login']) && isset($_POST['senha_login'])) {
     $senha = trim($_POST['senha_login']);
 
     try {
-        $stmtAdmin = $pdo->prepare("SELECT id, nome, usuario, senha FROM administradores WHERE usuario = ?");
+        $stmtAdmin =$pdo->prepare("SELECT id, nome, usuario, senha FROM administradores WHERE usuario = ?");
         $stmtAdmin->execute([$login]);
-        $admin = $stmtAdmin->fetch(PDO::FETCH_ASSOC);
+        $admin =$stmtAdmin->fetch(PDO::FETCH_ASSOC);
 
-        if ($admin) {
-            $senhaBanco = $admin['senha'];
-            
-            // Verifica se a senha é um hash válido e confere, ou se bate com texto limpo
-            $senhaValida = false;
-            if (password_verify($senha, $senhaBanco)) {
-                $senhaValida = true;
-            } elseif ($senha === $senhaBanco) {
-                $senhaValida = true;
+        if ($admin) {$senhaBanco = $admin['senha'];$senhaValida = false;
+            if (password_verify($senha, $senhaBanco)) {$senhaValida = true;
+            } elseif ($senha === $senhaBanco) {$senhaValida = true;
             }
 
-            if ($senhaValida) {
-                $_SESSION['admin_id'] = $admin['id'];
-                $_SESSION['admin_nome'] = $admin['nome'] ?? $admin['usuario'];
+            if ($senhaValida) {$_SESSION['admin_id'] = $admin['id'];$_SESSION['admin_nome'] = $admin['nome'] ?? $admin['usuario'];
                 header("Location: index.php");
                 exit;
             }
@@ -41,8 +33,7 @@ if (isset($_POST['admin_login']) && isset($_POST['senha_login'])) {
         
         $erro_login = "Usuário ou senha incorretos. Acesso negado.";
 
-    } catch (PDOException $e) {
-        $erro_login = "Erro na base de dados: " . $e->getMessage();
+    } catch (PDOException $e) {$erro_login = "Erro na base de dados: " . $e->getMessage();
     }
 }
 
@@ -83,6 +74,7 @@ if (!isset($_SESSION['admin_id'])) {
 <?php
     exit; 
 }
+
 // ==========================================
 // 2. DASHBOARD DE CLIENTES (SÓ CARREGA SE ESTIVER LOGADO)
 // ==========================================
@@ -123,18 +115,21 @@ $clientes =$stmtClientes->fetchAll(PDO::FETCH_ASSOC);
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Admin - Planeta Pet</title>
     <style>
         body { font-family: Arial, sans-serif; background-color: #f4f7f6; margin: 0; padding: 0; color: #333; }
-        .sidebar { width: 250px; background: #008b1f; color: white; position: fixed; height: 100vh; padding-top: 20px; display: flex; flex-direction: column; }
+        
+        /* Sidebar padrão (Desktop) */
+        .sidebar { width: 250px; background: #008b1f; color: white; position: fixed; height: 100vh; padding-top: 20px; display: flex; flex-direction: column; top: 0; left: 0; z-index: 100; transition: 0.3s; }
         .sidebar h2 { text-align: center; font-size: 24px; margin-bottom: 30px; letter-spacing: 1px; }
         .sidebar a { display: block; color: white; text-decoration: none; padding: 15px 20px; border-bottom: 1px solid #007a1a; transition: 0.3s; }
         .sidebar a:hover { background: #1e521e; }
         .sidebar a.ativo { background: #1e521e; font-weight: bold; border-left: 5px solid #ffa903; }
         
-        .content { margin-left: 250px; padding: 30px; }
-        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; border-bottom: 2px solid #ddd; padding-bottom: 10px; }
+        /* Conteúdo principal (Desktop) */
+        .content { margin-left: 250px; padding: 30px; transition: 0.3s; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; border-bottom: 2px solid #ddd; padding-bottom: 10px; flex-wrap: wrap; gap: 10px; }
         
         table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
         th, td { padding: 15px; text-align: left; border-bottom: 1px solid #eee; }
@@ -145,8 +140,8 @@ $clientes =$stmtClientes->fetchAll(PDO::FETCH_ASSOC);
         .btn-ver:hover { background: #e69500; }
         
         /* Modal Styles */
-        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: none; justify-content: center; align-items: center; z-index: 1000; }
-        .modal-content { background: white; width: 90%; max-width: 800px; border-radius: 8px; padding: 25px; max-height: 85vh; overflow-y: auto; position: relative; box-shadow: 0 5px 25px rgba(0,0,0,0.2); }
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 15px; box-sizing: border-box; }
+        .modal-content { background: white; width: 100%; max-width: 800px; border-radius: 8px; padding: 20px; max-height: 85vh; overflow-y: auto; position: relative; box-shadow: 0 5px 25px rgba(0,0,0,0.2); }
         .fechar-modal { position: absolute; top: 15px; right: 20px; font-size: 24px; cursor: pointer; color: #666; font-weight: bold; }
         
         .card-secao { background: #f8f9fa; border: 1px solid #ddd; border-radius: 6px; padding: 15px; margin-bottom: 15px; }
@@ -154,6 +149,66 @@ $clientes =$stmtClientes->fetchAll(PDO::FETCH_ASSOC);
         .badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; background: #eee; }
         .badge.pendente { background: #fff3e5; color: #d35400; }
         .badge.concluido { background: #eef7f2; color: #2e8b57; }
+
+        /* ==========================================
+           ADAPTAÇÃO MOBILE (TELEMÓVEIS)
+           ========================================== */
+        @media (max-width: 768px) {
+            body { padding: 0; }
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+                padding-top: 10px;
+            }
+            .sidebar h2 {
+                font-size: 20px;
+                margin-bottom: 10px;
+            }
+            .sidebar a {
+                padding: 12px 15px;
+                font-size: 14px;
+            }
+            .content {
+                margin-left: 0;
+                padding: 12px;
+            }
+            
+            table thead { display: none; }
+            table, tbody, tr, td { display: block; width: 100%; box-sizing: border-box; }
+
+            tr {
+                background-color: #ffffff;
+                margin-bottom: 15px;
+                border-radius: 8px;
+                border: 1px solid #ddd;
+                box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+                padding: 12px;
+            }
+
+            td {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 8px 0;
+                border-bottom: 1px solid #f1f1f1;
+                font-size: 14px;
+            }
+
+            td:last-child {
+                border-bottom: none;
+                justify-content: flex-end;
+                margin-top: 5px;
+            }
+
+            td::before {
+                content: attr(data-label);
+                font-weight: bold;
+                color: #666;
+                font-size: 12px;
+                text-transform: uppercase;
+            }
+        }
     </style>
 </head>
 <body>
@@ -171,10 +226,10 @@ $clientes =$stmtClientes->fetchAll(PDO::FETCH_ASSOC);
 
     <div class="content">
         <div class="header">
-            <h1 style="margin: 0; color: #333;">Gestão de Clientes</h1>
+            <h1 style="margin: 0; color: #333; font-size: 22px;">Gestão de Clientes</h1>
             <div style="text-align: right;">
-                <p style="margin: 0; color: #666; font-size: 14px;">Olá, <strong><?= htmlspecialchars($_SESSION['admin_nome']) ?></strong></p>
-                <p style="margin: 5px 0 0 0; color: #666; font-size: 14px;">Total de clientes: <strong><?= count($clientes) ?></strong></p>
+                <p style="margin: 0; color: #666; font-size: 13px;">Olá, <strong><?= htmlspecialchars($_SESSION['admin_nome']) ?></strong></p>
+                <p style="margin: 3px 0 0 0; color: #666; font-size: 13px;">Total: <strong><?= count($clientes) ?></strong></p>
             </div>
         </div>
 
@@ -192,12 +247,12 @@ $clientes =$stmtClientes->fetchAll(PDO::FETCH_ASSOC);
             <tbody>
                 <?php foreach ($clientes as$c): ?>
                 <tr>
-                    <td>#<?= $c['id'] ?></td>
-                    <td><strong><?= htmlspecialchars($c['nome']) ?></strong></td>
-                    <td><?= htmlspecialchars($c['email']) ?></td>
-                    <td><?= htmlspecialchars($c['telefone']) ?: '-' ?></td>
-                    <td><?= date('d/m/Y H:i', strtotime($c['data_cadastro'])) ?></td>
-                    <td>
+                    <td data-label="ID">#<?= $c['id'] ?></td>
+                    <td data-label="Nome"><strong><?= htmlspecialchars($c['nome']) ?></strong></td>
+                    <td data-label="E-mail"><?= htmlspecialchars($c['email']) ?></td>
+                    <td data-label="Telefone"><?= htmlspecialchars($c['telefone']) ?: '-' ?></td>
+                    <td data-label="Registo"><?= date('d/m/Y H:i', strtotime($c['data_cadastro'])) ?></td>
+                    <td data-label="Ações">
                         <button class="btn-ver" onclick="abrirDetalhesCliente(<?= $c['id'] ?>)">Ver Perfil</button>
                     </td>
                 </tr>
