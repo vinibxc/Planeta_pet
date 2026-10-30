@@ -1,361 +1,493 @@
 <?php
 session_start();
-require_once 'conexao.php';
 
-// ==========================================
-// 1. SISTEMA DE LOGIN COM BANCO DE DADOS
-// ==========================================
+// 1. Processa o Logout primeiro (antes de qualquer validação)
 if (isset($_GET['sair'])) {
+    session_unset();
     session_destroy();
-    header("Location: index.php");
+    header("Location: ../index.html");
     exit;
 }
 
-if (isset($_POST['admin_login']) && isset($_POST['senha_login'])) {
-    $login = trim($_POST['admin_login']);
-    $senha = trim($_POST['senha_login']);
-
-    try {
-        $stmtAdmin =$pdo->prepare("SELECT id, nome, usuario, senha FROM administradores WHERE usuario = ?");
-        $stmtAdmin->execute([$login]);
-        $admin =$stmtAdmin->fetch(PDO::FETCH_ASSOC);
-
-        if ($admin) {$senhaBanco = $admin['senha'];$senhaValida = false;
-            if (password_verify($senha, $senhaBanco)) {$senhaValida = true;
-            } elseif ($senha === $senhaBanco) {$senhaValida = true;
-            }
-
-            if ($senhaValida) {$_SESSION['admin_id'] = $admin['id'];$_SESSION['admin_nome'] = $admin['nome'] ?? $admin['usuario'];
-                header("Location: index.php");
-                exit;
-            }
-        }
-        
-        $erro_login = "Usuário ou senha incorretos. Acesso negado.";
-
-    } catch (PDOException $e) {$erro_login = "Erro na base de dados: " . $e->getMessage();
-    }
+// 2. Proteção da página: se não estiver logado, manda para o login.php
+if (!isset($_SESSION['admin_id'])) {
+    header("Location: login.php");
+    exit;
 }
 
-// Se não estiver autenticado, exibe a tela de login
-if (!isset($_SESSION['admin_id'])) {
+require_once 'conexao.php';
+
+// ==========================================
+// ROTA AJAX: BUSCAR DETALHES DO PEDIDO PARA O MODAL
+// ==========================================
+if (isset($_GET['acao']) && $_GET['acao'] === 'detalhes') {
+    header('Content-Type: application/json');
+    $id = (int)$_GET['id'];
+    
+    // Busca os dados gerais do pedido e do cliente
+    $stmt = $pdo->prepare("SELECT p.*, c.nome AS cliente_nome, c.telefone AS cliente_telefone 
+                           FROM pedidos p 
+                           LEFT JOIN clientes c ON p.cliente_id = c.id 
+                           WHERE p.id = ?");
+    $stmt->execute([$id]);
+    $pedido = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    if ($pedido) {
+        // Busca os itens comprados neste pedido
+        $stmtI = $pdo->prepare("SELECT * FROM itens_pedido WHERE pedido_id = ?");
+        $stmtI->execute([$id]);
+        $pedido['itens'] = $stmtI->fetchAll(PDO::FETCH_ASSOC);
+        
+        echo json_encode(['sucesso' => true, 'pedido' => $pedido]);
+    } else {
+        echo json_encode(['sucesso' => false, 'erro' => 'Pedido não encontrado.']);
+    }
+    exit;
+}
+
+// ==========================================
+// CARREGAMENTO DA PÁGINA NORMAL
+// ==========================================
+
+// Busca os pedidos e faz um JOIN com a tabela de clientes para pegar o nome
+$sql = "SELECT p.*, c.nome AS cliente_nome 
+        FROM pedidos p 
+        LEFT JOIN clientes c ON p.cliente_id = c.id 
+        ORDER BY COALESCE(p.data_pedido, p.id) DESC"; 
+$stmt = $pdo->query($sql);
+$pedidos_brutos = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+// Agrupa os pedidos pela data
+$pedidos_por_data = [];
+foreach ($pedidos_brutos as $p) {
+    $data_raw = $p['data_pedido'] ?? $p['criado_em'] ?? date('Y-m-d');
+    $data_formatada = date('d/m/Y', strtotime($data_raw));
+    
+    $pedidos_por_data[$data_formatada][] = $p;
+}
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - Administração Planeta Pet</title>
+    <title>Painel Admin - Pedidos</title>
     <style>
-        body { font-family: Arial, sans-serif; background-color: #f4f7f6; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
-        .login-box { background: white; padding: 40px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); text-align: center; width: 100%; max-width: 350px; border-top: 5px solid #008b1f; }
-        .login-box h2 { color: #008b1f; margin-top: 0; margin-bottom: 20px; }
-        .login-box input { width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 14px; }
-        .login-box button { width: 100%; background: #008b1f; color: white; border: none; padding: 12px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 15px; transition: 0.2s; }
-        .login-box button:hover { background: #1e521e; }
-        .erro { color: #e74c3c; font-size: 13px; font-weight: bold; margin-bottom: 15px; }
-    </style>
-</head>
-<body>
-    <div class="login-box">
-        <h2>Painel Admin</h2>
-        <?php if(isset($erro_login)) echo "<div class='erro'>$erro_login</div>"; ?>
-        <form method="POST">
-            <input type="text" name="admin_login" placeholder="Nome de Usuário (ex: criador, admin)" required autocomplete="off">
-            <input type="password" name="senha_login" placeholder="Senha" required>
-            <button type="submit">Aceder ao Painel</button>
-        </form>
-        <div style="margin-top: 20px; font-size: 12px;">
-            <a href="../index.html" style="color: #666; text-decoration: none;">← Voltar à Loja</a>
-        </div>
-    </div>
-</body>
-</html>
-<?php
-    exit; 
+        /* ==========================================
+           CSS COMPUTADOR (DESKTOP)
+           ========================================== */
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { margin: 0; display: flex; height: 100vh; background-color: #f4f6f9; color: #333; }
+        
+   /* Menu Lateral Fixo */
+.sidebar { 
+    width: 250px; 
+    background-color: #009b3a; 
+    color: white; 
+    display: flex; 
+    flex-direction: column; 
+    position: fixed; 
+    height: 100vh; 
+    top: 0; 
+    left: 0; 
+    z-index: 100; 
 }
+.sidebar h2 { text-align: center; padding: 25px 0; margin: 0; font-size: 24px; letter-spacing: 1px; }
+.menu-item { padding: 15px 20px; color: white; text-decoration: none; display: block; font-weight: 600; transition: 0.3s; }
+.menu-item:hover { background-color: #007a2e; }
+.menu-item.active { background-color: #007a2e; border-left: 5px solid #f1c40f; }
 
-// ==========================================
-// 2. DASHBOARD DE CLIENTES (SÓ CARREGA SE ESTIVER LOGADO)
-// ==========================================
+/* Bloco Inferior fixo na sequência do menu */
+.sidebar-bottom .menu-item { background-color: #007a2e; border-top: none; }
+.sidebar-bottom .menu-logout { background-color: #e74c3c; text-align: left; }
+.sidebar-bottom .menu-logout:hover { background-color: #c0392b; }
 
-// ROTA AJAX: BUSCAR DETALHES DO CLIENTE
-if (isset($_GET['acao']) &&$_GET['acao'] === 'get_detalhes') {
-    header('Content-Type: application/json');
-    $id = (int)$_GET['id'];
-    
-    $stmtC =$pdo->prepare("SELECT id, nome, email, telefone FROM clientes WHERE id = ?");
-    $stmtC->execute([$id]);
-    $cliente =$stmtC->fetch(PDO::FETCH_ASSOC);
-    
-    $stmtE =$pdo->prepare("SELECT * FROM enderecos WHERE cliente_id = ?");
-    $stmtE->execute([$id]);
-    $enderecos =$stmtE->fetchAll(PDO::FETCH_ASSOC);
-    
-    $stmtP =$pdo->prepare("SELECT * FROM pedidos WHERE cliente_id = ? ORDER BY data_pedido DESC");
-    $stmtP->execute([$id]);
-    $pedidos =$stmtP->fetchAll(PDO::FETCH_ASSOC);
-    
-    foreach ($pedidos as &$pedido) {
-        $stmtI =$pdo->prepare("SELECT * FROM itens_pedido WHERE pedido_id = ?");
-        $stmtI->execute([$pedido['id']]);
-        $pedido['itens'] =$stmtI->fetchAll(PDO::FETCH_ASSOC);
-    }
-    
-    echo json_encode(['cliente' => $cliente, 'enderecos' => $enderecos, 'pedidos' =>$pedidos]);
-    exit;
+        /* Conteúdo Principal */
+        /* Área de Conteúdo Principal (Desktop) */
+.main-content, .content {
+    flex: 1;
+    margin-left: 250px; /* IMPORTANTE: Empurra o conteúdo para a direita da barra lateral */
+    padding: 30px;
+    overflow-y: auto;
+    box-sizing: border-box;
 }
+        .header-top { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #eaeaea; padding-bottom: 15px; margin-bottom: 15px; }
+        .header-top h2 { margin: 0; color: #444; font-size: 22px; }
+        
+        /* Filtros */
+        .filtros-container { display: flex; gap: 15px; margin-bottom: 20px; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.02); }
+        .filtros-container select { padding: 10px; border-radius: 4px; border: 1px solid #ccc; font-size: 14px; flex: 1; outline: none; }
+        .filtros-container select:focus { border-color: #009b3a; }
 
-// CARREGAR LISTA DE CLIENTES
-$stmtClientes =$pdo->query("SELECT id, nome, email, telefone, data_cadastro FROM clientes ORDER BY id DESC");
-$clientes =$stmtClientes->fetchAll(PDO::FETCH_ASSOC);
-?>
+        /* Tabela Desktop */
+        table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        th { background-color: #009b3a; color: white; padding: 15px; text-align: left; font-weight: 600; font-size: 14px; text-transform: uppercase; }
+        td { padding: 15px; border-bottom: 1px solid #f0f0f0; font-size: 14px; color: #555; vertical-align: middle; }
+        tr:hover { background-color: #f9f9f9; }
+        
+        /* Cabeçalho de Data na Tabela */
+        .linha-data td { background-color: #e8f5e9; font-weight: bold; color: #007a2e; font-size: 15px; text-align: center; padding: 10px; border-bottom: 2px solid #c8e6c9; }
 
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Admin - Planeta Pet</title>
-    <style>
-        body { font-family: Arial, sans-serif; background-color: #f4f7f6; margin: 0; padding: 0; color: #333; }
-        
-        /* Sidebar padrão (Desktop) */
-        .sidebar { width: 250px; background: #008b1f; color: white; position: fixed; height: 100vh; padding-top: 20px; display: flex; flex-direction: column; top: 0; left: 0; z-index: 100; transition: 0.3s; }
-        .sidebar h2 { text-align: center; font-size: 24px; margin-bottom: 30px; letter-spacing: 1px; }
-        .sidebar a { display: block; color: white; text-decoration: none; padding: 15px 20px; border-bottom: 1px solid #007a1a; transition: 0.3s; }
-        .sidebar a:hover { background: #1e521e; }
-        .sidebar a.ativo { background: #1e521e; font-weight: bold; border-left: 5px solid #ffa903; }
-        
-        /* Conteúdo principal (Desktop) */
-        .content { margin-left: 250px; padding: 30px; transition: 0.3s; }
-        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; border-bottom: 2px solid #ddd; padding-bottom: 10px; flex-wrap: wrap; gap: 10px; }
-        
-        table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
-        th, td { padding: 15px; text-align: left; border-bottom: 1px solid #eee; }
-        th { background-color: #008b1f; color: white; font-weight: bold; }
-        tr:hover { background-color: #f1f9f3; }
-        
-        .btn-ver { background: #ffa903; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; transition: 0.2s; }
-        .btn-ver:hover { background: #e69500; }
-        
+        /* Badges de Status */
+        .status { padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; color: white; display: inline-block; text-align: center; min-width: 90px; }
+        .st-pendente { background: #f39c12; }
+        .st-separacao { background: #3498db; }
+        .st-concluido { background: #2ecc71; }
+        .st-cancelado { background: #e74c3c; }
+
+        .badge-tipo { padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; background: #eee; color: #555; }
+        .tp-retirada { background: #e0f7fa; color: #00838f; border: 1px solid #b2ebf2; }
+        .tp-entrega { background: #f3e5f5; color: #6a1b9a; border: 1px solid #e1bee7; }
+
+        /* Botão Ação */
+        .btn-acao { background: #f1c40f; color: #fff; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; text-decoration: none; font-size: 13px; font-weight: bold; transition: 0.3s; }
+        .btn-acao:hover { background: #f39c12; }
+
         /* Modal Styles */
-        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 15px; box-sizing: border-box; }
-        .modal-content { background: white; width: 100%; max-width: 800px; border-radius: 8px; padding: 20px; max-height: 85vh; overflow-y: auto; position: relative; box-shadow: 0 5px 25px rgba(0,0,0,0.2); }
-        .fechar-modal { position: absolute; top: 15px; right: 20px; font-size: 24px; cursor: pointer; color: #666; font-weight: bold; }
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 15px; }
+        .modal-content { background: white; width: 100%; max-width: 600px; border-radius: 8px; padding: 25px; max-height: 90vh; overflow-y: auto; position: relative; box-shadow: 0 5px 25px rgba(0,0,0,0.2); }
+        .fechar-modal { position: absolute; top: 15px; right: 20px; font-size: 28px; cursor: pointer; color: #999; font-weight: bold; transition: 0.2s; }
+        .fechar-modal:hover { color: #333; }
         
-        .card-secao { background: #f8f9fa; border: 1px solid #ddd; border-radius: 6px; padding: 15px; margin-bottom: 15px; }
-        .card-secao h3 { margin-top: 0; color: #008b1f; border-bottom: 1px solid #ddd; padding-bottom: 8px; margin-bottom: 12px; font-size: 16px; }
-        .badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; background: #eee; }
-        .badge.pendente { background: #fff3e5; color: #d35400; }
-        .badge.concluido { background: #eef7f2; color: #2e8b57; }
+        .modal-sessao { border: 1px solid #eee; padding: 15px; border-radius: 6px; margin-bottom: 15px; background: #fafafa; }
+        .modal-sessao h4 { margin-top: 0; margin-bottom: 10px; color: #009b3a; font-size: 16px; border-bottom: 1px solid #ddd; padding-bottom: 5px; }
+        .modal-sessao p { margin: 5px 0; font-size: 14px; }
+        
+        .tabela-itens { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        .tabela-itens th, .tabela-itens td { padding: 8px; border-bottom: 1px solid #eee; font-size: 13px; text-align: left; }
+        .tabela-itens th { background: #f0f0f0; color: #333; }
+        
+        .totais-pedido { text-align: right; margin-top: 15px; font-size: 14px; }
+        .totais-pedido span { display: inline-block; width: 120px; font-weight: bold; color: #333; }
 
         /* ==========================================
-           ADAPTAÇÃO MOBILE (TELEMÓVEIS)
+           ADAPTAÇÃO MÓVEL CORRIGIDA (TELEMÓVEIS)
            ========================================== */
         @media (max-width: 768px) {
-            body { padding: 0; }
-            .sidebar {
-                position: relative;
-                width: 100%;
-                height: auto;
-                padding-top: 10px;
-            }
-            .sidebar h2 {
-                font-size: 20px;
-                margin-bottom: 10px;
-            }
-            .sidebar a {
-                padding: 12px 15px;
-                font-size: 14px;
-            }
-            .content {
-                margin-left: 0;
-                padding: 12px;
-            }
+            body { flex-direction: column; height: auto; display: flex; padding: 0; }
             
+            /* Sidebar vira cabeçalho superior fixo */
+            .sidebar { position: relative; width: 100%; height: auto; flex-direction: row; flex-wrap: wrap; justify-content: center; padding-top: 15px; z-index: 100; display: flex; }
+            .sidebar h2 { width: 100%; padding: 5px 0 15px 0; margin: 0; font-size: 20px; text-align: center; }
+            
+            /* Botões do Menu no Topo (Lado a Lado) */
+            .sidebar > a.menu-item { flex: 1; min-width: 25%; text-align: center; padding: 12px 2px; font-size: 11px; border-left: none !important; border-bottom: 3px solid transparent; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; box-sizing: border-box; }
+            .sidebar > a.menu-item.active { border-bottom: 3px solid #f1c40f; background-color: #007a2e; }
+            
+            /* Botões Loja e Sair na base do menu verde */
+            .sidebar-bottom { width: 100%; display: flex; flex-direction: row; margin-top: 0; }
+            .sidebar-bottom .menu-item { flex: 1; font-size: 13px; padding: 12px; font-weight: bold; text-align: center; border-top: none; border-bottom: none; display: block; }
+            
+            /* Ajuste de margens do conteúdo */
+            .main-content { padding: 15px; margin-left: 0; width: 100%; box-sizing: border-box; }
+            
+            /* Filtros Mobile */
+            .filtros-container { flex-direction: column; gap: 10px; }
+            .filtros-container select { width: 100%; }
+
+            /* TABELA DE PEDIDOS NO MODO MOBILE */
             table thead { display: none; }
             table, tbody, tr, td { display: block; width: 100%; box-sizing: border-box; }
+            
+            /* Cabeçalho da data */
+            .linha-data td { background-color: #e8f5e9; border-radius: 8px; margin-bottom: 10px; padding: 12px; font-size: 14px; text-align: center; border: none; }
 
-            tr {
-                background-color: #ffffff;
-                margin-bottom: 15px;
-                border-radius: 8px;
-                border: 1px solid #ddd;
-                box-shadow: 0 2px 5px rgba(0,0,0,0.05);
-                padding: 12px;
-            }
-
-            td {
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-                padding: 8px 0;
-                border-bottom: 1px solid #f1f1f1;
-                font-size: 14px;
-            }
-
-            td:last-child {
-                border-bottom: none;
-                justify-content: flex-end;
-                margin-top: 5px;
-            }
-
-            td::before {
-                content: attr(data-label);
-                font-weight: bold;
-                color: #666;
-                font-size: 12px;
-                text-transform: uppercase;
-            }
+            /* Estilo do cartão de pedido igual ao de clientes */
+            .linha-pedido { background-color: #ffffff; margin-bottom: 15px; border-radius: 8px; border: 1px solid #ddd; box-shadow: 0 2px 5px rgba(0,0,0,0.05); padding: 12px; }
+            .linha-pedido td { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #f1f1f1; font-size: 14px; text-align: right; }
+            .linha-pedido td:last-child { border-bottom: none; justify-content: flex-end; margin-top: 5px; }
+            .linha-pedido td::before { content: attr(data-label); font-weight: bold; color: #666; font-size: 12px; text-transform: uppercase; text-align: left; }
         }
     </style>
 </head>
 <body>
 
+    <!-- Menu Lateral / Cabeçalho Mobile -->
+   <!-- Menu Lateral / Cabeçalho Mobile -->
     <div class="sidebar">
         <h2>Painel Admin</h2>
-        <a href="index.php" class="ativo">👥 Clientes & Pedidos</a>
-        <a href="editor_estoque.php">📦 Gestão de Estoque</a>
+        <a href="index.php" class="menu-item active">🛒 Pedidos</a>
+        <a href="clientes.php" class="menu-item">👥 Clientes</a>
+        <a href="editor_estoque.php" class="menu-item">📦 Gestão</a>
+        <a href="estoque.php" class="menu-item">⚡ Contagem</a>
         
-        <div style="margin-top: auto;">
-            <a href="../index.html" target="_blank" style="background: #006414;">Ir para a Loja ↗</a>
-            <a href="index.php?sair=true" style="background: #e74c3c; text-align: center;">Sair / Logout</a>
+        <div class="sidebar-bottom">
+            <a href="../index.html" target="_blank" class="menu-item">Ir para a Loja ↗</a>
+            <a href="login.php?sair=true" class="menu-item menu-logout">Sair / Logout</a>
         </div>
     </div>
 
-    <div class="content">
-        <div class="header">
-            <h1 style="margin: 0; color: #333; font-size: 22px;">Gestão de Clientes</h1>
-            <div style="text-align: right;">
-                <p style="margin: 0; color: #666; font-size: 13px;">Olá, <strong><?= htmlspecialchars($_SESSION['admin_nome']) ?></strong></p>
-                <p style="margin: 3px 0 0 0; color: #666; font-size: 13px;">Total: <strong><?= count($clientes) ?></strong></p>
+    <!-- Área de Conteúdo -->
+    <div class="main-content">
+        <div class="header-top">
+            <h2>Gestão de Pedidos</h2>
+            <div style="font-size: 14px; color: #666; text-align: right;">
+                Olá, <strong><?php echo htmlspecialchars($_SESSION['admin_nome'] ?? 'Admin'); ?></strong><br>
+                Total de Pedidos: <strong><?php echo count($pedidos_brutos); ?></strong>
             </div>
         </div>
 
-        <table>
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Nome</th>
-                    <th>E-mail</th>
-                    <th>Telefone</th>
-                    <th>Data Registo</th>
-                    <th>Ações</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php foreach ($clientes as$c): ?>
-                <tr>
-                    <td data-label="ID">#<?= $c['id'] ?></td>
-                    <td data-label="Nome"><strong><?= htmlspecialchars($c['nome']) ?></strong></td>
-                    <td data-label="E-mail"><?= htmlspecialchars($c['email']) ?></td>
-                    <td data-label="Telefone"><?= htmlspecialchars($c['telefone']) ?: '-' ?></td>
-                    <td data-label="Registo"><?= date('d/m/Y H:i', strtotime($c['data_cadastro'])) ?></td>
-                    <td data-label="Ações">
-                        <button class="btn-ver" onclick="abrirDetalhesCliente(<?= $c['id'] ?>)">Ver Perfil</button>
-                    </td>
-                </tr>
-                <?php endforeach; ?>
-                <?php if(empty($clientes)): ?>
-                <tr>
-                    <td colspan="6" style="text-align: center; color: #666;">Nenhum cliente cadastrado ainda.</td>
-                </tr>
-                <?php endif; ?>
-            </tbody>
-        </table>
+        <!-- Filtros -->
+        <div class="filtros-container">
+            <select id="filtro-status" onchange="filtrarPedidos()">
+                <option value="todos">Todos os Status (Pagos e Pendentes)</option>
+                <option value="pago">Apenas Pagos / Aprovados</option>
+                <option value="pendente">Apenas Pendentes (Não Pagos)</option>
+                <option value="cancelado">Apenas Cancelados</option>
+            </select>
+
+            <select id="filtro-tipo" onchange="filtrarPedidos()">
+                <option value="todos">Todas as Modalidades</option>
+                <option value="entrega">Apenas Delivery (Entrega)</option>
+                <option value="retirada">Apenas Retirada no Balcão</option>
+            </select>
+        </div>
+
+        <!-- Tabelas por Data -->
+        <div id="container-pedidos">
+            <?php if (count($pedidos_por_data) > 0): ?>
+                <table id="tabela-pedidos">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Cliente</th>
+                            <th>Modo</th>
+                            <th>Pagamento / Status</th>
+                            <th>Total</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    
+                    <?php foreach ($pedidos_por_data as $data => $pedidos_do_dia): ?>
+                        <tbody class="grupo-data">
+                            <!-- Cabeçalho da Data -->
+                            <tr class="linha-data">
+                                <td colspan="6">📅 Pedidos do dia <?php echo $data; ?></td>
+                            </tr>
+                            
+                            <!-- Pedidos do dia -->
+                            <?php foreach ($pedidos_do_dia as $p): 
+                                // Lógica para cores e atributos de filtro
+                                $st = strtolower($p['status']);
+                                $end = strtolower($p['endereco_entrega']);
+                                
+                                // Categoria de Status (Pago vs Pendente)
+                                $is_pago = (strpos($st, 'separ') !== false || strpos($st, 'aprovado') !== false || strpos($st, 'conclu') !== false) ? 'pago' : ($st === 'cancelado' ? 'cancelado' : 'pendente');
+                                
+                                // Categoria de Entrega (Retirada vs Delivery)
+                                $is_retirada = (strpos($end, 'balcão') !== false || strpos($end, 'retirar') !== false) ? 'retirada' : 'entrega';
+                                
+                                // Classes Visuais
+                                $classe_st = 'st-pendente';
+                                if($is_pago === 'pago') $classe_st = 'st-separacao';
+                                if(strpos($st, 'conclu') !== false || strpos($st, 'entregue') !== false) $classe_st = 'st-concluido';
+                                if($is_pago === 'cancelado') $classe_st = 'st-cancelado';
+
+                                $classe_tp = $is_retirada === 'retirada' ? 'tp-retirada' : 'tp-entrega';
+                                $texto_tp = $is_retirada === 'retirada' ? '🏪 Balcão' : '🚚 Entrega';
+                            ?>
+                          <tr class="linha-pedido" data-status="<?php echo $is_pago; ?>" data-tipo="<?php echo $is_retirada; ?>">
+                                <td data-label="ID" style="font-weight: bold;">#<?php echo $p['id']; ?></td>
+                                <td data-label="CLIENTE">
+                                    <strong><?php echo htmlspecialchars($p['cliente_nome'] ?: 'Cliente Anônimo'); ?></strong><br>
+                                    <span style="font-size: 12px; color: #888;"><?php echo date('H:i', strtotime($p['data_pedido'] ?? $p['criado_em'] ?? 'now')); ?></span>
+                                </td>
+                                <td data-label="MODO"><span class="badge-tipo <?php echo $classe_tp; ?>"><?php echo $texto_tp; ?></span></td>
+                                <td data-label="STATUS">
+                                    <div style="font-size: 12px; margin-bottom: 5px; color: #555;"><?php echo htmlspecialchars($p['metodo_pagamento']); ?></div>
+                                    <span class="status <?php echo $classe_st; ?>"><?php echo htmlspecialchars($p['status']); ?></span>
+                                </td>
+                                <td data-label="TOTAL" style="font-weight: bold; color: #2ecc71;">R$ <?php echo number_format($p['total'], 2, ',', '.'); ?></td>
+                                <td data-label="AÇÕES">
+                                    <button class="btn-acao" onclick="abrirModalPedido(<?php echo $p['id']; ?>)">👁️ Ver Detalhes</button>
+                                </td>
+                            </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    <?php endforeach; ?>
+                </table>
+            <?php else: ?>
+                <div style="text-align: center; padding: 40px; background: white; border-radius: 8px;">Nenhum pedido recebido ainda.</div>
+            <?php endif; ?>
+        </div>
     </div>
 
-    <!-- Modal Detalhes do Cliente -->
-    <div class="modal-overlay" id="modal-cliente">
+    <!-- MODAL DE DETALHES DO PEDIDO -->
+    <div class="modal-overlay" id="modal-pedido">
         <div class="modal-content">
             <span class="fechar-modal" onclick="fecharModal()">&times;</span>
-            <h2 style="margin-top: 0; color: #333;" id="modal-nome-cliente">Carregando...</h2>
+            <h3 style="margin-top: 0; color: #009b3a; font-size: 24px; border-bottom: 2px solid #eee; padding-bottom: 10px;">
+                Pedido <span id="md-id-pedido"></span>
+                <span id="md-status" class="status" style="float: right; margin-top: 4px;"></span>
+            </h3>
             
-            <div class="card-secao">
-                <h3>Dados Pessoais</h3>
-                <p><strong>E-mail:</strong> <span id="modal-email"></span></p>
-                <p><strong>Telefone:</strong> <span id="modal-telefone"></span></p>
-            </div>
+            <div id="loading-modal" style="text-align: center; padding: 20px; color: #666;">Carregando informações do pedido...</div>
+            
+            <div id="conteudo-modal" style="display: none;">
+                <div class="modal-sessao">
+                    <h4>👤 Dados do Cliente</h4>
+                    <p><strong>Nome:</strong> <span id="md-cliente-nome"></span></p>
+                    <p><strong>Contato:</strong> <span id="md-cliente-telefone"></span></p>
+                </div>
 
-            <div class="card-secao">
-                <h3>Endereços Salvos</h3>
-                <div id="modal-enderecos"></div>
-            </div>
+                <div class="modal-sessao">
+                    <h4>📍 Informações de Entrega</h4>
+                    <p><strong>Endereço:</strong> <span id="md-endereco"></span></p>
+                </div>
 
-            <div class="card-secao">
-                <h3>Histórico de Pedidos</h3>
-                <div id="modal-pedidos"></div>
+                <div class="modal-sessao">
+                    <h4>💳 Pagamento e Valores</h4>
+                    <p><strong>Método:</strong> <span id="md-pagamento"></span></p>
+                    
+                    <table class="tabela-itens">
+                        <thead>
+                            <tr>
+                                <th>Produto</th>
+                                <th>Qtd</th>
+                                <th>V. Unitário</th>
+                                <th>Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody id="md-lista-itens">
+                            <!-- Injetado via JS -->
+                        </tbody>
+                    </table>
+
+                    <div class="totais-pedido">
+                        <p>Subtotal: <span style="font-weight: normal;">R$ <span id="md-subtotal"></span></span></p>
+                        <p style="color: #e74c3c;">Desconto: <span style="font-weight: normal;">- R$ <span id="md-desconto"></span></span></p>
+                        <p style="font-size: 18px; color: #2ecc71;">TOTAL: <span>R$ <span id="md-total"></span></span></p>
+                    </div>
+                </div>
+                
+                <div style="text-align: center; margin-top: 15px;">
+                    <a id="btn-whatsapp-cliente" href="#" target="_blank" style="background: #25d366; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px; font-weight: bold; display: inline-block;">Falar com Cliente no WhatsApp</a>
+                </div>
             </div>
         </div>
     </div>
 
     <script>
-        function abrirDetalhesCliente(id) {
-            const modal = document.getElementById('modal-cliente');
-            modal.style.display = 'flex';
+        // FILTRAGEM DINÂMICA
+        function filtrarPedidos() {
+            const filtroStatus = document.getElementById('filtro-status').value;
+            const filtroTipo = document.getElementById('filtro-tipo').value;
             
-            document.getElementById('modal-nome-cliente').innerText = "Carregando dados...";
-            document.getElementById('modal-enderecos').innerHTML = "Buscando...";
-            document.getElementById('modal-pedidos').innerHTML = "Buscando...";
+            const gruposData = document.querySelectorAll('.grupo-data');
+            
+            gruposData.forEach(grupo => {
+                let linhasVisiveis = 0;
+                const pedidos = grupo.querySelectorAll('.linha-pedido');
+                
+                pedidos.forEach(linha => {
+                    const status = linha.getAttribute('data-status');
+                    const tipo = linha.getAttribute('data-tipo');
+                    
+                    const passaStatus = (filtroStatus === 'todos' || status === filtroStatus);
+                    const passaTipo = (filtroTipo === 'todos' || tipo === filtroTipo);
+                    
+                    if (passaStatus && passaTipo) {
+                        linha.style.display = '';
+                        linhasVisiveis++;
+                    } else {
+                        linha.style.display = 'none';
+                    }
+                });
+                
+                // Se nenhum pedido desse dia passar no filtro, esconde o cabeçalho da data
+                const linhaData = grupo.querySelector('.linha-data');
+                if (linhaData) {
+                    linhaData.style.display = (linhasVisiveis > 0) ? '' : 'none';
+                }
+            });
+        }
 
-            fetch('index.php?acao=get_detalhes&id=' + id)
+        // FUNÇÕES DO MODAL AJAX
+        function abrirModalPedido(idPedido) {
+            const modal = document.getElementById('modal-pedido');
+            const loading = document.getElementById('loading-modal');
+            const conteudo = document.getElementById('conteudo-modal');
+            
+            modal.style.display = 'flex';
+            loading.style.display = 'block';
+            conteudo.style.display = 'none';
+            
+            fetch(`pedidos.php?acao=detalhes&id=${idPedido}`)
                 .then(res => res.json())
                 .then(data => {
-                    const c = data.cliente;
-                    document.getElementById('modal-nome-cliente').innerText = c.nome;
-                    document.getElementById('modal-email').innerText = c.email;
-                    document.getElementById('modal-telefone').innerText = c.telefone || 'Não informado';
+                    if (data.sucesso) {
+                        const p = data.pedido;
+                        
+                        // Formata os números
+                        const formataReal = (valor) => parseFloat(valor).toFixed(2).replace('.', ',');
+                        
+                        document.getElementById('md-id-pedido').innerText = `#${p.id}`;
+                        
+                        const elStatus = document.getElementById('md-status');
+                        elStatus.innerText = p.status;
+                        elStatus.className = 'status'; // Reseta classes
+                        const stLow = p.status.toLowerCase();
+                        if(stLow.includes('separ') || stLow.includes('aprovado')) elStatus.classList.add('st-separacao');
+                        else if(stLow.includes('conclu') || stLow.includes('entreg')) elStatus.classList.add('st-concluido');
+                        else if(stLow.includes('cancel')) elStatus.classList.add('st-cancelado');
+                        else elStatus.classList.add('st-pendente');
 
-                    let htmlEnd = '';
-                    if (data.enderecos.length > 0) {
-                        data.enderecos.forEach(end => {
-                            htmlEnd += `<div style="padding: 8px 0; border-bottom: 1px solid #eee; font-size: 14px;">
-                                <strong>Rua:</strong> ${end.rua}, nº ${end.numero} <br>
-                                <strong>Bairro:</strong> ${end.bairro} - ${end.cidade}/${end.estado} (CEP: ${end.cep})
-                            </div>`;
+                        document.getElementById('md-cliente-nome').innerText = p.cliente_nome || 'Cliente Anônimo';
+                        document.getElementById('md-cliente-telefone').innerText = p.cliente_telefone || 'Não informado';
+                        document.getElementById('md-endereco').innerText = p.endereco_entrega;
+                        document.getElementById('md-pagamento').innerText = p.metodo_pagamento;
+                        
+                        document.getElementById('md-subtotal').innerText = formataReal(p.subtotal);
+                        document.getElementById('md-desconto').innerText = formataReal(p.desconto);
+                        document.getElementById('md-total').innerText = formataReal(p.total);
+
+                        // Gera a lista de itens
+                        let htmlItens = '';
+                        p.itens.forEach(item => {
+                            let subItem = parseFloat(item.quantidade) * parseFloat(item.preco_unitario);
+                            htmlItens += `
+                                <tr>
+                                    <td><strong>${item.produto_nome}</strong></td>
+                                    <td>${item.quantidade}x</td>
+                                    <td>R$ ${formataReal(item.preco_unitario)}</td>
+                                    <td><strong>R$ ${formataReal(subItem)}</strong></td>
+                                </tr>
+                            `;
                         });
-                    } else {
-                        htmlEnd = '<p style="color:#666; font-size: 14px;">Nenhum endereço cadastrado.</p>';
-                    }
-                    document.getElementById('modal-enderecos').innerHTML = htmlEnd;
+                        document.getElementById('md-lista-itens').innerHTML = htmlItens;
 
-                    let htmlPed = '';
-                    if (data.pedidos.length > 0) {
-                        data.pedidos.forEach(p => {
-                            let statusClass = p.status.toLowerCase() === 'concluído' ? 'concluido' : 'pendente';
-                            htmlPed += `<div style="background: white; border: 1px solid #eee; padding: 10px; margin-bottom: 10px; border-radius: 4px;">
-                                <div style="display:flex; justify-content: space-between; margin-bottom: 8px;">
-                                    <strong>Pedido #${p.id}</strong>
-                                    <span class="badge ${statusClass}">${p.status}</span>
-                                </div>
-                                <p style="margin: 3px 0; font-size: 13px;"><strong>Data:</strong> ${p.data_pedido}</p>
-                                <p style="margin: 3px 0; font-size: 13px;"><strong>Entrega:</strong> ${p.endereco_entrega}</p>
-                                <p style="margin: 3px 0; font-size: 13px;"><strong>Pagamento:</strong> ${p.metodo_pagamento} - <strong>Total: R$ ${parseFloat(p.total).toFixed(2).replace('.', ',')}</strong></p>
-                                <hr style="border: 0; border-top: 1px dashed #ccc; margin: 8px 0;">
-                                <ul style="margin: 0; padding-left: 20px; font-size: 13px; color: #555;">`;
-                            
-                            p.itens.forEach(item => {
-                                htmlPed += `<li>${item.quantidade}x ${item.produto_nome} (R$ ${parseFloat(item.preco_unitario).toFixed(2).replace('.', ',')})</li>`;
-                            });
+                        // Configura o botão do WhatsApp
+                        const btnWhats = document.getElementById('btn-whatsapp-cliente');
+                        if (p.cliente_telefone) {
+                            let foneNum = p.cliente_telefone.replace(/\D/g, ''); // Remove caracteres não numéricos
+                            if (foneNum.length === 11 || foneNum.length === 10) foneNum = '55' + foneNum; // Adiciona DDI Brasil se não tiver
+                            btnWhats.href = `https://wa.me/${foneNum}?text=Olá ${p.cliente_nome}! Referente ao seu pedido #${p.id} no Planeta Pet...`;
+                            btnWhats.style.display = 'inline-block';
+                        } else {
+                            btnWhats.style.display = 'none';
+                        }
 
-                            htmlPed += `</ul></div>`;
-                        });
+                        loading.style.display = 'none';
+                        conteudo.style.display = 'block';
                     } else {
-                        htmlPed = '<p style="color:#666; font-size: 14px;">Nenhum pedido realizado.</p>';
+                        loading.innerText = "Erro: " + data.erro;
                     }
-                    document.getElementById('modal-pedidos').innerHTML = htmlPed;
                 })
                 .catch(err => {
-                    console.error("Erro ao buscar dados:", err);
-                    document.getElementById('modal-nome-cliente').innerText = "Erro ao carregar dados.";
+                    loading.innerText = "Erro ao carregar detalhes. Verifique a conexão.";
                 });
         }
 
-        function fecharModal() { document.getElementById('modal-cliente').style.display = 'none'; }
+        function fecharModal() {
+            document.getElementById('modal-pedido').style.display = 'none';
+        }
+
+        // Fechar clicando fora do modal
         window.onclick = function(event) {
-            const modal = document.getElementById('modal-cliente');
-            if (event.target === modal) fecharModal();
+            const modal = document.getElementById('modal-pedido');
+            if (event.target === modal) {
+                fecharModal();
+            }
         }
     </script>
 </body>

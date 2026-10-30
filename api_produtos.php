@@ -55,8 +55,15 @@ function mb_levenshtein($str1, $str2) {
 try {
     $termo_busca = trim($_GET['busca'] ?? '');
 
-    $stmt = $pdo->query("SELECT name, category, price, img, highlight, aba, unidade_venda, estoque FROM produtos ORDER BY name ASC");
-    $todos_produtos = $stmt->fetchAll(PDO::FETCH_ASSOC);
+ $stmt = $pdo->query("
+    SELECT 
+        p.id, p.name, p.category, p.price, p.img, p.highlight, p.aba, p.unidade_venda, p.estoque,
+        d.peso_quantidade, d.sabor, d.indicacoes, d.caracteristicas
+    FROM produtos p
+    LEFT JOIN detalhes_produtos d ON p.id = d.produto_id
+    ORDER BY p.name ASC
+");
+$todos_produtos = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     if (!empty($termo_busca)) {
         $termo_limpo = normalizarTexto($termo_busca);

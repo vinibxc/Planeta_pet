@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" href="../img/Logo.png" type="image/png"> 
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planeta Pet - Links Rápidos</title>
+    
+    <!-- Fontes do Planeta Pet -->
+    <link href="https://fonts.googleapis.com/css2?family=Chewy&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
+    <link rel="icon" href="img/Logo.png" type="image/png">
+    
+    <style>
+        /* Variáveis de Cores do Planeta Pet */
+        :root {
+            --primaria: #008b1f;
+            --secundaria: #ffa903;
+            --Bege: #fff3e5;
+            --preto: #333;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--Bege);
+            background-image: url('img/fundo-pattern.jpg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: var(--preto);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 400px;
+            padding: 0px 20px 30px 20px; /* Reduzido o topo de 30px para 10px */
+            text-align: center;
+            box-sizing: border-box;
+            margin-top: -80px; /* Puxa todo o bloco para cima */
+        }
+
+        .logo {
+            max-height: 100px; /* Leve redução no tamanho para encaixar melhor no topo */
+            margin-bottom: -5px;
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        h1 {
+            font-family: 'Chewy', cursive;
+            color: var(--primaria);
+            font-size: 26px;
+            margin-top: -15px;
+            margin-bottom: 40px;
+            letter-spacing: 1px;
+            line-height: 1.1;
+        }
+
+        /* Botões Estilo Linktree */
+        .btn-link {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            width: 100%;
+            background-color: white;
+            color: var(--primaria);
+            border: 2px solid var(--primaria);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 15px;
+            font-size: 20px; /* Fonte aumentada */
+            font-weight: bold;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            box-sizing: border-box;
+        }
+
+        .btn-link:hover {
+            background-color: var(--primaria);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+        }
+
+        .btn-link:hover svg path {
+            fill: white; /* Muda a cor dos ícones SVG no hover */
+        }
+
+        .btn-link.destaque {
+            background-color: var(--secundaria);
+            color: white;
+            border-color: var(--secundaria);
+        }
+
+        .btn-link.destaque:hover {
+            background-color: #e69800;
+        }
+
+        /* Estilização dos ícones */
+        .btn-icon-img {
+            width: 26px;
+            height: 26px;
+            object-fit: contain;
+        }
+
+        .btn-icon-svg {
+            width: 26px;
+            height: 26px;
+            fill: var(--primaria);
+            transition: fill 0.3s ease;
+        }
+
+        /* Modais */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .modal-overlay.ativo {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background-color: #fff;
+            padding: 25px;
+            border: 3px solid var(--primaria);
+            border-radius: 15px;
+            width: 90%;
+            max-width: 350px;
+            text-align: center;
+            position: relative;
+            transform: scale(0.8);
+            transition: transform 0.3s ease;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-overlay.ativo .modal-content {
+            transform: scale(1);
+        }
+
+        .fechar-modal {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 26px;
+            font-weight: bold;
+            color: #666;
+            cursor: pointer;
+        }
+
+        .input-group {
+            display: flex;
+            margin-top: 15px;
+            gap: 5px;
+        }
+
+        .input-group input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 14px;
+            background-color: #f8f9fa;
+        }
+
+        .btn-copiar {
+            background-color: var(--secundaria);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .qr-image {
+            width: 200px;
+            height: 200px;
+            margin: 15px auto;
+            border: 2px dashed var(--primaria);
+            border-radius: 10px;
+            padding: 10px;
+        }
+        .btn-icon-svg-pix {
+            width: 26px;
+            height: 26px;
+            fill: #333; /* Cor preta/escuro inicial no botão laranja */
+            transition: fill 0.3s ease;
+        }
+
+        .btn-link.destaque:hover .btn-icon-svg-pix {
+            fill: white; /* Muda para branco ao passar o mouse */
+        }
+        /* Notificação Toast Flutuante */
+        .toast-toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            background-color: var(--primaria);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 25px;
+            font-size: 14px;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.25);
+            border: 2px solid var(--secundaria);
+            z-index: 10000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.4s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        .toast-toast.ativo {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+            visibility: visible;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Cabeçalho -->
+        <img src="img/Logo.png" alt="Planeta Pet" class="logo" onerror="this.src=''">
+        <h1>Tudo o que seu pet precisa!</h1>
+
+        <!-- Botão 1: Loja (Com Logo) -->
+        <a href="index.html" class="btn-link">
+            <img src="img/Logo.png" alt="Loja" class="btn-icon-img" onerror="this.src='img/reserva.png'"> Loja
+        </a>
+
+        <!-- Botão 2: WhatsApp (SVG Original) -->
+        <a href="https://wa.me/5573982560240?text=Ol%C3%A1!%20Estou%20na%20loja%20e%20gostaria%20de%20ajuda." class="btn-link" target="_blank">
+            <svg class="btn-icon-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512">
+                <path d="M380.9 97.1C339 55.1 283.2 32 223.9 32c-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480l117.7-30.9c32.4 17.7 68.9 27 106.1 27h.1c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157zm-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3 18.6-68.1-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1 34.8 34.9 56.2 81.2 56.1 130.5 0 101.8-84.9 184.6-186.6 184.6zm101.2-138.2c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8-3.7 5.6-14.3 18-17.6 21.8-3.2 3.7-6.5 4.2-12 1.4-32.6-16.3-54-29.1-75.5-66-5.7-9.8 5.7-9.1 16.3-30.3 1.8-3.7.9-6.9-.5-9.7-1.4-2.8-12.5-30.1-17.1-41.2-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2-3.7 0-9.7 1.4-14.8 6.9-5.1 5.6-19.4 19-19.4 46.3 0 27.3 19.9 53.7 22.6 57.4 2.8 3.7 39.1 59.7 94.8 83.8 35.2 15.2 49 16.5 66.6 13.9 10.7-1.6 32.8-13.4 37.4-26.4 4.6-13 4.6-24.1 3.2-26.4-1.3-2.5-5-3.9-10.5-6.6z"/>
+            </svg> WhatsApp
+        </a>
+
+        <!-- Botão 3: Wifi (Ondas) -->
+        <button class="btn-link" onclick="abrirModal('modal-wifi')">
+            <svg class="btn-icon-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512">
+                <path d="M634.91 154.88C457.74-8.99 182.19-8.93 5.09 154.88c-6.79 6.27-6.79 16.89 0 23.16l53.9 49.72c6.79 6.27 17.81 6.27 24.6 0 137.95-127.22 352.88-127.28 490.89 0 6.79 6.27 17.81 6.27 24.6 0l53.9-49.72c6.8-6.27 6.8-16.89.03-23.16zm-113.88 105c-112.92-104.14-289.13-104.18-402.08 0-6.79 6.27-6.79 16.89 0 23.16l53.9 49.72c6.79 6.27 17.81 6.27 24.6 0 71.3-65.75 180.29-65.77 251.6 0 6.79 6.27 17.81 6.27 24.6 0l53.9-49.72c6.79-6.27 6.79-16.89-.02-23.16zm-113.92 105c-48.49-44.72-123.63-44.75-172.13 0-6.79 6.27-6.79 16.89 0 23.16l73.83 68.09c6.79 6.27 17.81 6.27 24.6 0l73.7-68.09c6.79-6.27 6.79-16.89 0-23.16z"/>
+            </svg> Wifi
+        </button>
+<!-- Botão 4: Pix (Com Ícone SVG Vazado em Preto e Branco) -->
+        <button class="btn-link destaque" onclick="abrirModal('modal-pix')">
+            <svg class="btn-icon-svg-pix" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+                <path d="M125.1 52.8C132.8 45.1 143.2 40.8 154.1 40.8H357.9C368.8 40.8 379.2 45.1 386.9 52.8L459.2 125.1C466.9 132.8 471.2 143.2 471.2 154.1V357.9C471.2 368.8 466.9 379.2 459.2 386.9L386.9 459.2C379.2 466.9 368.8 471.2 357.9 471.2H154.1C143.2 471.2 132.8 466.9 125.1 459.2L52.8 386.9C45.1 379.2 40.8 368.8 40.8 357.9V154.1C40.8 143.2 45.1 132.8 52.8 125.1L125.1 52.8ZM256 128L160 224L256 320L352 224L256 128ZM192 352L256 288L320 352L256 416L192 352Z"/>
+            </svg> Pix
+        </button>
+    </div>
+
+    <!-- Modais mantidos intactos -->
+    <div id="modal-wifi" class="modal-overlay" onclick="fecharModal('modal-wifi')">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <span class="fechar-modal" onclick="fecharModal('modal-wifi')">&times;</span>
+            <h2 style="color: var(--primaria); font-family: 'Chewy', cursive;">Wi-Fi da Loja</h2>
+            <p style="color: #555; margin-bottom: 20px;">Conecte-se gratuitamente enquanto estiver aqui!</p>
+            
+            <div style="text-align: left; background: var(--Bege); padding: 15px; border-radius: 8px;">
+                <p><strong>Rede:</strong> PLANETA PET_2.4G</p>
+                <p style="margin-bottom: 5px;"><strong>Senha:</strong></p>
+                <div class="input-group">
+                    <input type="text" id="senha-wifi" value="forwarder" readonly>
+                    <button class="btn-copiar" onclick="copiarTexto('senha-wifi', 'Senha do Wi-Fi copiada!')">Copiar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-pix" class="modal-overlay" onclick="fecharModal('modal-pix')">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <span class="fechar-modal" onclick="fecharModal('modal-pix')">&times;</span>
+            <h2 style="color: var(--primaria); font-family: 'Chewy', cursive;">Pague com PIX</h2>
+            <p style="font-size: 14px; color: #555;">Escaneie o QR Code abaixo ou use o Pix Copia e Cola.</p>
+            
+            <img src="img/pix.png" alt="QR Code PIX" class="qr-image" onerror="this.style.display='none'">
+            
+            <div style="text-align: left; margin-top: 10px;">
+                <p style="font-size: 13px; font-weight: bold; margin-bottom: 5px;">Pix Copia e Cola:</p>
+                <div class="input-group">
+                    <input type="text" id="codigo-pix" value="e79e5e3a-3a8e-47f5-aa33-01c087cd9975" readonly>
+                    <button class="btn-copiar" onclick="copiarTexto('codigo-pix', 'Código PIX copiado!')">Copiar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+   <script>
+        function abrirModal(id) {
+            document.getElementById(id).classList.add('ativo');
+        }
+
+        function fecharModal(id) {
+            document.getElementById(id).classList.remove('ativo');
+        }
+
+        // Função da notificação Toast customizada
+        function mostrarToast(mensagem) {
+            var toast = document.getElementById('toast-notification');
+            var toastMsg = document.getElementById('toast-message');
+            
+            toastMsg.innerText = mensagem;
+            toast.classList.add('ativo');
+
+            // Desaparece sozinho após 3 segundos
+            setTimeout(function() {
+                toast.classList.remove('ativo');
+            }, 3000);
+        }
+
+        function copiarTexto(inputId, mensagem) {
+            var inputElement = document.getElementById(inputId);
+            inputElement.select();
+            inputElement.setSelectionRange(0, 99999);
+            
+            navigator.clipboard.writeText(inputElement.value).then(function() {
+                mostrarToast(mensagem); // Chama o toast customizado ao invés do alert()
+            }).catch(function(err) {
+                console.error('Erro ao copiar texto: ', err);
+            });
+        }
+    </script>
+    <!-- Notificação Toast Personalizada -->
+    <div id="toast-notification" class="toast-toast">
+        <span id="toast-message">Texto da mensagem</span>
+    </div>
+</body>
+</html>

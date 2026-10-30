@@ -19,6 +19,7 @@ function carregarProdutosDoBanco() {
             products = dados;
             renderProducts();
             iniciarMostruarioAleatorio();
+            popularSubmenusCategorias();
             recuperarCarrinho();
         })
         .catch(erro => {
@@ -28,20 +29,24 @@ function carregarProdutosDoBanco() {
 }
 
 carregarProdutosDoBanco();
-
 document.addEventListener("DOMContentLoaded", function() {
     const clienteSalvo = localStorage.getItem('clienteLogado');
-    const btnPerfil = document.getElementById('btn-perfil');
+    const btnPerfil = document.getElementById('btn-perfil-topo') || document.getElementById('btn-perfil');
     const spanNome = document.getElementById('nome-usuario-topo');
 
     if (clienteSalvo && btnPerfil && spanNome) {
         const cliente = JSON.parse(clienteSalvo);
+        // Pega apenas o primeiro nome do usuário
         const primeiroNome = cliente.nome.split(' ')[0];
+        
+        // Atualiza o texto do botão com o nome do usuário
         spanNome.innerText = primeiroNome;
+        
+        // Altera o destino do clique para a página da conta
         btnPerfil.href = 'minha_conta.html';
-        btnPerfil.title = 'Gerir Minha Conta e Pedidos';
+        btnPerfil.title = 'Gerenciar Minha Conta e Pedidos';
     }
-});
+})
 
 function filtrarCategoria(categoriaEscolhida, botaoClicado) {
     categoriaAtual = categoriaEscolhida;
@@ -111,6 +116,7 @@ function renderProducts(filterText = "") {
         if (produtosDaMarca.length > 0) {
             const catBlock = document.createElement('div');
             catBlock.className = 'category-block';
+            catBlock.id = `cat-block-${marca.replace(/[^a-zA-Z0-9]/g, '-')}`;
             catBlock.innerHTML = `<h3 class="category-title">${marca}</h3>`;
 
             const grid = document.createElement('div');
@@ -159,8 +165,8 @@ function criarCardProduto(product) {
     }
 
     return `
-        <div class="product-card" style="${opacidadeCard}" onclick="abrirModalProduto('${imgPath}', '${nomeSeguro}', ${product.price}, ${estoque})">
-            <img src="${imgPath}" alt="${product.name}" loading="lazy" onerror="this.onerror=null; this.src='img/Logo.png'">
+        <div class="product-card" style="${opacidadeCard}" onclick="abrirModalProduto(${product.id})">
+        <img src="${imgPath}" alt="${product.name}" loading="lazy" onerror="this.onerror=null; this.src='img/Logo.png'">
             <div class="product-title">${product.name}</div>
             ${badgeEstoque}
             <div class="rodape-produto" onclick="event.stopPropagation()">
@@ -187,7 +193,7 @@ function iniciarMostruarioAleatorio() {
         const avisoFalta = estoque > 0 ? '' : '<div style="color: #e74c3c; font-size: 11px; font-weight:bold; margin-top:3px; text-align:center;">❌ Em falta</div>';
 
         return `
-            <div class="mostruario-card" style="${opacidade}" onclick="abrirModalProduto('${imgPath}', '${nomeSeguro}', ${product.price}, ${estoque})">
+           <div class="mostruario-card" style="${opacidade}" onclick="abrirModalProduto(${product.id})">
                 <img src="${imgPath}" loading="lazy" alt="${product.name}" onerror="this.onerror=null; this.src='img/Logo.png'" draggable="false">
                 <h4>${product.name}</h4>
                 <p style="margin-bottom: 2px;">R$ ${product.price.toFixed(2).replace('.', ',')}</p>
@@ -220,10 +226,61 @@ function iniciarMostruarioAleatorio() {
     });
 }
 
-function abrirModalProduto(imagem, nome, preco, estoque = 1) {
-    document.getElementById('modal-img').src = imagem;
+function abrirModalProduto(id) {
+    const product = products.find(p => p.id == id);
+    if (!product) return;
+
+    const imagemOriginal = product.image || product.img || 'default.png';
+    const imgPath = (imagemOriginal.startsWith('http://') || imagemOriginal.startsWith('https://')) ? imagemOriginal : `img/${imagemOriginal}`;
+    const nome = product.name;
+    const preco = parseFloat(product.price);
+    const estoque = parseInt(product.estoque) || 0;
+
+    document.getElementById('modal-img').src = imgPath;
     document.getElementById('modal-titulo').innerText = nome;
     document.getElementById('modal-preco').innerText = 'R$ ' + preco.toFixed(2).replace('.', ',');
+
+    const divDetalhes = document.getElementById('modal-detalhes');
+    const pPeso = document.getElementById('modal-peso');
+    const pSabor = document.getElementById('modal-sabor');
+    const pIndicacoes = document.getElementById('modal-indicacoes');
+    const pCaracteristicas = document.getElementById('modal-caracteristicas');
+
+    let temAlgumDetalhe = false;
+
+    if (product.peso_quantidade && String(product.peso_quantidade).trim() !== '') {
+        let pesoTexto = String(product.peso_quantidade).trim();
+        pPeso.querySelector('span').innerText = pesoTexto;
+        pPeso.style.display = 'block';
+        temAlgumDetalhe = true;
+    } else {
+        pPeso.style.display = 'none';
+    }
+    if (product.sabor && product.sabor.trim() !== '') {
+        pSabor.querySelector('span').innerText = product.sabor;
+        pSabor.style.display = 'block';
+        temAlgumDetalhe = true;
+    } else {
+        pSabor.style.display = 'none';
+    }
+
+    if (product.indicacoes && product.indicacoes.trim() !== '') {
+        pIndicacoes.querySelector('span').innerText = product.indicacoes;
+        pIndicacoes.style.display = 'block';
+        temAlgumDetalhe = true;
+    } else {
+        pIndicacoes.style.display = 'none';
+    }
+
+    if (product.caracteristicas && product.caracteristicas.trim() !== '') {
+        pCaracteristicas.querySelector('span').innerText = product.caracteristicas;
+        pCaracteristicas.style.display = 'block';
+        temAlgumDetalhe = true;
+    } else {
+        pCaracteristicas.style.display = 'none';
+    }
+
+    divDetalhes.style.display = temAlgumDetalhe ? 'block' : 'none';
 
     const modalEstoque = document.getElementById('modal-estoque');
     const containerBotoes = document.getElementById('modal-botoes-container');
@@ -236,7 +293,7 @@ function abrirModalProduto(imagem, nome, preco, estoque = 1) {
         
         containerBotoes.innerHTML = `
             <div class="botoes-acao-card">
-                <button class="btn-comprar-card" onclick="adicionarAoCarrinho('${nomeSeguro}', ${preco}, ${estoque}, '${imagem}'); fecharModalProduto();">Comprar</button>
+                <button class="btn-comprar-card" onclick="adicionarAoCarrinho('${nomeSeguro}', ${preco}, ${estoque}, '${imgPath}'); fecharModalProduto();">Comprar</button>
                 <a href="${linkWhatsapp}" target="_blank" class="btn-whatsapp-card" title="Tirar Dúvidas">💬</a>
             </div>
         `;
@@ -245,6 +302,7 @@ function abrirModalProduto(imagem, nome, preco, estoque = 1) {
         const linkWhatsapp = `https://wa.me/${numeroWhatsApp}?text=${encodeURIComponent(`Olá! Vi no site que o produto "${nome}" está em falta. Têm previsão de chegada?`)}`;
         containerBotoes.innerHTML = `<a href="${linkWhatsapp}" target="_blank" class="btn-whatsapp-produto" style="background: #7f8c8d; text-align: center; display: block; width: 100%;">Avise-me</a>`;
     }
+    
     document.getElementById('produto-modal').classList.add('ativo');
 }
 
@@ -267,10 +325,6 @@ if (barraPesquisa) {
         }, 300); 
     });
 }
-
-// =======================================================
-// LÓGICA DO CARRINHO (ETAPAS E INTEGRAÇÃO)
-// =======================================================
 
 function adicionarAoCarrinho(nome, preco, estoque, imagem = 'img/default.png') {
     if (estoque <= 0) { 
@@ -301,7 +355,6 @@ function removerDoCarrinho(index) {
     atualizarInterfaceCarrinho();
 }
 
-// --- FUNÇÕES DE PERSISTÊNCIA DO CARRINHO ---
 function salvarCarrinho() {
     localStorage.setItem('carrinhoPlanetaPet', JSON.stringify(carrinho));
 }
@@ -368,43 +421,44 @@ function fecharCarrinho() {
 }
 
 function avancarParaEtapa(etapa) {
-    if (etapa === 2 && carrinho.length === 0) { 
-        mostrarNotificacao("Adicione produtos antes de avançar.", "aviso"); 
-        return; 
-    }
+    // Esconde todas as etapas
+    document.getElementById('checkout-etapa-1').style.display = 'none';
+    document.getElementById('checkout-etapa-2').style.display = 'none';
+    document.getElementById('checkout-etapa-3').style.display = 'none';
     
-    // BLOQUEIO INTELIGENTE: Pede login sem sair da página
-    if (etapa === 2 && !localStorage.getItem('clienteLogado')) {
-        mostrarNotificacao("Faça login para selecionar o endereço.", "aviso"); 
-        fecharCarrinho(); 
-        abrirAuthModal(); 
-        return;
+    // Mostra a etapa selecionada
+    document.getElementById('checkout-etapa-' + etapa).style.display = 'block';
+
+    // Dispara as funções de carregamento específicas de cada etapa
+    if (etapa === 2) {
+        carregarEnderecosCliente(); // Carrega os endereços ou a opção de retirada no balcão
+    } else if (etapa === 3) {
+        montarResumoPedido(); // Monta o resumo com produtos, endereço escolhido e total a pagar
     }
 
-    // NOVA REGRA: Bloqueia a Etapa 3 se o valor for menor que R$ 50 e o cliente tentar entrega
-    if (etapa === 3) {
-        const subtotal = carrinho.reduce((acc, item) => acc + (item.preco * item.quantidade), 0);
-        const totalFinal = subtotal - (subtotal * (descontoPercentual / 100));
-        const radioSelecionado = document.querySelector('input[name="endereco_selecionado"]:checked');
+    // Atualiza a barra de progresso e os emblemas visuais
+    const barraFill = document.getElementById('checkout-progress-fill');
+    const badge1 = document.getElementById('step-indicator-1');
+    const badge2 = document.getElementById('step-indicator-2');
+    const badge3 = document.getElementById('step-indicator-3');
 
-        if (!radioSelecionado) {
-            mostrarNotificacao("Selecione uma opção de entrega ou retirada.", "aviso");
-            return;
-        }
+    if (badge1) badge1.classList.remove('ativo');
+    if (badge2) badge2.classList.remove('ativo');
+    if (badge3) badge3.classList.remove('ativo');
 
-        // Se NÃO for retirada no balcão e o valor for menor que 50, barra o cliente
-        if (radioSelecionado.value !== "Retirar no balcão" && totalFinal < 50) {
-            mostrarNotificacao("Para entregas, o pedido mínimo é de R$ 50,00.", "aviso");
-            return; 
-        }
+    if (etapa === 1) {
+        if (barraFill) barraFill.style.width = '33%';
+        if (badge1) badge1.classList.add('ativo');
+    } else if (etapa === 2) {
+        if (barraFill) barraFill.style.width = '66%';
+        if (badge1) badge1.classList.add('ativo');
+        if (badge2) badge2.classList.add('ativo');
+    } else if (etapa === 3) {
+        if (barraFill) barraFill.style.width = '100%';
+        if (badge1) badge1.classList.add('ativo');
+        if (badge2) badge2.classList.add('ativo');
+        if (badge3) badge3.classList.add('ativo');
     }
-    
-    document.getElementById('checkout-etapa-1').style.display = (etapa === 1) ? 'block' : 'none';
-    document.getElementById('checkout-etapa-2').style.display = (etapa === 2) ? 'block' : 'none';
-    document.getElementById('checkout-etapa-3').style.display = (etapa === 3) ? 'block' : 'none';
-    
-    if (etapa === 2) carregarEnderecosCliente();
-    if (etapa === 3) montarResumoPedido();
 }
 
 function aplicarCupom() {
@@ -497,7 +551,6 @@ function carregarEnderecosCliente() {
         return;
     }
 
-    // Calcula o valor do pedido para verificar a regra dos 50 reais
     const subtotal = carrinho.reduce((acc, item) => acc + (item.preco * item.quantidade), 0);
     const totalFinal = subtotal - (subtotal * (descontoPercentual / 100));
     const permiteEntrega = totalFinal >= 50;
@@ -509,7 +562,6 @@ function carregarEnderecosCliente() {
         .then(data => {
             containerEnderecos.innerHTML = '<p style="margin: 0 0 12px 0; font-weight: bold; color: #333;">Como deseja receber o seu pedido?</p>';
             
-            // Exibe aviso amarelo se a compra não atingiu R$ 50,00
             if (!permiteEntrega) {
                 containerEnderecos.innerHTML += `
                     <div style="background: #fff3e5; padding: 10px; border-radius: 6px; font-size: 13px; text-align: center; margin-bottom: 12px; border: 1px solid #ffa903; color: #d35400;">
@@ -519,11 +571,8 @@ function carregarEnderecosCliente() {
             }
 
             const temEnderecos = (data.sucesso && data.enderecos && data.enderecos.length > 0);
-            
-            // A opção de balcão já vem marcada se NÃO tiver endereços OU se NÃO permitir entrega
             const checkBalcao = (!temEnderecos || !permiteEntrega) ? 'checked' : '';
 
-            // 1. Injeta a Opção Fixa: Retirar no balcão
             containerEnderecos.innerHTML += `
                 <div style="margin-bottom: 12px; background: #eef7f2; padding: 10px; border-radius: 6px; border: 1px solid #bce0c8;">
                     <label style="cursor: pointer; display: flex; align-items: flex-start; gap: 8px; margin: 0;">
@@ -533,10 +582,8 @@ function carregarEnderecosCliente() {
                 </div>
             `;
 
-            // 2. Renderiza os endereços do cliente (se existirem)
             if (temEnderecos) {
                 data.enderecos.forEach((end, index) => {
-                    // Se não permite entrega, bloqueia o radio (disabled) e aplica opacidade
                     const propDisabled = !permiteEntrega ? 'disabled' : '';
                     const opacidade = !permiteEntrega ? 'opacity: 0.5; cursor: not-allowed;' : 'cursor: pointer;';
                     const checkEndereco = (permiteEntrega && index === 0) ? 'checked' : ''; 
@@ -645,65 +692,236 @@ function montarResumoPedido() {
     container.innerHTML = resumoHtml;
 }
 
-function finalizarPedidoFinal() {
-    if (carrinho.length === 0) { 
-        mostrarNotificacao("O seu carrinho está vazio.", "aviso"); 
-        return; 
+function mudarMomentoPagamento(momento) {
+    const blocoAgora = document.getElementById('opcoes-pagar-agora');
+    const blocoEntrega = document.getElementById('opcoes-pagar-entrega');
+    const containerCartao = document.getElementById('container-cartao-checkout');
+
+    if (containerCartao) containerCartao.style.display = 'none';
+
+    document.querySelectorAll('input[name="metodo_especifico"]').forEach(el => el.checked = false);
+
+    if (momento === 'agora') {
+        if (blocoAgora) blocoAgora.style.display = 'block';
+        if (blocoEntrega) blocoEntrega.style.display = 'none';
+    } else if (momento === 'entrega') {
+        if (blocoAgora) blocoAgora.style.display = 'none';
+        if (blocoEntrega) blocoEntrega.style.display = 'block';
     }
+}
+
+function verificarSeQuerCartaoSalvo(mostrar) {
+    const containerCartao = document.getElementById('container-cartao-checkout');
+    if (!containerCartao) return;
+    
+    if (mostrar) {
+        containerCartao.style.display = 'block';
+        carregarCartoesNoCheckout();
+    } else {
+        containerCartao.style.display = 'none';
+    }
+}
+
+function carregarCartoesNoCheckout() {
+    const clienteSalvo = localStorage.getItem('clienteLogado');
+    const selectCartao = document.getElementById('select-cartao-salvo');
+    
+    if (!clienteSalvo || !selectCartao) return;
+    
+    const cliente = JSON.parse(clienteSalvo);
+    const cartoes = JSON.parse(localStorage.getItem(`cartoes_cliente_${cliente.id}`)) || [];
+    
+    selectCartao.innerHTML = '<option value="">Selecione um cartão cadastrado...</option>';
+    
+    cartoes.forEach((cartao, index) => {
+        const finalCartao = cartao.numero.slice(-4);
+        const option = document.createElement('option');
+        option.value = index;
+        option.text = `💳 Cartão ${cartao.bandeira} (Final ${finalCartao}) - ${cartao.nome}`;
+        selectCartao.appendChild(option);
+    });
+}
+
+function toggleFormNovoCartaoCheckout(e) {
+    e.preventDefault();
+    const form = document.getElementById('form-novo-cartao-checkout');
+    if (form) form.style.display = form.style.display === 'none' ? 'block' : 'none';
+}
+
+function salvarCartaoDiretoCheckout() {
+    const clienteSalvo = localStorage.getItem('clienteLogado');
+    if (!clienteSalvo) return;
+    const cliente = JSON.parse(clienteSalvo);
+
+    const numero = document.getElementById('checkout-cartao-numero').value.trim();
+    const nome = document.getElementById('checkout-cartao-nome').value.trim();
+    const validade = document.getElementById('checkout-cartao-validade').value.trim();
+    const bandeira = document.getElementById('checkout-cartao-bandeira').value;
+
+    if (numero.length < 19 || !nome || validade.length < 5) {
+        mostrarNotificacao("Preencha todos os dados do cartão corretamente.", "aviso");
+        return;
+    }
+
+    const cartoes = JSON.parse(localStorage.getItem(`cartoes_cliente_${cliente.id}`)) || [];
+    cartoes.push({ numero, nome, validade, bandeira });
+    localStorage.setItem(`cartoes_cliente_${cliente.id}`, JSON.stringify(cartoes));
+    
+    mostrarNotificacao("Cartão salvo com sucesso!", "sucesso");
+    
+    document.querySelectorAll('#form-novo-cartao-checkout input').forEach(input => input.value = '');
+    const formNovo = document.getElementById('form-novo-cartao-checkout');
+    if (formNovo) formNovo.style.display = 'none';
+
+    carregarCartoesNoCheckout();
+    const selectCartao = document.getElementById('select-cartao-salvo');
+    if (selectCartao) selectCartao.selectedIndex = cartoes.length;
+}
+
+let linkWhatsappFinalizado = ""; 
+let pedidoAtualId = null;
+
+function finalizarPedidoFinal() {
+    if (carrinho.length === 0) { mostrarNotificacao("O seu carrinho está vazio.", "aviso"); return; }
 
     const radioSelecionado = document.querySelector('input[name="endereco_selecionado"]:checked');
     let enderecoFinal = radioSelecionado ? radioSelecionado.value : "Balcão / Retirada";
 
-    const pagamento = document.getElementById('cliente-pagamento').value;
-    const observacoes = document.getElementById('cliente-obs').value.trim();
+    const radioMomento = document.querySelector('input[name="momento_pagamento"]:checked');
+    const radioMetodo = document.querySelector('input[name="metodo_especifico"]:checked');
 
+    if (!radioMomento || !radioMetodo) {
+        mostrarNotificacao("Selecione o momento e a forma de pagamento.", "aviso");
+        return;
+    }
+
+   let pagamentoDescricao = "";
+    if (radioMomento.value === 'agora') {
+        if (radioMetodo.value === 'PIX') {
+            pagamentoDescricao = "Pagar Agora: PIX";
+        }
+    } else {
+        const nomesMetodos = { 'Dinheiro_Entrega': 'Dinheiro', 'Cartao_Maquininha': 'Maquininha', 'Pix_Entrega': 'PIX (Na Entrega)' };
+        pagamentoDescricao = `Pagar na Entrega: ${nomesMetodos[radioMetodo.value]}`;
+    }
+
+    const observacoes = document.getElementById('cliente-obs') ? document.getElementById('cliente-obs').value.trim() : '';
     const subtotal = carrinho.reduce((acc, item) => acc + (item.preco * item.quantidade), 0);
     const totalCalculado = subtotal - (subtotal * (descontoPercentual / 100));
-
     const clienteSalvo = localStorage.getItem('clienteLogado');
-    const dadosCliente = clienteSalvo ? JSON.parse(clienteSalvo) : { id: 1, nome: "Cliente Anónimo", telefone: "Não informado" };
+    const dadosCliente = clienteSalvo ? JSON.parse(clienteSalvo) : { id: 1, nome: "Anônimo", telefone: "", cpf: "00000000000" };
 
     const pacotePedido = {
-        cliente: { id: dadosCliente.id, nome: dadosCliente.nome, telefone: dadosCliente.telefone, endereco: enderecoFinal, pagamento: pagamento },
-        carrinho: carrinho, total: totalCalculado
+        cliente: { id: dadosCliente.id, nome: dadosCliente.nome, telefone: dadosCliente.telefone, cpf: dadosCliente.cpf, endereco: enderecoFinal, pagamento: pagamentoDescricao },
+        carrinho: carrinho, subtotal: subtotal, desconto: (subtotal * (descontoPercentual / 100)), total: totalCalculado
     };
 
-    fetch('api_pedidos.php', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(pacotePedido)
-    }).then(response => response.json()).then(data => {
+    const btnConfirmar = document.querySelector('#checkout-etapa-3 button:last-child');
+    if (btnConfirmar) { btnConfirmar.innerText = "Processando..."; btnConfirmar.disabled = true; }
+
+    fetch('api_pedidos.php?acao=criar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(pacotePedido) })
+    .then(response => response.json())
+    .then(data => {
+        if (btnConfirmar) { btnConfirmar.innerText = "Confirmar e Enviar Pedido"; btnConfirmar.disabled = false; }
+
         if (data.sucesso) {
-            let textoWhats = `*NOVO PEDIDO (Planeta Pet)* - Nº ${data.pedido_id}%0A%0A`;
-            textoWhats += `*Cliente:* ${dadosCliente.nome}%0A*Endereço:* ${enderecoFinal}%0A*Pagamento:* ${pagamento}%0A`;
-            if (cupomAplicado) textoWhats += `*Cupom Utilizado:* ${cupomAplicado} (${descontoPercentual}% OFF)%0A`;
+            pedidoAtualId = data.pedido_id;
+
+            let textoWhats = `*NOVO PEDIDO (Planeta Pet)* - Nº ${data.pedido_id}%0A%0A*Cliente:* ${dadosCliente.nome}%0A*Endereço:* ${enderecoFinal}%0A*Pagamento:* ${pagamentoDescricao}%0A`;
             if (observacoes) textoWhats += `*Obs:* ${encodeURIComponent(observacoes)}%0A`;
-            
             textoWhats += `%0A*Itens:*%0A`;
             carrinho.forEach(item => { textoWhats += `- ${item.quantidade}x ${item.nome} (R$ ${item.preco.toFixed(2)})%0A`; });
-            textoWhats += `%0A*TOTAL: R$ ${totalCalculado.toFixed(2)}*`;
-            
-            carrinho = []; 
-            cupomAplicado = null; 
-            descontoPercentual = 0;
-            
-            localStorage.removeItem('carrinhoPlanetaPet');
-            
-            atualizarInterfaceCarrinho(); 
-            fecharCarrinho();
-            
-            mostrarNotificacao("Pedido enviado com sucesso!", "sucesso");
-            setTimeout(() => {
-                window.open(`https://wa.me/${numeroWhatsApp}?text=${textoWhats}`, '_blank');
-            }, 1000);
-            
+            textoWhats += `%0A*TOTAL: R$ ${totalCalculado.toFixed(2)}*%0A`;
+
+            linkWhatsappFinalizado = `https://wa.me/${numeroWhatsApp}?text=${textoWhats}`;
+
+            if (data.pagamento && data.pagamento.tipo === 'PIX') {
+                document.getElementById('checkout-etapa-3').style.display = 'none';
+                document.getElementById('checkout-etapa-4').style.display = 'block';
+                
+                document.getElementById('codigo-pix-input').value = data.pagamento.pix_copia_cola;
+                document.getElementById('qr-code-pix').src = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(data.pagamento.pix_copia_cola)}`;
+                
+                document.getElementById('btn-whatsapp-pix').onclick = function() {
+                    limparCarrinhoAposCompra();
+                    window.open(linkWhatsappFinalizado, '_blank');
+                    fecharCarrinho();
+                };
+                mostrarNotificacao("Escaneie o QR Code ou copie a chave para pagar.", "sucesso");
+            } 
+            else {
+                limparCarrinhoAposCompra();
+                mostrarNotificacao("Pedido finalizado com sucesso!", "sucesso");
+                fecharCarrinho();
+                setTimeout(() => { window.open(linkWhatsappFinalizado, '_blank'); }, 800);
+            }
         } else { 
-            mostrarNotificacao("Erro ao processar pedido: " + data.erro, "erro"); 
+            mostrarNotificacao("Erro: " + (data.erro || "Desconhecido"), "erro"); 
         }
-    }).catch(erro => console.error("Erro crítico ao finalizar compra:", erro));
+    })
+    .catch(erro => {
+        if (btnConfirmar) { btnConfirmar.innerText = "Confirmar e Enviar Pedido"; btnConfirmar.disabled = false; }
+        mostrarNotificacao("Erro de comunicação com o servidor.", "erro");
+    });
 }
 
-// =======================================================
-// COOKIES E PWA
-// =======================================================
+function limparCarrinhoAposCompra() {
+    carrinho = []; 
+    cupomAplicado = null; 
+    descontoPercentual = 0;
+    localStorage.removeItem('carrinhoPlanetaPet');
+    atualizarInterfaceCarrinho();
+}
+
+function cancelarPedidoPix() {
+    if (!pedidoAtualId) {
+        fecharCarrinho();
+        return;
+    }
+
+    if (confirm("Deseja realmente cancelar este pedido?")) {
+        fetch('api_pedidos.php?acao=cancelar', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ pedido_id: pedidoAtualId })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.sucesso) {
+                mostrarNotificacao("Pedido cancelado com sucesso.", "aviso");
+            }
+        })
+        .catch(err => console.error("Erro ao cancelar:", err))
+        .finally(() => {
+            pedidoAtualId = null;
+            document.getElementById('checkout-etapa-4').style.display = 'none';
+            document.getElementById('checkout-etapa-3').style.display = 'block';
+            fecharCarrinho(); 
+        });
+    }
+}
+
+function copiarCodigoPix() {
+    const inputPix = document.getElementById('codigo-pix-input');
+    const btnCopiar = document.getElementById('btn-copiar-pix');
+    
+    inputPix.select();
+    inputPix.setSelectionRange(0, 99999);
+
+    navigator.clipboard.writeText(inputPix.value).then(() => {
+        btnCopiar.innerText = "Copiado!";
+        btnCopiar.style.background = "#25d366";
+        mostrarNotificacao("Código Pix copiado!", "sucesso");
+        
+        setTimeout(() => {
+            btnCopiar.innerText = "Copiar";
+            btnCopiar.style.background = "#ffa903";
+        }, 3000);
+    }).catch(err => {
+        mostrarNotificacao("Erro ao copiar o código.", "erro");
+    });
+}
+
 document.addEventListener("DOMContentLoaded", function() {
     const cookieBanner = document.getElementById("cookie-banner");
     const btnAceitar = document.getElementById("aceitar-cookies");
@@ -737,9 +955,6 @@ if (btnInstalar) {
         }
     });
 }
-// ==========================================
-// LÓGICA DO MODAL DE AUTENTICAÇÃO EXPRESSA
-// ==========================================
 
 function abrirAuthModal() {
     document.getElementById('auth-modal').classList.add('ativo');
@@ -770,48 +985,110 @@ function fazerLoginModal() {
     const email = document.getElementById('email-login-modal').value.trim();
     const senha = document.getElementById('senha-login-modal').value.trim();
 
-    if (!email || !senha) { mostrarNotificacao("Insira o seu e-mail e senha.", "aviso"); return; }
+    if (!email || !senha) { 
+        mostrarNotificacao("Insira o seu e-mail e senha.", "aviso"); 
+        return; 
+    }
 
     fetch('api_auth.php?acao=login', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        method: 'POST', 
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, senha })
-    }).then(res => res.json()).then(data => {
+    })
+    .then(res => res.json())
+    .then(data => {
         if (data.sucesso) {
             mostrarNotificacao(`Bem-vindo, ${data.cliente.nome}!`, "sucesso");
             localStorage.setItem('clienteLogado', JSON.stringify(data.cliente));
             
-            // Atualiza o nome no topo
+            // Atualiza imediatamente o botão do topo
             const spanNome = document.getElementById('nome-usuario-topo');
-            const btnPerfil = document.getElementById('btn-perfil');
+            const btnPerfil = document.getElementById('btn-perfil-topo') || document.getElementById('btn-perfil');
+            
             if (spanNome && btnPerfil) {
                 spanNome.innerText = data.cliente.nome.split(' ')[0];
                 btnPerfil.href = 'minha_conta.html';
             }
 
-            // Magia acontece aqui: fecha o login e reabre o carrinho direto na etapa 2!
             fecharAuthModal();
             abrirCarrinho();
             avancarParaEtapa(2); 
-        } else { mostrarNotificacao(data.erro, "erro"); }
-    }).catch(err => console.error(err));
+        } else { 
+            mostrarNotificacao(data.erro, "erro"); 
+        }
+    })
+    .catch(err => console.error(err));
 }
+function mascararCPF(valor) {
+    let v = valor.replace(/\D/g, '');
+    if (v.length > 11) v = v.substring(0, 11);
+    v = v.replace(/(\d{3})(\d)/, '$1.$2');
+    v = v.replace(/(\d{3})(\d)/, '$1.$2');
+    v = v.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+    return v;
+}
+
+function validarCPF(cpf) {
+    cpf = cpf.replace(/\D/g, '');
+    if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false;
+
+    let soma = 0;
+    for (let i = 0; i < 9; i++) {
+        soma += parseInt(cpf.charAt(i)) * (10 - i);
+    }
+    let resto = (soma * 10) % 11;
+    if (resto === 10 || resto === 11) resto = 0;
+    if (resto !== parseInt(cpf.charAt(9))) return false;
+
+    soma = 0;
+    for (let i = 0; i < 10; i++) {
+        soma += parseInt(cpf.charAt(i)) * (11 - i);
+    }
+    resto = (soma * 10) % 11;
+    if (resto === 10 || resto === 11) resto = 0;
+    if (resto !== parseInt(cpf.charAt(10))) return false;
+
+    return true;
+}
+
+document.addEventListener("DOMContentLoaded", function() {
+    const camposCpf = document.querySelectorAll('input[id*="cpf"]');
+    camposCpf.forEach(input => {
+        input.addEventListener('input', function(e) {
+            e.target.value = mascararCPF(e.target.value);
+        });
+    });
+});
 
 function fazerCadastroModal() {
     const nome = document.getElementById('nome-cad-modal').value.trim();
     const telefone = document.getElementById('tel-cad-modal').value.trim();
     const email = document.getElementById('email-cad-modal').value.trim();
     const senha = document.getElementById('senha-cad-modal').value.trim();
+    const cpfInput = document.getElementById('cpf-cad-modal');
+    const cpf = cpfInput ? cpfInput.value.trim() : '';
 
-    if (!nome || !email || !senha) { mostrarNotificacao("Preencha todos os campos obrigatórios.", "aviso"); return; }
+    if (!nome || !email || !senha || !cpf) { 
+        mostrarNotificacao("Preencha todos os campos obrigatórios.", "aviso"); 
+        return; 
+    }
+
+    if (!validarCPF(cpf)) {
+        mostrarNotificacao("CPF inválido. Verifique os números digitados.", "erro");
+        return;
+    }
 
     fetch('api_auth.php?acao=cadastrar', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nome, telefone, email, senha })
+        method: 'POST', 
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nome, telefone, email, senha, cpf })
     }).then(res => res.json()).then(data => {
         if (data.sucesso) {
             mostrarNotificacao("Conta criada! Faça login para continuar.", "sucesso");
             alternarAbaAuth('login');
-        } else { mostrarNotificacao(data.erro, "erro"); }
+        } else { 
+            mostrarNotificacao(data.erro, "erro"); 
+        }
     }).catch(err => console.error(err));
 }
 
@@ -827,11 +1104,8 @@ function mostrarEsqueciSenhaModal(e) {
         else mostrarNotificacao(data.erro, "erro");
     }).catch(err => console.error(err));
 }
-// ==========================================
-// SISTEMA DE NOTIFICAÇÕES (TOAST)
-// ==========================================
+
 function mostrarNotificacao(mensagem, tipo = 'sucesso') {
-    // 1. Cria o container de toasts se ele ainda não existir
     let container = document.getElementById('toast-container');
     if (!container) {
         container = document.createElement('div');
@@ -839,44 +1113,32 @@ function mostrarNotificacao(mensagem, tipo = 'sucesso') {
         document.body.appendChild(container);
     }
 
-    // 2. Cria a notificação individual
     const toast = document.createElement('div');
     toast.className = `toast-msg ${tipo}`;
     
-    // 3. Define um ícone automático baseado no tipo
     let icone = '✅';
     if (tipo === 'erro') icone = '❌';
     if (tipo === 'aviso') icone = '⚠️';
 
     toast.innerHTML = `<span>${icone}</span> <span>${mensagem}</span>`;
-
-    // 4. Adiciona à tela
     container.appendChild(toast);
 
-    // 5. Anima a entrada
     setTimeout(() => { toast.classList.add('show'); }, 10);
 
-    // 6. Remove a notificação automaticamente após 3 segundos
     setTimeout(() => {
         toast.classList.remove('show');
-        // Espera a animação de saída terminar para remover o elemento do HTML
         setTimeout(() => { toast.remove(); }, 400); 
     }, 3000);
 }
 
-// ==========================================
-// BUSCA DE CEP AUTOMÁTICA (ViaCEP)
-// ==========================================
 document.addEventListener("DOMContentLoaded", function() {
     const inputCep = document.getElementById('end-cep');
     
     if (inputCep) {
         inputCep.addEventListener('blur', function() {
-            // Remove qualquer traço ou ponto que o utilizador tenha digitado
             let cep = this.value.replace(/\D/g, ''); 
 
             if (cep.length === 8) {
-                // Efeito visual de carregamento
                 document.getElementById('end-rua').value = "Buscando...";
                 document.getElementById('end-bairro').value = "Buscando...";
                 document.getElementById('end-cidade').value = "Buscando...";
@@ -891,7 +1153,6 @@ document.addEventListener("DOMContentLoaded", function() {
                             document.getElementById('end-cidade').value = dados.localidade;
                             document.getElementById('end-estado').value = dados.uf;
                             
-                            // Formata o input com o traço e foca no número
                             inputCep.value = cep.substring(0, 5) + '-' + cep.substring(5, 8);
                             document.getElementById('end-numero').focus(); 
                         } else {
@@ -920,3 +1181,98 @@ function limparCamposCep() {
 }
 
 window.addEventListener('appinstalled', () => { if (btnInstalar) btnInstalar.style.display = 'none'; });
+
+function popularSubmenusCategorias() {
+    if (!products || products.length === 0) return;
+
+    const mapaAbas = {
+        'Rações': 'sub-Rações',
+        'Petiscos': 'sub-Petiscos',
+        'Produtos para Aves': 'sub-Aves',
+        'Medicamentos Pets': 'sub-Medicamentos',
+        'Higiene': 'sub-Higiene',
+        'Acessórios para Pets': 'sub-Acessórios',
+        'Produtos para Humanos': 'sub-ParaDonos'
+    };
+
+    Object.keys(mapaAbas).forEach(abaKey => {
+        const containerId = mapaAbas[abaKey];
+        const container = document.getElementById(containerId);
+        if (!container) return;
+
+        const produtosDaAba = products.filter(p => (p.aba || 'Rações') === abaKey);
+        const marcasUnicas = [...new Set(produtosDaAba.map(p => p.category).filter(Boolean))].sort();
+
+        if (marcasUnicas.length === 0) {
+            container.innerHTML = '<span style="padding: 8px 15px; color: #888; font-size: 12px; display: block;">Todas as marcas</span>';
+            return;
+        }
+
+        let html = '';
+        marcasUnicas.forEach(marca => {
+            const marcaEscapada = marca.replace(/'/g, "\\'");
+            const abaEscapada = abaKey.replace(/'/g, "\\'");
+            html += `<a href="#" onclick="filtrarCategoriaEMarca('${abaEscapada}', '${marcaEscapada}'); fecharDropdownsMobile(); return false;">${marca}</a>`;
+        });
+
+        container.innerHTML = html;
+    });
+}
+
+function filtrarCategoriaEMarca(abaEscolhida, marcaEscolhida) {
+    categoriaAtual = abaEscolhida;
+
+    const btnTodos = document.getElementById('btn-todos');
+    const botoes = document.querySelectorAll('.btn-categoria');
+    botoes.forEach(btn => btn.classList.remove('ativo'));
+    if (btnTodos) btnTodos.classList.add('ativo');
+
+    const barraPesquisa = document.getElementById('search-bar');
+    if (barraPesquisa) barraPesquisa.value = "";
+
+    renderProducts();
+
+    setTimeout(() => {
+        const catBlockId = `cat-block-${marcaEscolhida.replace(/[^a-zA-Z0-9]/g, '-')}`;
+        const targetElement = document.getElementById(catBlockId);
+        if (targetElement) {
+            targetElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }, 150);
+}
+
+function toggleSubmenuMobile(setaElement, event) {
+    event.stopPropagation();
+    event.preventDefault();
+    const itemParent = setaElement.closest('.item-aba-has-sub');
+    if (itemParent) {
+        itemParent.classList.toggle('aberto');
+    }
+}
+
+function fecharDropdownsMobile() {
+    const mainDropdown = document.querySelector('.dropdown-item-main');
+    if (mainDropdown) mainDropdown.classList.remove('aberto');
+
+    const abasAbertas = document.querySelectorAll('.item-aba-has-sub.aberto');
+    abasAbertas.forEach(aba => aba.classList.remove('aberto'));
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const btnTrigger = document.querySelector('.btn-dropdown-trigger');
+    const mainDropdown = document.querySelector('.dropdown-item-main');
+
+    if (btnTrigger && mainDropdown) {
+        btnTrigger.addEventListener('click', function(e) {
+            if (window.innerWidth <= 768) {
+                mainDropdown.classList.toggle('aberto');
+            }
+        });
+    }
+
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.dropdown-item-main')) {
+            fecharDropdownsMobile();
+        }
+    });
+});

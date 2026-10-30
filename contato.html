@@ -16,32 +16,69 @@
         .conteudo { margin-top: 15px; background: white; padding: 25px 30px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); max-width: 800px; margin-left: auto; margin-right: auto; line-height: 1.6; }
         .conteudo h2 { color: #2e8b57; margin-top: 0; font-size: 22px; border-bottom: 2px solid #f1f5f9; padding-bottom: 10px; }
         .conteudo p { font-size: 16px; color: #555; }
-        .info-bloco { background: #f8f9fa; padding: 15px; border-radius: 6px; margin-bottom: 15px; border-left: 4px solid #2e8b57; }
+        
+        /* Moldura para a foto da loja */
+        .loja-foto-container { width: 100%; margin: 20px 0; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1); border: 2px solid #eef2f5; }
+        .loja-foto { width: 100%; height: 350px; object-fit: cover; object-position: center; display: block; }
+        
+        .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px; margin-top: 20px; }
+        .info-bloco { background: #f8f9fa; padding: 18px; border-radius: 8px; border-left: 4px solid #2e8b57; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+        .info-bloco h3 { margin-top: 0; margin-bottom: 10px; color: #2e8b57; font-size: 18px; }
+        
+        .btn-acao { display: inline-flex; align-items: center; gap: 8px; color: white; padding: 10px 16px; border-radius: 6px; text-decoration: none; font-weight: bold; font-size: 14px; margin-top: 10px; transition: opacity 0.2s; }
+        .btn-acao:hover { opacity: 0.9; }
+        .btn-maps { background: #4285f4; }
+        .btn-whats { background: #25d366; }
 
         @media (max-width: 768px) {
             body { padding: 8px; }
             .header { padding: 12px 15px; }
             .header h1 { font-size: 16px; }
             .conteudo { padding: 15px; margin-top: 10px; }
+            .loja-foto { height: 220px; }
         }
     </style>
 </head>
 <body>
     <div class="header">
-        <h1>Planeta Pet - Contato</h1>
+        <h1>Planeta Pet - Contato e Localização</h1>
         <div class="header-links">
             <a href="index.html">← Voltar ao Início</a>
         </div>
     </div>
     
     <div class="conteudo">
-        <h2>Atendimento ao Cliente</h2>
-        <p>Estamos disponíveis para esclarecer as suas dúvidas e ajudar nas suas compras. Entre em contato conosco pelos canais abaixo:</p>
+        <h2>Conheça a Nossa Loja</h2>
+        <p>Venha nos visitar! Temos uma grande variedade de rações, medicamentos, acessórios e tudo o que o seu pet precisa.</p>
         
-        <div class="info-bloco">
-            <p style="margin: 5px 0;"><strong>E-mail:</strong> rebecapedroso11@gmail.com</p>
-            <p style="margin: 5px 0;"><strong>Telefone / WhatsApp:</strong> (73) 9 8256-0204</p>
-            <p style="margin: 5px 0;"><strong>Endereço:</strong> Eunápolis, Bahia, Stela Reis, Av. paralela N°11.</p>
+        <!-- Foto da Loja -->
+        <div class="loja-foto-container">
+            <img src="img/loja.png" alt="Foto da Loja Planeta Pet" class="loja-foto" onerror="this.onerror=null; this.src='img/Logo.png'; this.style.objectFit='contain';">
+        </div>
+
+        <div class="info-grid">
+            <!-- Bloco de Endereço -->
+            <div class="info-bloco">
+                <h3>📍 Nossa Localização</h3>
+                <p style="margin: 5px 0;"><strong>Endereço:</strong> Av. Paralela, Nº 11</p>
+                <p style="margin: 5px 0;"><strong>Bairro:</strong> Stela Reis</p>
+                <p style="margin: 5px 0;"><strong>Cidade:</strong> Eunápolis - BA</p>
+                
+                <a href="https://share.google/k2daDHMpK5ANQDurm" target="_blank" class="btn-acao btn-maps">
+                    🗺️ Ver no Google Maps
+                </a>
+            </div>
+
+            <!-- Bloco de Canais de Atendimento -->
+            <div class="info-bloco">
+                <h3>📞 Canais de Atendimento</h3>
+                <p style="margin: 5px 0;"><strong>WhatsApp / Telefone:</strong> (73) 9 8256-0240</p>
+                <p style="margin: 5px 0;"><strong>E-mail:</strong> rebecapedroso11@gmail.com</p>
+                
+                <a href="https://wa.me/5573982560240" target="_blank" class="btn-acao btn-whats">
+                    💬 Falar no WhatsApp
+                </a>
+            </div>
         </div>
     </div>
 </body>

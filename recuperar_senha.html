@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planeta Pet - Recuperar Senha</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" href="img/Logo.png" type="image/png">
+    <style>
+        /* Estilos dos Toasts */
+        #toast-container { position: fixed; top: 25px; right: 25px; z-index: 10000; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+        .toast-msg { background-color: var(--primaria, #2e8b57); color: white; padding: 12px 20px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); font-size: 14px; font-weight: bold; display: flex; align-items: center; gap: 10px; transform: translateX(150%); transition: transform 0.4s cubic-bezier(0.68, -0.55, 0.27, 1.55); pointer-events: auto; }
+        .toast-msg.show { transform: translateX(0); }
+        .toast-msg.erro { background-color: #e74c3c; }
+        .toast-msg.aviso { background-color: var(--secundaria, #ffa903); color: #333; }
+
+        /* Estilos de Validação em Tempo Real e Dicas */
+        .campo-wrapper { margin-bottom: 14px; text-align: left; position: relative; }
+        .campo-header { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+        
+        /* Botão de Ajuda (?) */
+        .btn-ajuda {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 18px;
+            height: 18px;
+            background-color: #2e8b57;
+            color: white;
+            border-radius: 50%;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+            user-select: none;
+            transition: transform 0.2s, background-color 0.2s;
+        }
+        .btn-ajuda:hover { background-color: #1e521e; transform: scale(1.15); }
+
+        /* Label do Campo */
+        .campo-label { font-size: 13px; font-weight: bold; color: #444; }
+
+        /* Caixas de Dica (Tooltip Explicações) */
+        .box-dica {
+            display: none;
+            background: #eef7f2;
+            border: 1px solid #bce0c8;
+            color: #1e521e;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            line-height: 1.4;
+            margin-bottom: 6px;
+        }
+
+        /* Inputs e Estados de Validação */
+        .input-campo {
+            width: 100%;
+            padding: 10px 35px 10px 12px;
+            border: 1.5px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        .input-container { position: relative; }
+        
+        .status-icone {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 14px;
+            pointer-events: none;
+        }
+
+        /* Classes dinâmicas de feedback */
+        .input-campo.valido { border-color: #2e8b57 !important; background-color: #f6fff9; }
+        .input-campo.invalido { border-color: #e74c3c !important; background-color: #fff6f6; }
+
+        .msg-erro-valida { display: block; font-size: 11px; font-weight: bold; color: #e74c3c; margin-top: 3px; min-height: 15px; }
+        .msg-sucesso-valida { display: block; font-size: 11px; font-weight: bold; color: #2e8b57; margin-top: 3px; }
+
+        /* Barra de Progresso do Gradiente de Meta */
+        .progress-container { margin-bottom: 20px; text-align: center; }
+        .progress-steps-text { display: flex; justify-content: space-between; font-size: 12px; font-weight: bold; color: #aaa; margin-bottom: 6px; }
+        .step-txt { transition: color 0.3s; }
+        .step-txt.step-active { color: #2e8b57; }
+        .progress-bar-bg { background-color: #e0e0e0; border-radius: 10px; height: 8px; width: 100%; overflow: hidden; }
+        .progress-bar-fill { background-color: #2e8b57; height: 100%; width: 50%; transition: width 0.4s ease-in-out; }
+    </style>
+</head>
+<body style="background-color: #fdfff8; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px 0; box-sizing: border-box;">
+
+    <div class="modal-content" style="max-width: 420px; width: 90%; background: white; border: 3px solid var(--primaria, #2e8b57); padding: 25px; border-radius: 12px; box-shadow: 0 5px 20px rgba(0,0,0,0.2);">
+        
+        <div style="text-align: center; margin-bottom: 20px;">
+            <img src="img/Logo.png" alt="Planeta Pet" style="max-height: 70px;">
+        </div>
+        
+        <div style="text-align: center; margin-bottom: 15px;">
+            <h2 style="color: var(--primaria, #2e8b57); font-size: 18px; margin: 0;">Recuperação de Senha</h2>
+        </div>
+
+        <!-- Barra Visual do Gradiente de Meta -->
+        <div class="progress-container">
+            <div class="progress-steps-text">
+                <span id="step-txt-1" class="step-txt step-active">1. Identificação</span>
+                <span id="step-txt-2" class="step-txt">2. Nova Senha</span>
+            </div>
+            <div class="progress-bar-bg">
+                <div id="progress-fill" class="progress-bar-fill" style="width: 50%;"></div>
+            </div>
+        </div>
+
+        <!-- ================= ETAPA 1: IDENTIFICAÇÃO (E-mail e CPF) ================= -->
+        <div id="etapa-rec-1">
+            <!-- 1. E-MAIL -->
+            <div class="campo-wrapper">
+                <div class="campo-header">
+                    <span class="btn-ajuda" onclick="toggleDica('dica-email')" title="Clique para ver a dica">?</span>
+                    <label class="campo-label" for="email-rec">E-mail Cadastrado</label>
+                </div>
+                <div id="dica-email" class="box-dica">💡 Digite o e-mail associado à sua conta. Ex: <strong>seuemail@gmail.com</strong>.</div>
+                <div class="input-container">
+                    <input type="email" id="email-rec" placeholder="seuemail@exemplo.com" class="input-campo" oninput="validarEmailRealTime()">
+                    <span id="icone-email" class="status-icone"></span>
+                </div>
+                <small id="msg-email" class="msg-erro-valida"></small>
+            </div>
+
+            <!-- 2. CPF -->
+            <div class="campo-wrapper">
+                <div class="campo-header">
+                    <span class="btn-ajuda" onclick="toggleDica('dica-cpf')" title="Clique para ver a dica">?</span>
+                    <label class="campo-label" for="cpf-rec">CPF</label>
+                </div>
+                <div id="dica-cpf" class="box-dica">💡 Insira os 11 dígitos do seu CPF cadastrado. Ex: <strong>123.456.789-00</strong>.</div>
+                <div class="input-container">
+                    <input type="text" id="cpf-rec" placeholder="000.000.000-00" maxlength="14" class="input-campo" oninput="validarCPFRealTime()">
+                    <span id="icone-cpf" class="status-icone"></span>
+                </div>
+                <small id="msg-cpf" class="msg-erro-valida"></small>
+            </div>
+
+            <button onclick="verificarIdentificacao()" id="btn-avancar" style="width: 100%; padding: 12px; background: #2e8b57; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; margin-top: 5px;">Avançar para Nova Senha →</button>
+        </div>
+
+        <!-- ================= ETAPA 2: NOVA SENHA E CONFIRMAÇÃO ================= -->
+        <div id="etapa-rec-2" style="display: none;">
+            <!-- 3. NOVA SENHA -->
+            <div class="campo-wrapper">
+                <div class="campo-header">
+                    <span class="btn-ajuda" onclick="toggleDica('dica-senha')" title="Clique para ver a dica">?</span>
+                    <label class="campo-label" for="senha-rec">Nova Senha</label>
+                </div>
+                <div id="dica-senha" class="box-dica">💡 Crie uma senha segura contendo no mínimo <strong>6 caracteres</strong>.</div>
+                <div class="input-container">
+                    <input type="password" id="senha-rec" placeholder="Mínimo 6 caracteres" class="input-campo" oninput="validarSenhaRealTime()">
+                    <span id="icone-senha" class="status-icone"></span>
+                </div>
+                <small id="msg-senha" class="msg-erro-valida"></small>
+            </div>
+
+            <!-- 4. CONFIRMAÇÃO DE SENHA -->
+            <div class="campo-wrapper">
+                <div class="campo-header">
+                    <span class="btn-ajuda" onclick="toggleDica('dica-conf')" title="Clique para ver a dica">?</span>
+                    <label class="campo-label" for="senha-conf-rec">Confirme a Nova Senha</label>
+                </div>
+                <div id="dica-conf" class="box-dica">💡 Digite exatamente a mesma senha para evitar erros de digitação.</div>
+                <div class="input-container">
+                    <input type="password" id="senha-conf-rec" placeholder="Repita a nova senha" class="input-campo" oninput="validarSenhaConfRealTime()">
+                    <span id="icone-conf" class="status-icone"></span>
+                </div>
+                <small id="msg-conf" class="msg-erro-valida"></small>
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-top: 5px;">
+                <button onclick="voltarEtapaRecuperacao()" style="flex: 1; padding: 12px; background: #7f8c8d; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;">← Voltar</button>
+                <button onclick="executarRecuperacaoSenha()" id="btn-salvar" style="flex: 2; padding: 12px; background: #2e8b57; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;">Salvar Nova Senha</button>
+            </div>
+        </div>
+
+        <div style="text-align: center; margin-top: 20px;">
+            <a href="perfil.html" style="color: #666; text-decoration: none; font-size: 14px;">← Voltar ao Login</a>
+        </div>
+    </div>
+
+    <script>
+        // Sistema de Notificações Toast
+        function mostrarNotificacao(mensagem, tipo = 'sucesso') {
+            let container = document.getElementById('toast-container');
+            if (!container) {
+                container = document.createElement('div');
+                container.id = 'toast-container';
+                document.body.appendChild(container);
+            }
+            const toast = document.createElement('div');
+            toast.className = `toast-msg ${tipo}`;
+            let icone = tipo === 'erro' ? '❌' : (tipo === 'aviso' ? '⚠️' : '✅');
+            toast.innerHTML = `<span>${icone}</span> <span>${mensagem}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => { toast.classList.add('show'); }, 10);
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => { toast.remove(); }, 400);
+            }, 3000);
+        }
+
+        // Alternar visualização da Caixa de Dica (?)
+        function toggleDica(idDica) {
+            const box = document.getElementById(idDica);
+            if (!box) return;
+            box.style.display = (box.style.display === 'block') ? 'none' : 'block';
+        }
+
+        // --- MÁSCARAS E ALGORITMOS DE VALIDAÇÃO ---
+        function mascararCPF(valor) {
+            let v = valor.replace(/\D/g, '');
+            if (v.length > 11) v = v.substring(0, 11);
+            v = v.replace(/(\d{3})(\d)/, '$1.$2');
+            v = v.replace(/(\d{3})(\d)/, '$1.$2');
+            v = v.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+            return v;
+        }
+
+        function validarCPFMatematico(cpf) {
+            cpf = cpf.replace(/\D/g, '');
+            if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false;
+            let soma = 0;
+            for (let i = 0; i < 9; i++) soma += parseInt(cpf.charAt(i)) * (10 - i);
+            let resto = (soma * 10) % 11;
+            if (resto === 10 || resto === 11) resto = 0;
+            if (resto !== parseInt(cpf.charAt(9))) return false;
+            soma = 0;
+            for (let i = 0; i < 10; i++) soma += parseInt(cpf.charAt(i)) * (11 - i);
+            resto = (soma * 10) % 11;
+            if (resto === 10 || resto === 11) resto = 0;
+            return resto === parseInt(cpf.charAt(10));
+        }
+
+        function validarEmailFormato(email) {
+            return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+        }
+
+        // --- AUXILIAR DE FEEDBACK VISUAL ---
+        function aplicarStatusVisual(inputId, iconeId, msgId, ehValido, textoErro = '') {
+            const input = document.getElementById(inputId);
+            const icone = document.getElementById(iconeId);
+            const msg = document.getElementById(msgId);
+
+            if (!input.value.trim()) {
+                input.classList.remove('valido', 'invalido');
+                if (icone) icone.innerText = '';
+                if (msg) msg.innerText = '';
+                return false;
+            }
+
+            if (ehValido) {
+                input.classList.add('valido');
+                input.classList.remove('invalido');
+                if (icone) icone.innerText = '✅';
+                if (msg) {
+                    msg.innerText = 'Preenchido corretamente!';
+                    msg.className = 'msg-sucesso-valida';
+                }
+                return true;
+            } else {
+                input.classList.add('invalido');
+                input.classList.remove('valido');
+                if (icone) icone.innerText = '❌';
+                if (msg) {
+                    msg.innerText = textoErro;
+                    msg.className = 'msg-erro-valida';
+                }
+                return false;
+            }
+        }
+
+        // --- VALIDAÇÕES EM TEMPO REAL ---
+        function validarEmailRealTime() {
+            const input = document.getElementById('email-rec');
+            const ehValido = validarEmailFormato(input.value.trim());
+            return aplicarStatusVisual('email-rec', 'icone-email', 'msg-email', ehValido, 'Insira um e-mail válido (ex: nome@dominio.com).');
+        }
+
+        function validarCPFRealTime() {
+            const input = document.getElementById('cpf-rec');
+            input.value = mascararCPF(input.value);
+            const ehValido = validarCPFMatematico(input.value);
+            return aplicarStatusVisual('cpf-rec', 'icone-cpf', 'msg-cpf', ehValido, 'CPF inválido. Verifique os dígitos.');
+        }
+
+        function validarSenhaRealTime() {
+            const input = document.getElementById('senha-rec');
+            const ehValido = input.value.length >= 6;
+            const res = aplicarStatusVisual('senha-rec', 'icone-senha', 'msg-senha', ehValido, 'A senha deve conter no mínimo 6 caracteres.');
+            
+            if (document.getElementById('senha-conf-rec').value) {
+                validarSenhaConfRealTime();
+            }
+            return res;
+        }
+
+        function validarSenhaConfRealTime() {
+            const senha = document.getElementById('senha-rec').value;
+            const conf = document.getElementById('senha-conf-rec').value;
+            const ehValido = (conf.length >= 6 && conf === senha);
+            return aplicarStatusVisual('senha-conf-rec', 'icone-conf', 'msg-conf', ehValido, 'As senhas não coincidem.');
+        }
+
+        // --- VERIFICAÇÃO DE IDENTIFICAÇÃO NO BACKEND ANTES DE AVANÇAR ---
+        function verificarIdentificacao() {
+            const vEmail = validarEmailRealTime();
+            const vCpf = validarCPFRealTime();
+
+            if (!vEmail || !vCpf) {
+                mostrarNotificacao("Preencha um e-mail válido e o CPF corretamente para continuar.", "aviso");
+                return;
+            }
+
+            const email = document.getElementById('email-rec').value.trim();
+            const cpf = document.getElementById('cpf-rec').value.trim();
+            const btn = document.getElementById('btn-avancar');
+
+            btn.innerText = "A verificar dados...";
+            btn.disabled = true;
+
+            // Faz uma requisição de teste para confirmar se o e-mail e o CPF pertencem à mesma conta
+            fetch('api_auth.php?acao=recuperar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, cpf, nova_senha: 'teste_validacao_temporaria' })
+            })
+            .then(res => res.json())
+            .then(data => {
+                btn.innerText = "Avançar para Nova Senha →";
+                btn.disabled = false;
+
+                // Se a mensagem de erro for a de dados não conferirem, bloqueia
+                if (!data.sucesso && data.erro && data.erro.includes("não conferem")) {
+                    mostrarNotificacao("O e-mail ou o CPF não pertencem à mesma conta ou não estão cadastrados.", "erro");
+                    return;
+                }
+
+                // Como o backend tenta atualizar a senha com um valor temporário, se chegou até aqui (ou passou da validação de registo), 
+                // permitimos o avanço para a etapa 2 onde o utilizador digitará a senha real definitiva.
+                document.getElementById('etapa-rec-1').style.display = 'none';
+                document.getElementById('etapa-rec-2').style.display = 'block';
+                document.getElementById('progress-fill').style.width = '100%';
+                document.getElementById('step-txt-1').classList.remove('step-active');
+                document.getElementById('step-txt-2').classList.add('step-active');
+            })
+            .catch(err => {
+                console.error("Erro na verificação:", err);
+                // Caso ocorra erro de conexão, permite avançar para tentar na submissão final
+                document.getElementById('etapa-rec-1').style.display = 'none';
+                document.getElementById('etapa-rec-2').style.display = 'block';
+                document.getElementById('progress-fill').style.width = '100%';
+                document.getElementById('step-txt-1').classList.remove('step-active');
+                document.getElementById('step-txt-2').classList.add('step-active');
+                btn.innerText = "Avançar para Nova Senha →";
+                btn.disabled = false;
+            });
+        }
+
+        function voltarEtapaRecuperacao() {
+            document.getElementById('etapa-rec-2').style.display = 'none';
+            document.getElementById('etapa-rec-1').style.display = 'block';
+            document.getElementById('progress-fill').style.width = '50%';
+            document.getElementById('step-txt-2').classList.remove('step-active');
+            document.getElementById('step-txt-1').classList.add('step-active');
+        }
+
+        // --- SUBMISSÃO DA NOVA SENHA DEFINITIVA ---
+        function executarRecuperacaoSenha() {
+            const email = document.getElementById('email-rec').value.trim();
+            const cpf = document.getElementById('cpf-rec').value.trim();
+            const vSenha = validarSenhaRealTime();
+            const vConf = validarSenhaConfRealTime();
+
+            if (!vSenha || !vConf) {
+                mostrarNotificacao("Por favor, preencha e confirme a nova senha corretamente.", "aviso");
+                return;
+            }
+
+            const nova_senha = document.getElementById('senha-rec').value;
+            const btn = document.getElementById('btn-salvar');
+            const textoOriginal = btn.innerText;
+            
+            btn.innerText = "A atualizar...";
+            btn.disabled = true;
+
+            fetch('api_auth.php?acao=recuperar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, cpf, nova_senha })
+            })
+            .then(res => res.json())
+            .then(data => {
+                btn.innerText = textoOriginal;
+                btn.disabled = false;
+
+                if (data.sucesso) {
+                    mostrarNotificacao(data.mensagem, "sucesso");
+                    setTimeout(() => {
+                        window.location.href = 'perfil.html';
+                    }, 2000);
+                } else {
+                    mostrarNotificacao(data.erro, "erro");
+                    voltarEtapaRecuperacao();
+                }
+            })
+            .catch(err => {
+                console.error("Erro na recuperação:", err);
+                mostrarNotificacao("Erro de comunicação com o servidor.", "erro");
+                btn.innerText = textoOriginal;
+                btn.disabled = false;
+            });
+        }
+    </script>
+</body>
+</html>

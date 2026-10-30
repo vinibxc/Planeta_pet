@@ -63,6 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <!-- Meta tag essencial para smartphones: ajusta o zoom e a largura -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="../img/Logo.png" type="image/png">    
     <title><?= $id ? 'Editar Produto' : 'Novo Produto' ?></title>
     <style>      
        /* Reset básico e tipografia moderna */

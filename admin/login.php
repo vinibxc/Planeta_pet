@@ -10,22 +10,43 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $senha = $_POST['senha'];
 
     if (!empty($usuario) && !empty($senha)) {
-        // Procurar o utilizador
-        $stmt = $pdo->prepare("SELECT * FROM administradores WHERE usuario = :usuario");
-        $stmt->execute(['usuario' => $usuario]);
-        $admin = $stmt->fetch(PDO::FETCH_ASSOC);
+        try {
+            // Procurar o utilizador no banco de dados
+            $stmt = $pdo->prepare("SELECT * FROM administradores WHERE usuario = :usuario");
+            $stmt->execute(['usuario' => $usuario]);
+            $admin = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        // Se encontrar, verifica a senha (usando SHA2 para o nosso primeiro teste, ou password_verify para maior segurança)
-        // Como o nosso primeiro utilizador SQL usou SHA2 de 256 bits, vamos validar com base nisso para já:
-        if ($admin && $admin['senha'] === hash('sha256', $senha)) {
-            $_SESSION['admin_id'] = $admin['id'];
-            $_SESSION['admin_nome'] = $admin['nome'];
-            
-            // Redireciona para o painel de controlo (que vamos criar a seguir)
-            header("Location: index.php");
-            exit;
-        } else {
-            $erro = "Utilizador ou palavra-passe incorretos!";
+            if ($admin) {
+                $senhaBanco = $admin['senha'];
+                $acessoPermitido = false;
+
+                // 1. Verifica se usou password_hash padrão do PHP
+                if (password_verify($senha, $senhaBanco)) {
+                    $acessoPermitido = true;
+                }
+                // 2. Verifica se usou SHA-256 (compatibilidade com o modelo antigo)
+                elseif ($senhaBanco === hash('sha256', $senha)) {
+                    $acessoPermitido = true;
+                }
+                // 3. Verifica se está em texto plano (caso tenha cadastrado direto no banco)
+                elseif ($senhaBanco === $senha) {
+                    $acessoPermitido = true;
+                }
+
+                if ($acessoPermitido) {
+                    $_SESSION['admin_id'] = $admin['id'];
+                    $_SESSION['admin_nome'] = $admin['nome'] ?? $admin['usuario'];
+                    
+                    header("Location: index.php");
+                    exit;
+                } else {
+                    $erro = "Utilizador ou palavra-passe incorretos!";
+                }
+            } else {
+                $erro = "Utilizador ou palavra-passe incorretos!";
+            }
+        } catch (PDOException $e) {
+            $erro = "Erro na base de dados: " . $e->getMessage();
         }
     } else {
         $erro = "Por favor, preencha todos os campos!";
@@ -37,6 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
     <meta charset="UTF-8">
     <title>Planeta Pet - Login Administrativo</title>
+    <link rel="icon" href="../img/Logo.png" type="image/png">   
     <style>
         body { font-family: Arial, sans-serif; background-color: #f4f4f4; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
         .login-container { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); width: 100%; max-width: 350px; }
@@ -61,7 +83,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <form action="login.php" method="POST">
         <div class="form-group">
             <label for="usuario">Utilizador:</label>
-            <input type="text" id="usuario" name="usuario" required>
+            <input type="text" id="usuario" name="usuario" required autocomplete="off">
         </div>
         <div class="form-group">
             <label for="senha">Palavra-passe:</label>
