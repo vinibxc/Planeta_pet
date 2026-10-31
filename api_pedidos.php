@@ -39,6 +39,12 @@ try {
     
     $cliente_id = $cliente['id'] ?? 1;
     $email_cliente = $cliente['email'] ?? 'cliente@planetapet.com.br';
+    $nome_cliente = $cliente['nome'] ?? 'Cliente Planeta Pet';
+    
+    // Captura e limpa o CPF enviado no JSON
+    $cpf_raw = $cliente['cpf'] ?? ($dados['cpf'] ?? '');
+    $cpf_cliente = preg_replace('/[^0-9]/', '', $cpf_raw);
+
     $endereco_entrega = $cliente['endereco'] ?? 'Endereço não informado';
     $metodo_pagamento = $cliente['pagamento'] ?? 'Pagar na Entrega: Pix';
     $subtotal = $dados['subtotal'] ?? 0;
@@ -79,8 +85,20 @@ try {
             "transaction_amount" => $total,
             "description" => "Pedido #$pedido_id - Planeta Pet",
             "payment_method_id" => "pix",
-            "payer" => [ "email" => $email_cliente ]
+            "notification_url" => "https://planetapet2.com.br/webhook_mercadopago.php",
+            "payer" => [ 
+                "email" => $email_cliente,
+                "first_name" => $nome_cliente
+            ]
         ];
+
+        // Inclui CPF se estiver presente
+        if (!empty($cpf_cliente)) {
+            $dados_mp['payer']['identification'] = [
+                'type' => 'CPF',
+                'number' => $cpf_cliente
+            ];
+        }
 
         $curl = curl_init();
         curl_setopt_array($curl, [
@@ -90,12 +108,19 @@ try {
             CURLOPT_POSTFIELDS => json_encode($dados_mp),
             CURLOPT_HTTPHEADER => [
                 "Authorization: Bearer $access_token",
-                "Content-Type: application/json"
+                "Content-Type: application/json",
+                "X-Idempotency-Key: " . uniqid('ped_', true)
             ]
         ]);
 
         $resposta = curl_exec($curl);
+        $err = curl_error($curl);
         curl_close($curl);
+
+        if ($err) {
+            throw new Exception("Erro cURL: " . $err);
+        }
+
         $mp_response = json_decode($resposta, true);
 
         if (isset($mp_response['id']) && isset($mp_response['point_of_interaction'])) {
@@ -106,7 +131,19 @@ try {
                 'pix_copia_cola' => $mp_response['point_of_interaction']['transaction_data']['qr_code']
             ];
         } else {
-            throw new Exception("Erro ao gerar Pix no Mercado Pago.");
+            // MONTA A MENSAGEM DETALHADA COM O RETORNO DA API DO MERCADO PAGO
+            $msg_mp = $mp_response['message'] ?? 'Erro retornado pela API do Mercado Pago';
+            $causas = [];
+            
+            if (!empty($mp_response['cause']) && is_array($mp_response['cause'])) {
+                foreach ($mp_response['cause'] as $c) {
+                    $causas[] = ($c['code'] ?? '') . ': ' . ($c['description'] ?? '');
+                }
+            }
+
+            $detalhe_causas = !empty($causas) ? ' | Detalhes: ' . implode(' ; ', $causas) : '';
+            
+            throw new Exception("Mercado Pago ($msg_mp)$detalhe_causas");
         }
     } else {
         $dados_pagamento = ['sucesso' => true, 'tipo' => 'OUTRO'];
@@ -117,6 +154,6 @@ try {
 
 } catch (Exception $e) {
     if (isset($pdo) && $pdo->inTransaction()) $pdo->rollBack();
-    echo json_encode(['sucesso' => false, 'erro' => 'Erro: ' . $e->getMessage()]);
+    echo json_encode(['sucesso' => false, 'erro' => $e->getMessage()]);
 }
 ?>
