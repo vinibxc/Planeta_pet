@@ -1,70 +1,101 @@
 <?php
 session_start();
-require_once 'conexao.php';
 
-// Proteção da rota
 if (!isset($_SESSION['admin_id'])) {
     header("Location: login.php");
     exit;
 }
 
+require_once 'conexao.php';
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // Recebe e limpa os dados do formulário
-    $id = $_POST['id'] ?? '';
-    $name = trim($_POST['name'] ?? '');
-    $aba = $_POST['aba'] ?? '';
-    $category = $_POST['category'] ?? '';
-    $estoque = (int)($_POST['estoque'] ?? 0);
-    $unidade_venda = trim($_POST['unidade_venda'] ?? '');
+    $id = isset($_POST['id']) ? (int)$_POST['id'] : 0;
     
-    // Converte vírgula para ponto no preço (caso o utilizador digite formato BR)
-    $price = str_replace(',', '.', $_POST['price'] ?? '0');
-    $price = (float)$price;
+    // Tabela: produtos
+    $name = trim($_POST['name'] ?? '');
+    $category = trim($_POST['category'] ?? '');
+    $aba = trim($_POST['aba'] ?? 'Rações');
+    $price = (float)($_POST['price'] ?? 0);
+    $estoque = (int)($_POST['estoque'] ?? 0);
+    $unidade_venda = trim($_POST['unidade_venda'] ?? 'unidade');
+    $highlight = (int)($_POST['highlight'] ?? 0);
 
-    // Resgata a imagem atual do banco de dados (se for uma edição)
-    $img = '';
-    if (!empty($id)) {
-        $stmt = $pdo->prepare("SELECT img FROM produtos WHERE id = ?");
-        $stmt->execute([$id]);
-        $produto = $stmt->fetch(PDO::FETCH_ASSOC);
-        $img = $produto['img'] ?? '';
-    }
+    // Tabela: detalhes_produtos (Atributos exatos do SQL)
+    $peso_quantidade = trim($_POST['peso_quantidade'] ?? '');
+    $sabor = trim($_POST['sabor'] ?? '');
+    $indicacoes = trim($_POST['indicacoes'] ?? '');
+    $caracteristicas = trim($_POST['caracteristicas'] ?? '');
 
-    // Processamento de Upload da Nova Imagem (se enviada)
-    if (isset($_FILES['img']) && $_FILES['img']['error'] === UPLOAD_ERR_OK) {
-        $ext = strtolower(pathinfo($_FILES['img']['name'], PATHINFO_EXTENSION));
-        $allowed = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
-        
-        if (in_array($ext, $allowed)) {
-            // Gera um nome único para evitar conflitos
-            $newName = uniqid('prod_') . '.' . $ext;
-            $dest = '../img/' . $newName;
+    if ($id > 0 && !empty($name)) {
+        try {
+            $pdo->beginTransaction();
+
+            // 1. Tratamento da Imagem
+            $sqlImg = "";
+            $paramsImg = [];
             
-            if (move_uploaded_file($_FILES['img']['tmp_name'], $dest)) {
-                // Remove a imagem antiga do disco para não acumular lixo
-                if (!empty($img) && file_exists('../img/' . $img)) {
-                    unlink('../img/' . $img);
+            if (isset($_FILES['img']) && $_FILES['img']['error'] === UPLOAD_ERR_OK) {
+                $ext = pathinfo($_FILES['img']['name'], PATHINFO_EXTENSION);
+                $nomeImagem = 'prod_' . uniqid() . '.' . $ext;
+                $destino = '../img/' . $nomeImagem;
+
+                if (move_uploaded_file($_FILES['img']['tmp_name'], $destino)) {
+                    $sqlImg = ", img = ?";
+                    $paramsImg[] = $nomeImagem;
                 }
-                $img = $newName; // Atualiza a variável com o novo nome
             }
+
+            // 2. Atualiza a tabela `produtos`
+            $sqlProd = "UPDATE produtos SET 
+                            name = ?, 
+                            category = ?, 
+                            aba = ?, 
+                            price = ?, 
+                            estoque = ?, 
+                            unidade_venda = ?, 
+                            highlight = ? 
+                            $sqlImg 
+                        WHERE id = ?";
+            
+            $paramsProd = array_merge([$name, $category, $aba, $price, $estoque, $unidade_venda, $highlight], $paramsImg, [$id]);
+            $stmtProd = $pdo->prepare($sqlProd);
+            $stmtProd->execute($paramsProd);
+
+            // 3. Atualiza ou insere na tabela `detalhes_produtos`
+            $stmtCheck = $pdo->prepare("SELECT id FROM detalhes_produtos WHERE produto_id = ?");
+            $stmtCheck->execute([$id]);
+            $detalheExistente = $stmtCheck->fetch(PDO::FETCH_ASSOC);
+
+            if ($detalheExistente) {
+                $sqlDet = "UPDATE detalhes_produtos SET 
+                                peso_quantidade = ?, 
+                                sabor = ?, 
+                                indicacoes = ?, 
+                                caracteristicas = ? 
+                            WHERE produto_id = ?";
+                $stmtDet = $pdo->prepare($sqlDet);
+                $stmtDet->execute([$peso_quantidade, $sabor, $indicacoes, $caracteristicas, $id]);
+            } else {
+                $sqlDet = "INSERT INTO detalhes_produtos (produto_id, peso_quantidade, sabor, indicacoes, caracteristicas) 
+                           VALUES (?, ?, ?, ?, ?)";
+                $stmtDet = $pdo->prepare($sqlDet);
+                $stmtDet->execute([$id, $peso_quantidade, $sabor, $indicacoes, $caracteristicas]);
+            }
+
+            $pdo->commit();
+            header("Location: editor_estoque.php?sucesso=1");
+            exit;
+
+        } catch (Exception $e) {
+            $pdo->rollBack();
+            echo "Erro ao guardar alterações: " . $e->getMessage();
+            exit;
         }
-    }
-
-    // Executa a query no Banco de Dados
-    if (!empty($id)) {
-        // Atualiza produto existente
-        $sql = "UPDATE produtos SET name = ?, aba = ?, category = ?, price = ?, estoque = ?, unidade_venda = ?, img = ? WHERE id = ?";
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute([$name, $aba, $category, $price, $estoque, $unidade_venda, $img, $id]);
     } else {
-        // Insere novo produto (caso o arquivo seja usado futuramente para cadastro direto)
-        $sql = "INSERT INTO produtos (name, aba, category, price, estoque, unidade_venda, img) VALUES (?, ?, ?, ?, ?, ?, ?)";
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute([$name, $aba, $category, $price, $estoque, $unidade_venda, $img]);
+        header("Location: editor_estoque.php?erro=dados_invalidos");
+        exit;
     }
-
-    // Redireciona de volta para o painel
+} else {
     header("Location: editor_estoque.php");
     exit;
 }
-?>

@@ -1,7 +1,6 @@
 <?php
 session_start();
 
-// 1. Processa o Logout primeiro (antes de qualquer validação)
 if (isset($_GET['sair'])) {
     session_unset();
     session_destroy();
@@ -9,18 +8,18 @@ if (isset($_GET['sair'])) {
     exit;
 }
 
-// 2. Proteção da página: se não estiver logado, manda para o login.php
 if (!isset($_SESSION['admin_id'])) {
     header("Location: login.php");
     exit;
 }
 
 require_once 'conexao.php';
-// Ordena os produtos por aba e depois por nome
-$stmt = $pdo->query("SELECT * FROM produtos ORDER BY aba ASC, name ASC");
+
+// Ordena os produtos agrupando por aba e nome
+$stmt = $pdo->query("SELECT * FROM produtos ORDER BY COALESCE(NULLIF(aba, ''), 'Outros') ASC, name ASC");
 $produtos = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-// Agrupar produtos por aba no PHP
+// Agrupa dinamicamente todos os produtos de acordo com a aba informada no banco
 $produtosPorAba = [];
 foreach ($produtos as $p) {
     $aba = !empty($p['aba']) ? $p['aba'] : 'Outros';
@@ -31,45 +30,37 @@ foreach ($produtos as $p) {
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
+    <link rel="icon" href="../img/Logo.png" type="image/png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Contagem de Estoque - Planeta Pet</title>
     <style>
         * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
         body { margin: 0; display: flex; height: 100vh; background-color: #f4f6f9; color: #333; }
         
-        /* Menu Lateral (Sidebar) */
-
-        /* Sidebar padrão (Desktop) */
         /* Menu Lateral Fixo */
-.sidebar { 
-    width: 250px; 
-    background-color: #009b3a; 
-    color: white; 
-    display: flex; 
-    flex-direction: column; 
-    position: fixed; 
-    height: 100vh; 
-    top: 0; 
-    left: 0; 
-    z-index: 100; 
-}
-.sidebar h2 { text-align: center; font-size: 24px; margin-bottom: 30px; letter-spacing: 1px; }
-        .sidebar a { display: block; color: white; text-decoration: none; padding: 15px 20px; border-bottom: 1px solid #007a1a; transition: 0.3s; }
-        .sidebar a:hover { background: #1e521e; }
-        .sidebar a.ativo { background: #1e521e; font-weight: bold; border-left: 5px solid #ffa903; }
-       .menu-item { padding: 15px 20px; color: white; text-decoration: none; display: block; font-weight: 600; transition: 0.3s; }
+        .sidebar { 
+            width: 250px; 
+            background-color: #009b3a; 
+            color: white; 
+            display: flex; 
+            flex-direction: column; 
+            position: fixed; 
+            height: 100vh; 
+            top: 0; 
+            left: 0; 
+            z-index: 100; 
+        }
+        .sidebar h2 { text-align: center; padding: 25px 0; margin: 0; font-size: 24px; letter-spacing: 1px; }
+        .menu-item { padding: 15px 20px; color: white; text-decoration: none; display: block; font-weight: 600; transition: 0.3s; }
         .menu-item:hover { background-color: #007a2e; }
         .menu-item.active { background-color: #007a2e; border-left: 5px solid #f1c40f; }
       
-        /* Conteúdo Principal */
-       /* Área de Conteúdo Principal (Desktop) */
-.main-content, .content {
-    flex: 1;
-    margin-left: 250px; /* IMPORTANTE: Empurra o conteúdo para a direita da barra lateral */
-    padding: 30px;
-    overflow-y: auto;
-    box-sizing: border-box;
-}
+        /* Bloco Inferior fixo na sequência do menu */
+        .sidebar-bottom .menu-item { background-color: #007a2e; border-top: none; }
+        .sidebar-bottom .menu-logout { background-color: #e74c3c; text-align: left; }
+        .sidebar-bottom .menu-logout:hover { background-color: #c0392b; }
+
+        .main-content, .content { flex: 1; margin-left: 250px; padding: 30px; overflow-y: auto; box-sizing: border-box; }
         .header-top { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #eaeaea; padding-bottom: 15px; margin-bottom: 25px; flex-wrap: wrap; gap: 10px; }
         .header-top h2 { margin: 0; color: #444; font-size: 22px; }
         
@@ -78,14 +69,39 @@ foreach ($produtos as $p) {
         .btn-voltar { background: #7f8c8d; color: white; padding: 10px 18px; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 14px; display: inline-block; }
         .caixa-pesquisa { flex: 1; min-width: 200px; padding: 10px 14px; border: 1px solid #ccc; border-radius: 6px; font-size: 15px; }
 
-        /* Botão Filtro de Promoções */
         .btn-filtro-promocao { background-color: #fff3cd; color: #856404; border: 1px solid #ffe8a1; padding: 10px 16px; border-radius: 6px; font-weight: bold; font-size: 14px; cursor: pointer; transition: all 0.3s ease; white-space: nowrap; }
         .btn-filtro-promocao:hover { background-color: #ffe8a1; }
         .btn-filtro-promocao.ativo { background-color: #ffa903; color: #ffffff; border-color: #e09400; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15); }
 
-        /* Menu de Abas (Filtro Rápido) */
-        .menu-abas { display: flex; overflow-x: auto; gap: 10px; margin-bottom: 20px; padding-bottom: 8px; scrollbar-width: none; }
-        .menu-abas::-webkit-scrollbar { display: none; }
+        /* MENU DE ABAS COM SCROLLBAR ESTILIZADO E SUPORTE A ARRASTE */
+        .menu-abas {
+            display: flex;
+            overflow-x: auto;
+            gap: 10px;
+            margin-bottom: 20px;
+            padding: 10px 5px;
+            cursor: grab;
+            user-select: none;
+            -webkit-overflow-scrolling: touch;
+        }
+        .menu-abas::-webkit-scrollbar {
+            height: 6px;
+        }
+        .menu-abas::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        .menu-abas::-webkit-scrollbar-thumb {
+            background: #cccccc;
+            border-radius: 10px;
+        }
+        .menu-abas::-webkit-scrollbar-thumb:hover {
+            background: #3498db;
+        }
+        .menu-abas:active {
+            cursor: grabbing;
+        }
+
         .btn-aba { background-color: #f1f1f1; border: none; padding: 8px 16px; border-radius: 20px; cursor: pointer; font-weight: 600; color: #555; white-space: nowrap; transition: all 0.3s ease; }
         .btn-aba:hover { background-color: #e0e0e0; }
         .btn-aba.ativo { background-color: #3498db; color: white; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
@@ -107,51 +123,37 @@ foreach ($produtos as $p) {
         .btn-mais { background-color: #009b3a; }
         .numero-estoque { font-size: 19px; font-weight: bold; min-width: 35px; text-align: center; }
 
-       /* VISUAL MÓVEL PADRONIZADO */
+        /* ==========================================
+           ADAPTAÇÃO MOBILE (TELEMÓVEIS)
+           ========================================== */
         @media (max-width: 768px) {
             body { flex-direction: column; height: auto; display: flex; padding: 0; }
             
-            /* Sidebar vira cabeçalho superior fixo ou relativo */
-            .sidebar { position: relative; width: 100%; height: auto; flex-direction: row; flex-wrap: wrap; justify-content: center; padding-top: 10px; z-index: 100; }
-            .sidebar h2 { width: 100%; padding: 5px 0 10px 0; margin: 0; font-size: 20px; }
+            .sidebar { position: relative; width: 100%; height: auto; flex-direction: row; flex-wrap: wrap; justify-content: center; padding-top: 15px; z-index: 100; display: flex; }
+            .sidebar h2 { width: 100%; padding: 5px 0 15px 0; margin: 0; font-size: 20px; text-align: center; }
             
-            /* Botões do Menu no Topo (Lado a Lado) */
-            .menu-item { flex: 1; text-align: center; padding: 10px 2px; font-size: 11px; border-left: none !important; border-bottom: 3px solid transparent; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-            .menu-item.active { border-bottom: 3px solid #f1c40f; background-color: #007a2e; }
+            .sidebar > a.menu-item { flex: 1; min-width: 25%; text-align: center; padding: 12px 2px; font-size: 11px; border-left: none !important; border-bottom: 3px solid transparent; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; box-sizing: border-box; }
+            .sidebar > a.menu-item.active { border-bottom: 3px solid #f1c40f; background-color: #007a2e; }
             
+            .sidebar-bottom { width: 100%; display: flex; flex-direction: row; margin-top: 0; }
+            .sidebar-bottom .menu-item { flex: 1; font-size: 13px; padding: 12px; font-weight: bold; text-align: center; border-top: none; border-bottom: none; display: block; }
             
-.sidebar-bottom .menu-item { background-color: #007a2e; border-top: none; }
-.sidebar-bottom .menu-logout { background-color: #e74c3c; text-align: left; }
-.sidebar-bottom .menu-logout:hover { background-color: #c0392b; }
-            
-            /* Ajuste de margens do conteúdo (Garante que o painel Desktop do index.php não empurre o conteúdo no Mobile) */
-            .main-content, .content { padding: 10px; margin-left: 0; width: 100%; box-sizing: border-box; }
-            .conteudo { padding: 10px; background: transparent; box-shadow: none; margin-top: 10px; }
-
-            /* --- Mantenha as regras das TABELAS MOBILE (table, tr, td) que já existiam aqui abaixo --- */
-            .main-content { padding: 15px; }
-            .conteudo { padding: 10px; background: transparent; box-shadow: none; margin-top: 10px; }
+            .main-content, .content { padding: 15px; margin-left: 0; width: 100%; box-sizing: border-box; }
             .barra-controlos { flex-direction: column; align-items: stretch; gap: 8px; }
-            .caixa-pesquisa { width: 100%; font-size: 14px; }
-            .btn-filtro-promocao { width: 100%; text-align: center; }
-
+            
             table thead { display: none; }
             table, tbody, tr, td { display: block; width: 100%; box-sizing: border-box; }
-
-            tr { background-color: #ffffff; margin-bottom: 16px; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06); padding: 16px; }
+            
+            tr { background-color: #ffffff; margin-bottom: 16px; border-radius: 12px; border: 1px solid #e2e8f0; padding: 16px; }
             td { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f1f5f9; }
-            td:last-child { border-bottom: none; padding-bottom: 0; margin-top: 6px; }
-            td::before { content: attr(data-label); font-weight: 700; color: #718096; text-transform: uppercase; font-size: 11px; letter-spacing: 0.5px; }
-            td img { width: 65px; height: 65px; object-fit: contain; }
-            .nome-produto { font-size: 15px; color: #1a202c; }
+            td::before { content: attr(data-label); font-weight: 700; color: #718096; text-transform: uppercase; font-size: 11px; }
             .contador-container { justify-content: flex-end; }
-            .btn-highlight { font-size: 12px; padding: 6px 10px; }
         }
     </style>
 </head>
 <body>
 
-   <!-- Menu Lateral / Cabeçalho Mobile -->
+    <!-- Menu Lateral / Cabeçalho Mobile -->
     <div class="sidebar">
         <h2>Painel Admin</h2>
         <a href="index.php" class="menu-item">🛒 Pedidos</a>
@@ -165,7 +167,6 @@ foreach ($produtos as $p) {
         </div>
     </div>
 
-    <!-- Área de Conteúdo Principal -->
     <div class="main-content">
         <div class="header-top">
             <h2>Gestão de Contagem e Promoções</h2>
@@ -181,7 +182,7 @@ foreach ($produtos as $p) {
                 <button type="button" id="btn-filtro-promocao" class="btn-filtro-promocao" onclick="alternarFiltroPromocao()">⭐ Apenas Promoções</button>
             </div>
 
-            <!-- Menu de Abas para Filtragem Rápida -->
+            <!-- Abas do Topo Dinâmicas -->
             <div class="menu-abas" id="menu-abas">
                 <button class="btn-aba ativo" onclick="filtrarPorAba('Todas', this)">Todas as Abas</button>
                 <?php foreach (array_keys($produtosPorAba) as $nomeAba): ?>
@@ -210,7 +211,7 @@ foreach ($produtos as $p) {
                                 ?>
                                 <tr class="linha-produto" id="linha-produto-<?= $p['id'] ?>" data-highlight="<?= $isHighlight ? '1' : '0' ?>">
                                     <td data-label="IMAGEM">
-                                        <?php if ($p['img']): ?>
+                                        <?php if (!empty($p['img'])): ?>
                                             <img src="../img/<?= htmlspecialchars($p['img']) ?>" alt="<?= htmlspecialchars($p['name']) ?>">
                                         <?php else: ?>
                                             <span style="color: #999; font-size: 12px;">Sem imagem</span>
@@ -331,7 +332,7 @@ foreach ($produtos as $p) {
         })
         .then(response => response.text())
         .then(resultado => {
-            if (resultado !== 'sucesso') {
+            if (resultado.trim() !== 'sucesso') {
                 alert('Erro ao atualizar o estoque no servidor.');
                 location.reload();
             }
@@ -376,6 +377,40 @@ foreach ($produtos as $p) {
             location.reload();
         });
     }
+
+    // SCRIPT PARA ARRASTE DE ABAS (MOUSE E SCROLL WHEEL)
+    document.addEventListener('DOMContentLoaded', () => {
+        const abasContainer = document.getElementById('menu-abas');
+        if (abasContainer) {
+            let isDown = false;
+            let startX;
+            let scrollLeft;
+
+            abasContainer.addEventListener('wheel', (e) => {
+                if (e.deltaY !== 0) {
+                    e.preventDefault();
+                    abasContainer.scrollLeft += e.deltaY;
+                }
+            });
+
+            abasContainer.addEventListener('mousedown', (e) => {
+                isDown = true;
+                startX = e.pageX - abasContainer.offsetLeft;
+                scrollLeft = abasContainer.scrollLeft;
+            });
+
+            abasContainer.addEventListener('mouseleave', () => { isDown = false; });
+            abasContainer.addEventListener('mouseup', () => { isDown = false; });
+
+            abasContainer.addEventListener('mousemove', (e) => {
+                if (!isDown) return;
+                e.preventDefault();
+                const x = e.pageX - abasContainer.offsetLeft;
+                const walk = (x - startX) * 2;
+                abasContainer.scrollLeft = scrollLeft - walk;
+            });
+        }
+    });
 </script>
 </body>
 </html>

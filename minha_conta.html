@@ -41,37 +41,9 @@
             <!-- Edição de Perfil (CPF desabilitado) -->
             <div id="form-perfil" style="display: none; margin-top: 10px;">
                 <input type="text" id="edit-nome" placeholder="Nome Completo" style="width: 100%; padding: 8px; margin-bottom: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 13px;">
-                <!-- CPF configurado como readonly e com estilo bloqueado -->
                 <input type="text" id="edit-cpf" placeholder="CPF (000.000.000-00)" readonly style="width: 100%; padding: 8px; margin-bottom: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 13px; background-color: #e9ecef; cursor: not-allowed; color: #666;" title="O CPF não pode ser alterado">
                 <input type="text" id="edit-telefone" placeholder="Telefone / WhatsApp" style="width: 100%; padding: 8px; margin-bottom: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 13px;">
                 <button onclick="salvarEdicaoPerfil()" style="width: 100%; background: #008b1f; color: white; border: none; padding: 8px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 13px;">Salvar Alterações</button>
-            </div>
-        </div>
-
-        <!-- NOVO: GESTÃO DE CARTÕES -->
-        <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #ddd;">
-            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #ddd; padding-bottom: 8px; margin-bottom: 10px;">
-                <h4 style="margin: 0; color: #333; font-size: 16px;">Meus Cartões</h4>
-                <button onclick="toggleNovoCartao()" style="background: none; border: none; color: #008b1f; cursor: pointer; font-weight: bold; text-decoration: underline; font-size: 13px;">+ Adicionar</button>
-            </div>
-            
-            <div id="lista-cartoes-conta" style="max-height: 150px; overflow-y: auto; font-size: 13px;">
-                <p style="color: #666; text-align: center;">Carregando...</p>
-            </div>
-
-            <div id="form-novo-cartao" style="display: none; margin-top: 15px; padding-top: 15px; border-top: 1px dashed #ccc;">
-                <p style="margin: 0 0 8px 0; font-size: 13px; font-weight: bold; color: #555;">Cadastrar Novo Cartão:</p>
-                <input type="text" id="cartao-numero" placeholder="Número do Cartão (0000 0000 0000 0000)" maxlength="19" style="width: 100%; padding: 7px; margin-bottom: 6px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; box-sizing: border-box;" oninput="this.value = this.value.replace(/\D/g, '').replace(/(\d{4})(?=\d)/g, '$1 ');">
-                <input type="text" id="cartao-nome" placeholder="Nome Impresso no Cartão" style="width: 100%; padding: 7px; margin-bottom: 6px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; box-sizing: border-box;">
-                <div style="display: flex; gap: 8px; margin-bottom: 8px;">
-                    <input type="text" id="cartao-validade" placeholder="Validade (MM/AA)" maxlength="5" style="width: 50%; padding: 7px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px;" oninput="this.value = this.value.replace(/\D/g, '').replace(/(\d{2})(?=\d)/, '$1/');">
-                    <select id="cartao-bandeira" style="width: 50%; padding: 7px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px;">
-                        <option value="Visa">Visa</option>
-                        <option value="Mastercard">Mastercard</option>
-                        <option value="Elo">Elo</option>
-                    </select>
-                </div>
-                <button onclick="salvarNovoCartao()" style="width: 100%; background: #2e8b57; color: white; border: none; padding: 8px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 13px;">Salvar Cartão</button>
             </div>
         </div>
 
@@ -124,7 +96,6 @@
         let todosOsPedidos = [];
         let clienteAtual = null;
 
-        // Funções de Máscara e Validação de CPF incorporadas localmente para garantia
         function mascararCPF(valor) {
             let v = valor.replace(/\D/g, '');
             if (v.length > 11) v = v.substring(0, 11);
@@ -132,29 +103,6 @@
             v = v.replace(/(\d{3})(\d)/, '$1.$2');
             v = v.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
             return v;
-        }
-
-        function validarCPF(cpf) {
-            cpf = cpf.replace(/\D/g, '');
-            if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false;
-
-            let soma = 0;
-            for (let i = 0; i < 9; i++) {
-                soma += parseInt(cpf.charAt(i)) * (10 - i);
-            }
-            let resto = (soma * 10) % 11;
-            if (resto === 10 || resto === 11) resto = 0;
-            if (resto !== parseInt(cpf.charAt(9))) return false;
-
-            soma = 0;
-            for (let i = 0; i < 10; i++) {
-                soma += parseInt(cpf.charAt(i)) * (11 - i);
-            }
-            resto = (soma * 10) % 11;
-            if (resto === 10 || resto === 11) resto = 0;
-            if (resto !== parseInt(cpf.charAt(10))) return false;
-
-            return true;
         }
 
         document.addEventListener("DOMContentLoaded", function() {
@@ -170,7 +118,6 @@
             carregarEnderecos();
             carregarPedidos();
 
-            // Aplica máscara em tempo real ao campo de edição de CPF
             const editCpf = document.getElementById('edit-cpf');
             if (editCpf) {
                 editCpf.addEventListener('input', function(e) {
@@ -220,7 +167,7 @@
                 view.style.display = 'block';
             }
         }
-// 1. Atualize a função de salvar o perfil para manter o CPF intacto
+
         function salvarEdicaoPerfil() {
             const novoNome = document.getElementById('edit-nome').value.trim();
             const novoTel = document.getElementById('edit-telefone').value.trim();
@@ -233,77 +180,26 @@
                 body: JSON.stringify({
                     id: clienteAtual.id,
                     nome: novoNome,
-                    cpf: clienteAtual.cpf, // Envia o CPF original, sem alterar
+                    cpf: clienteAtual.cpf,
                     telefone: novoTel
                 })
             })
-            // ... resto da função
+            .then(res => res.json())
+            .then(data => {
+                if (data.sucesso) {
+                    clienteAtual.nome = novoNome;
+                    clienteAtual.telefone = novoTel;
+                    localStorage.setItem('clienteLogado', JSON.stringify(clienteAtual));
+                    atualizarExibicaoPerfil();
+                    toggleEditarPerfil();
+                    mostrarNotificacao("Perfil atualizado com sucesso!", "sucesso");
+                } else {
+                    mostrarNotificacao(data.erro || "Erro ao atualizar perfil.", "erro");
+                }
+            })
+            .catch(err => mostrarNotificacao("Erro de ligação com o servidor.", "erro"));
         }
 
-        // 2. Adicione as funções de Cartão no final do script (Utilizando localStorage como banco de dados local para cartões)
-        document.addEventListener("DOMContentLoaded", function() {
-            // Adicione a chamada para carregar os cartões na inicialização
-            carregarCartoes(); 
-        });
-
-        function toggleNovoCartao() {
-            const form = document.getElementById('form-novo-cartao');
-            form.style.display = form.style.display === 'none' ? 'block' : 'none';
-        }
-
-        function carregarCartoes() {
-            const container = document.getElementById('lista-cartoes-conta');
-            const cartoes = JSON.parse(localStorage.getItem(`cartoes_cliente_${clienteAtual.id}`)) || [];
-            
-            if (cartoes.length > 0) {
-                container.innerHTML = '';
-                cartoes.forEach((cartao, index) => {
-                    const finalCartao = cartao.numero.slice(-4);
-                    container.innerHTML += `
-                        <div style="border-bottom: 1px solid #eee; padding-bottom: 8px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
-                            <div>
-                                <strong>💳 Cartão ${cartao.bandeira}</strong><br>
-                                <span style="color: #666;">Final ${finalCartao} • Validade ${cartao.validade}</span>
-                            </div>
-                            <button onclick="excluirCartao(${index})" style="background: none; border: none; color: #e74c3c; cursor: pointer; text-decoration: underline; font-weight: bold;">Excluir</button>
-                        </div>
-                    `;
-                });
-            } else {
-                container.innerHTML = '<p style="text-align: center; color: #666;">Nenhum cartão cadastrado.</p>';
-            }
-        }
-
-        function salvarNovoCartao() {
-            const numero = document.getElementById('cartao-numero').value.trim();
-            const nome = document.getElementById('cartao-nome').value.trim();
-            const validade = document.getElementById('cartao-validade').value.trim();
-            const bandeira = document.getElementById('cartao-bandeira').value;
-
-            if (numero.length < 19 || !nome || validade.length < 5) {
-                mostrarNotificacao("Preencha todos os dados do cartão corretamente.", "aviso");
-                return;
-            }
-
-            const cartoes = JSON.parse(localStorage.getItem(`cartoes_cliente_${clienteAtual.id}`)) || [];
-            cartoes.push({ numero, nome, validade, bandeira });
-            localStorage.setItem(`cartoes_cliente_${clienteAtual.id}`, JSON.stringify(cartoes));
-            
-            mostrarNotificacao("Cartão salvo com sucesso!", "sucesso");
-            document.querySelectorAll('#form-novo-cartao input').forEach(input => input.value = '');
-            toggleNovoCartao();
-            carregarCartoes();
-        }
-
-        function excluirCartao(index) {
-            if (confirm("Deseja realmente excluir este cartão?")) {
-                const cartoes = JSON.parse(localStorage.getItem(`cartoes_cliente_${clienteAtual.id}`)) || [];
-                cartoes.splice(index, 1);
-                localStorage.setItem(`cartoes_cliente_${clienteAtual.id}`, JSON.stringify(cartoes));
-                mostrarNotificacao("Cartão excluído.", "sucesso");
-                carregarCartoes();
-            }
-        }
         function carregarEnderecos() {
             fetch(`api_enderecos.php?acao=listar&cliente_id=${clienteAtual.id}`)
                 .then(res => res.json())
@@ -425,9 +321,6 @@
             }
         }
 
-        // ==========================================
-        // BUSCA DE CEP AUTOMÁTICA (ViaCEP - Minha Conta)
-        // ==========================================
         document.getElementById('end-cep').addEventListener('blur', function() {
             let cep = this.value.replace(/\D/g, ''); 
 

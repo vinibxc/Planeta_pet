@@ -22,6 +22,16 @@ if ($id) {
     if ($resultado) $produto = $resultado;
 }
 
+// BUSCA DINÂMICA
+$stmtAbas = $pdo->query("SELECT DISTINCT aba FROM produtos WHERE aba IS NOT NULL AND aba != '' ORDER BY aba ASC");
+$abasCadastradas = $stmtAbas->fetchAll(PDO::FETCH_COLUMN);
+
+$stmtMapa = $pdo->query("SELECT DISTINCT aba, category FROM produtos WHERE aba IS NOT NULL AND aba != '' AND category IS NOT NULL AND category != '' ORDER BY category ASC");
+$mapaAbaCat = [];
+while ($row = $stmtMapa->fetch(PDO::FETCH_ASSOC)) {
+    $mapaAbaCat[$row['aba']][] = $row['category'];
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $name = $_POST['name'];
     $category = $_POST['category'];
@@ -53,7 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt->execute([$name, $category, $price, $highlight, $aba, $unidade_venda, $estoque, $img]);
     }
     
-    header("Location: index.php");
+    header("Location: editor_estoque.php");
     exit;
 }
 ?>
@@ -61,45 +71,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <html lang="pt">
 <head>
     <meta charset="UTF-8">
-    <!-- Meta tag essencial para smartphones: ajusta o zoom e a largura -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="icon" href="../img/Logo.png" type="image/png">    
+    <link rel="icon" href="../img/Logo.png" type="image/png">    
     <title><?= $id ? 'Editar Produto' : 'Novo Produto' ?></title>
     <style>      
-       /* Reset básico e tipografia moderna */
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; padding: 15px 10px; background: #eef2f5; margin: 0; }
-        
         h2 { text-align: center; color: #2c3e50; font-size: 22px; margin-bottom: 20px; margin-top: 0; }
-        
-        /* Layout em cartão para o formulário */
         form { background: white; padding: 25px 20px; max-width: 600px; margin: 0 auto; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); box-sizing: border-box; }
-        
         .form-group { margin-bottom: 20px; }
         label { display: block; margin-bottom: 8px; font-weight: 600; color: #444; font-size: 14px; }
-        
-        /* Inputs maiores (min 44px altura) e com font-size 16px para evitar zoom no iOS */
-        input[type="text"], input[type="number"], select { width: 100%; padding: 14px; box-sizing: border-box; border: 1px solid #ced4da; border-radius: 8px; font-size: 16px; background-color: #fcfcfc; transition: border-color 0.3s, box-shadow 0.3s; }
+        input[type="text"], input[type="number"], select { width: 100%; padding: 14px; box-sizing: border-box; border: 1px solid #ced4da; border-radius: 8px; font-size: 16px; background-color: #fcfcfc; }
         input[type="text"]:focus, input[type="number"]:focus, select:focus { border-color: #2e8b57; outline: none; box-shadow: 0 0 0 3px rgba(46, 139, 87, 0.2); }
-        
-        /* Personalização do checkbox para toque facilitado */
         .checkbox-label { display: flex; align-items: center; gap: 12px; cursor: pointer; padding: 15px; background: #f8f9fa; border-radius: 8px; border: 1px solid #e9ecef; }
         input[type="checkbox"] { width: 22px; height: 22px; accent-color: #2e8b57; margin: 0; }
-        
-        /* Ajuste do campo de ficheiro */
         input[type="file"] { width: 100%; font-size: 15px; padding: 10px 0; color: #555; }
-        
         .imagem-atual { margin-bottom: 15px; background: #f8f9fa; padding: 10px; border-radius: 8px; text-align: center; border: 1px dashed #ccc; }
         .imagem-atual img { max-width: 100%; height: auto; border-radius: 6px; }
-        
-        /* Botões grandes e empilhados para uso com uma mão */
         .botoes-acao { display: flex; flex-direction: column; gap: 12px; margin-top: 30px; }
-        button { background: #2e8b57; color: white; border: none; padding: 16px; cursor: pointer; border-radius: 8px; font-weight: bold; font-size: 16px; width: 100%; transition: opacity 0.3s; }
+        button { background: #2e8b57; color: white; border: none; padding: 16px; cursor: pointer; border-radius: 8px; font-weight: bold; font-size: 16px; width: 100%; }
         button:hover { opacity: 0.9; }
+        .voltar { text-decoration: none; color: #495057; background: #e9ecef; padding: 16px; border-radius: 8px; font-weight: bold; font-size: 16px; text-align: center; display: block; width: 100%; box-sizing: border-box; }
         
-        .voltar { text-decoration: none; color: #495057; background: #e9ecef; padding: 16px; border-radius: 8px; font-weight: bold; font-size: 16px; text-align: center; display: block; width: 100%; box-sizing: border-box; transition: background 0.3s; }
-        .voltar:hover { background: #dee2e6; }
+        /* Modal Style */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.6); z-index: 9999; display: none; justify-content: center; align-items: center; padding: 15px; }
+        .modal-content { background-color: #fff; border-radius: 10px; position: relative; padding: 20px; width: 100%; max-width: 500px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
 
-        /* Se for visualizado num computador, os botões ficam lado a lado */
         @media (min-width: 600px) {
             body { padding: 40px 20px; }
             .botoes-acao { flex-direction: row; }
@@ -119,16 +115,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </div>
 
     <div class="form-group">
-        <label>Aba (Secção principal):</label>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <label style="margin: 0;">Aba (Secção principal):</label>
+            <button type="button" onclick="abrirModalNovaCat()" style="width: auto; padding: 4px 10px; font-size: 12px; background: #8e44ad;">+ Criar Aba/Cat</button>
+        </div>
         <select id="aba" name="aba" required>
             <option value="">Selecione a Aba...</option>
-            <option value="Rações">Rações</option>
-            <option value="Petiscos">Petiscos</option>
-            <option value="Produtos para Aves">Produtos para Aves</option>
-            <option value="Medicamentos Pets">Medicamentos Pets</option>
-            <option value="Acessórios para Pets">Acessórios para Pets</option>
-            <option value="Higiene">Higiene</option>
-            <option value="Produtos para Humanos">Produtos para Humanos</option>
+            <?php foreach ($abasCadastradas as $abaItem): ?>
+                <option value="<?= htmlspecialchars($abaItem) ?>" <?= $produto['aba'] === $abaItem ? 'selected' : '' ?>>
+                    <?= htmlspecialchars($abaItem) ?>
+                </option>
+            <?php endforeach; ?>
         </select>
     </div>
 
@@ -141,7 +138,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <div class="form-group">
         <label>Preço (R$):</label>
-        <!-- type="number" no telemóvel abre o teclado numérico automaticamente -->
         <input type="number" step="0.01" name="price" value="<?= htmlspecialchars($produto['price']) ?>" placeholder="Ex: 19.90" required>
     </div>
 
@@ -176,27 +172,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <div class="botoes-acao">
         <button type="submit">Guardar Produto</button>
-        <a href="index.php" class="voltar">Cancelar</a>
+        <a href="editor_estoque.php" class="voltar">Cancelar</a>
     </div>
 </form>
 
+<!-- MODAL PARA CADASTRAR NOVA ABA / CATEGORIA -->
+<div id="modal-cat" class="modal-overlay" onclick="fecharModalNovaCat()">
+    <div class="modal-content" onclick="event.stopPropagation()">
+        <h3 style="margin-top: 0; color: #8e44ad;">📁 Cadastrar Nova Aba e Categoria</h3>
+        <label>Aba (Selecione ou Escreva uma Nova):</label>
+        <input type="text" id="pop-aba" list="lista-abas" placeholder="Ex: Rções ou Acessórios" style="margin-bottom: 12px;">
+        <datalist id="lista-abas">
+            <?php foreach ($abasCadastradas as $abaItem): ?>
+                <option value="<?= htmlspecialchars($abaItem) ?>">
+            <?php endforeach; ?>
+        </datalist>
+
+        <label>Nome da Categoria:</label>
+        <input type="text" id="pop-categoria" placeholder="Ex: Arranhadores" style="margin-bottom: 15px;">
+
+        <div style="display: flex; gap: 10px;">
+            <button type="button" onclick="salvarPopCat()" style="background: #8e44ad;">Salvar</button>
+            <button type="button" onclick="fecharModalNovaCat()" style="background: #7f8c8d;">Cancelar</button>
+        </div>
+    </div>
+</div>
+
 <script>
-    const categoriasPorAba = {
-        "Rações": ["Xerife", "Foster", "Destak", "Gran Plus", "Quatree", "Quali day", "Billy Dog & Cat", "Nature", "Alcanis", "Ammy dog", "Pitty", "Vittamax", "Quartz", "Faisca", "Snow", "Garf", "Whiskas", "Receita especial", "Evolute", "Bone"],
-        "Petiscos":["Sachês", "Petiscos"],
-        "Produtos para Aves": ["Sementes", "Ração para aves", "Acessórios para aves"],
-        "Medicamentos Pets": ["Suplementos", "Medicamentos", "Inseticidas"],
-        "Acessórios para Pets": ["Acessórios", "Casas e camas", "Comedor", "Brinquedos", "Coleiras e guias", "Enforcador de metal"],
-        "Higiene": ["Shampoos", "Anti-xixi/coco", "Produtos de limpeza", "Perfumes"],
-        "Produtos para Humanos": ["Para donos", "Doces", "Temperos"]
-    };
+    const categoriasPorAba = <?= json_encode($mapaAbaCat, JSON_UNESCAPED_UNICODE); ?>;
 
     const selectAba = document.getElementById('aba');
     const selectCategoria = document.getElementById('category');
 
     function atualizarCategorias(abaSelecionada, categoriaPreSelecionada = '') {
         selectCategoria.innerHTML = '<option value="">Selecione uma categoria...</option>';
-        if (categoriasPorAba[abaSelecionada]) {
+        
+        if (categoriasPorAba[abaSelecionada] && categoriasPorAba[abaSelecionada].length > 0) {
             categoriasPorAba[abaSelecionada].forEach(cat => {
                 const option = document.createElement('option');
                 option.value = cat;
@@ -205,15 +216,46 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 selectCategoria.appendChild(option);
             });
         }
+
+        if (categoriaPreSelecionada && selectCategoria.value !== categoriaPreSelecionada) {
+            const optionCustom = document.createElement('option');
+            optionCustom.value = categoriaPreSelecionada;
+            optionCustom.textContent = categoriaPreSelecionada;
+            optionCustom.selected = true;
+            selectCategoria.appendChild(optionCustom);
+        }
     }
 
     selectAba.addEventListener('change', (e) => atualizarCategorias(e.target.value));
 
-    const abaAtual = "<?= htmlspecialchars($produto['aba']) ?>";
-    const categoriaAtual = "<?= htmlspecialchars($produto['category']) ?>";
+    const abaAtual = "<?= addslashes($produto['aba']) ?>";
+    const categoriaAtual = "<?= addslashes($produto['category']) ?>";
     if (abaAtual) {
         selectAba.value = abaAtual;
         atualizarCategorias(abaAtual, categoriaAtual);
+    }
+
+    function abrirModalNovaCat() { document.getElementById('modal-cat').style.display = 'flex'; }
+    function fecharModalNovaCat() { document.getElementById('modal-cat').style.display = 'none'; }
+
+    function salvarPopCat() {
+        const aba = document.getElementById('pop-aba').value.trim();
+        const categoria = document.getElementById('pop-categoria').value.trim();
+
+        fetch('salvar_categoria.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ aba, categoria })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.sucesso) {
+                alert('Criado com sucesso!');
+                location.reload();
+            } else {
+                alert('Erro: ' + data.erro);
+            }
+        });
     }
 </script>
 

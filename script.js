@@ -7,7 +7,8 @@ let categoriaAtual = 'PaginaInicial';
 let products = [];
 let carrinho = [];
 let cupomAplicado = null;
-let descontoPercentual = 0;
+let freteGratisAtivo = false; // Substitui a variável descontoPercentual antiga
+const TAXA_ENTREGA_PADRAO = 7.00; // tornar dinamico dps, de acordo com o endereço
 
 function carregarProdutosDoBanco() {
     fetch('api_produtos.php')
@@ -17,9 +18,9 @@ function carregarProdutosDoBanco() {
         })
         .then(dados => {
             products = dados;
+            renderizarMenuNavegacaoDinamico(); // <--- Adicionado aqui
             renderProducts();
             iniciarMostruarioAleatorio();
-            popularSubmenusCategorias();
             recuperarCarrinho();
         })
         .catch(erro => {
@@ -76,13 +77,14 @@ function renderProducts(filterText = "") {
     if (carouselContainer) carouselContainer.innerHTML = "";
     if (destaquesContainer) destaquesContainer.innerHTML = "";
 
+    // 1. Tela Inicial
     if (categoriaAtual === 'PaginaInicial' && filterText === "") {
         if (secaoHome) secaoHome.style.display = 'block';
         if (secaoCatalogo) secaoCatalogo.style.display = 'none';
         if (carouselSection) carouselSection.style.display = 'block';
         if (mostruarioInfinito) mostruarioInfinito.style.display = 'block';
 
-        const produtosDestaque = products.filter(p => p.highlight === true);
+        const produtosDestaque = products.filter(p => p.highlight === true || p.highlight === 1 || p.highlight === "1");
         if (destaquesContainer && produtosDestaque.length > 0) {
             produtosDestaque.forEach(product => {
                 destaquesContainer.innerHTML += criarCardProduto(product);
@@ -91,38 +93,33 @@ function renderProducts(filterText = "") {
         return; 
     }
 
+    // 2. Tela de Catálogo
     if (secaoHome) secaoHome.style.display = 'none';
     if (secaoCatalogo) secaoCatalogo.style.display = 'block';
     if (carouselSection) carouselSection.style.display = 'none';
     if (mostruarioInfinito) mostruarioInfinito.style.display = 'none';
 
+    // Filtra por Aba / Categoria
     let produtosVisiveis = products.filter(product => {
-        const abaDoProduto = product.aba || 'Rações';
+        const abaDoProduto = product.aba || 'Geral';
         return (categoriaAtual === 'Todas') || (abaDoProduto === categoriaAtual);
     });
 
-    const marcasOrdem = [
-        "Xerife", "Foster", "Destak", "Gran Plus", "Quatree", "Quali day", "Billy Dog & Cat", "Nature",
-        "Alcanis", "Ammy dog", "Pitty", "Vittamax", "Quartz", "Faisca", "Snow", "Garf",
-        "Whiskas", "Receita especial", "Evolute", "Bone", "Sachês", "Petiscos",
-        "Para donos", "Temperos", "Doces", "Suplementos", "Medicamentos", "Inseticidas",
-        "Sementes", "Ração para aves", "Acessórios para aves", "Acessórios", "Casas e camas", 
-        "Comedor", "Brinquedos", "Coleiras e guias", "Enforcador de metal", "Shampoos", 
-        "Anti-xixi/coco", "Produtos de limpeza", "Perfumes"
-    ];
+    // DINÂMICO: Descobre automaticamente todas as marcas/categorias presentes nos produtos filtrados
+    const categoriasDinamicas = [...new Set(produtosVisiveis.map(p => p.category).filter(Boolean))].sort();
 
-    marcasOrdem.forEach(marca => {
-        const produtosDaMarca = produtosVisiveis.filter(p => p.category === marca);
-        if (produtosDaMarca.length > 0) {
+    categoriasDinamicas.forEach(categoria => {
+        const produtosDaCategoria = produtosVisiveis.filter(p => p.category === categoria);
+        if (produtosDaCategoria.length > 0) {
             const catBlock = document.createElement('div');
             catBlock.className = 'category-block';
-            catBlock.id = `cat-block-${marca.replace(/[^a-zA-Z0-9]/g, '-')}`;
-            catBlock.innerHTML = `<h3 class="category-title">${marca}</h3>`;
+            catBlock.id = `cat-block-${categoria.replace(/[^a-zA-Z0-9]/g, '-')}`;
+            catBlock.innerHTML = `<h3 class="category-title">${categoria}</h3>`;
 
             const grid = document.createElement('div');
             grid.className = 'products-grid';
 
-            produtosDaMarca.forEach(product => {
+            produtosDaCategoria.forEach(product => {
                 grid.innerHTML += criarCardProduto(product);
             });
 
@@ -134,6 +131,56 @@ function renderProducts(filterText = "") {
     if (catalogContainer.innerHTML === "") {
         catalogContainer.innerHTML = "<p style='text-align:center; padding: 20px; font-size: 18px; color: #666;'>Nenhum produto encontrado nesta secção.</p>";
     }
+}
+
+function renderizarMenuNavegacaoDinamico() {
+    const listaAbasContainer = document.querySelector('.lista-abas');
+    if (!listaAbasContainer || !products || products.length === 0) return;
+
+    // 1. Descobre todas as Abas cadastradas no banco de forma única
+    const abasExistentes = [...new Set(products.map(p => p.aba || 'Geral').filter(Boolean))].sort();
+
+    // Inicia com o botão "Ver Todos"
+    let htmlMenu = `
+        <li class="item-aba-todas">
+            <a href="#" onclick="filtrarCategoria('Todas', this); fecharDropdownsMobile(); return false;">
+                📦 Ver Todos os Produtos
+            </a>
+        </li>
+    `;
+
+    // 2. Constrói o HTML de cada Aba e suas Subcategorias/Marcas
+    abasExistentes.forEach(aba => {
+        const produtosDaAba = products.filter(p => (p.aba || 'Geral') === aba);
+        const marcasDaAba = [...new Set(produtosDaAba.map(p => p.category).filter(Boolean))].sort();
+
+        const abaEscapada = aba.replace(/'/g, "\\'");
+
+        htmlMenu += `
+            <li class="item-aba-has-sub" data-aba="${aba}">
+                <div class="aba-header">
+                    <a href="#" class="link-aba-title" onclick="filtrarCategoria('${abaEscapada}', this); fecharDropdownsMobile(); return false;">${aba}</a>
+                    <span class="seta-sub" onclick="toggleSubmenuMobile(this, event)">▸</span>
+                </div>
+                <div class="dropdown-menu-nivel2">
+        `;
+
+        if (marcasDaAba.length > 0) {
+            marcasDaAba.forEach(marca => {
+                const marcaEscapada = marca.replace(/'/g, "\\'");
+                htmlMenu += `<a href="#" onclick="filtrarCategoriaEMarca('${abaEscapada}', '${marcaEscapada}'); fecharDropdownsMobile(); return false;">${marca}</a>`;
+            });
+        } else {
+            htmlMenu += `<span style="padding: 8px 15px; color: #888; font-size: 12px; display: block;">Todas as opções</span>`;
+        }
+
+        htmlMenu += `
+                </div>
+            </li>
+        `;
+    });
+
+    listaAbasContainer.innerHTML = htmlMenu;
 }
 
 function criarCardProduto(product) {
@@ -433,7 +480,7 @@ function avancarParaEtapa(etapa) {
     if (etapa === 2) {
         carregarEnderecosCliente(); // Carrega os endereços ou a opção de retirada no balcão
     } else if (etapa === 3) {
-        montarResumoPedido(); // Monta o resumo com produtos, endereço escolhido e total a pagar
+        montarResumoPedido(); // Monta o resumo com produtos, frete, descontos e endereço escolhido
     }
 
     // Atualiza a barra de progresso e os emblemas visuais
@@ -464,24 +511,27 @@ function avancarParaEtapa(etapa) {
 function aplicarCupom() {
     const codigo = document.getElementById('input-cupom').value.trim().toUpperCase();
     const msg = document.getElementById('mensagem-cupom');
-    const cuponsValidos = { "PLANETA10": 10 };
+    
+    // Lista de cupons que dão frete grátis
+    const cuponsFreteGratis = ["FRETEGRATIS", "PLANETAOFF"];
 
-    if (cuponsValidos[codigo]) {
-        descontoPercentual = cuponsValidos[codigo];
+    if (cuponsFreteGratis.includes(codigo)) {
+        freteGratisAtivo = true;
         cupomAplicado = codigo;
         msg.style.color = "#2e8b57";
-        msg.innerText = `Cupom "${codigo}" aplicado com sucesso (${descontoPercentual}% OFF)!`;
-        mostrarNotificacao(`Cupom aplicado: ${descontoPercentual}% de desconto!`, "sucesso");
+        msg.innerText = `Cupom "${codigo}" aplicado! Frete Grátis ativado.`;
+        mostrarNotificacao(`Frete Grátis aplicado com sucesso!`, "sucesso");
     } else {
-        descontoPercentual = 0;
+        freteGratisAtivo = false;
         cupomAplicado = null;
         msg.style.color = "#e74c3c";
         msg.innerText = "Cupom inválido ou expirado.";
         mostrarNotificacao("Cupom inválido ou expirado.", "erro");
     }
+    
     atualizarInterfaceCarrinho();
+    montarResumoPedido(); // Atualiza os valores da Etapa 3 imediatamente
 }
-
 function atualizarInterfaceCarrinho() {
     const lista = document.getElementById('lista-carrinho');
     const contador = document.getElementById('contador-carrinho');
@@ -497,9 +547,6 @@ function atualizarInterfaceCarrinho() {
     });
 
     if (contador) contador.innerText = qtdItens;
-
-    let valorDesconto = subtotal * (descontoPercentual / 100);
-    let totalFinal = subtotal - valorDesconto;
 
     if (lista) {
         lista.innerHTML = '';
@@ -525,14 +572,15 @@ function atualizarInterfaceCarrinho() {
         }
     }
 
-    if (descontoPercentual > 0 && linhaDesconto) {
+    // Mostra selo de Frete Grátis na Etapa 1 se o cupom estiver ativo
+    if (freteGratisAtivo && linhaDesconto) {
         linhaDesconto.style.display = 'block';
-        linhaDesconto.innerHTML = `Desconto (${descontoPercentual}%): <span style="color:#e74c3c;">- R$ ${valorDesconto.toFixed(2).replace('.', ',')}</span>`;
+        linhaDesconto.innerHTML = `<span style="color:#2e8b57; font-weight: bold;">🎁 Cupom de Frete Grátis Ativado!</span>`;
     } else if (linhaDesconto) {
         linhaDesconto.style.display = 'none';
     }
 
-    if (totalDisplay) totalDisplay.innerText = totalFinal.toFixed(2).replace('.', ',');
+    if (totalDisplay) totalDisplay.innerText = subtotal.toFixed(2).replace('.', ',');
 }
 
 function toggleFormEndereco(e) {
@@ -551,9 +599,9 @@ function carregarEnderecosCliente() {
         return;
     }
 
+    // CORREÇÃO: Calcula o subtotal sem depender de variáveis inexistentes
     const subtotal = carrinho.reduce((acc, item) => acc + (item.preco * item.quantidade), 0);
-    const totalFinal = subtotal - (subtotal * (descontoPercentual / 100));
-    const permiteEntrega = totalFinal >= 50;
+    const permiteEntrega = subtotal >= 50;
 
     const cliente = JSON.parse(clienteSalvo);
     
@@ -659,35 +707,75 @@ function excluirEndereco(id) {
     }
 }
 
+// ----------------------------------------------------
+// NOVA FUNÇÃO: Montar Resumo de Pedido (Com Taxa e Descontos)
+// ----------------------------------------------------
 function montarResumoPedido() {
     const container = document.getElementById('resumo-pedido');
     if (!container) return;
-
+    
     const radioSelecionado = document.querySelector('input[name="endereco_selecionado"]:checked');
-    let endereco = radioSelecionado ? radioSelecionado.value : "Nenhum endereço selecionado (Retirada no Balcão)";
+    let enderecoFinal = radioSelecionado ? radioSelecionado.value : "Balcão / Retirada";
 
-    let resumoHtml = `<h4 style="margin: 0 0 10px 0; color: #008b1f; font-size: 15px;">Resumo da Compra</h4>`;
-    resumoHtml += `<ul style="padding-left: 20px; margin-bottom: 10px; color: #444; font-size: 13px;">`;
+    // 1. Calcula a taxa inicial
+    let taxaFrete = (enderecoFinal === "Retirar no balcão" || enderecoFinal === "Balcão / Retirada") ? 0.00 : TAXA_ENTREGA_PADRAO;
     
-    let subtotal = 0;
-    carrinho.forEach(item => {
-        resumoHtml += `<li style="margin-bottom: 4px;"><strong>${item.quantidade}x</strong> ${item.nome} - R$ ${(item.preco * item.quantidade).toFixed(2).replace('.', ',')}</li>`;
-        subtotal += (item.preco * item.quantidade);
-    });
-    resumoHtml += `</ul>`;
-
-    let valorDesconto = subtotal * (descontoPercentual / 100);
-    let totalFinal = subtotal - valorDesconto;
-
-    resumoHtml += `<div style="border-top: 1px dashed #ccc; padding-top: 10px; margin-top: 10px;">`;
-    resumoHtml += `<p style="margin: 5px 0; font-size: 13px;"><strong>Entrega em:</strong> <span style="color:#555;">${endereco}</span></p>`;
-    
-    if (descontoPercentual > 0) {
-        resumoHtml += `<p style="margin: 5px 0; font-size: 13px; color:#e74c3c;"><strong>Desconto Aplicado:</strong> - R$ ${valorDesconto.toFixed(2).replace('.', ',')} (${descontoPercentual}% OFF)</p>`;
+    // 2. Zera a taxa se o cupom estiver ativo
+    let freteCortesia = false;
+    if (freteGratisAtivo && taxaFrete > 0) {
+        taxaFrete = 0.00;
+        freteCortesia = true;
     }
+
+    let subtotal = 0;
+    let htmlItens = '<ul style="padding-left: 20px; margin: 10px 0; color: #444; font-size: 14px;">';
     
-    resumoHtml += `<p style="margin: 10px 0 0 0; font-size: 16px; color:#2e8b57;"><strong>Total a Pagar: R$ ${totalFinal.toFixed(2).replace('.', ',')}</strong></p>`;
-    resumoHtml += `</div>`;
+    carrinho.forEach(item => {
+        let subItem = item.preco * item.quantidade;
+        htmlItens += `<li style="margin-bottom: 4px;"><strong>${item.quantidade}x</strong> ${item.nome} - R$ ${subItem.toFixed(2).replace('.', ',')}</li>`;
+        subtotal += subItem;
+    });
+    htmlItens += '</ul>';
+
+    // Total agora é apenas Subtotal + Frete (que será zero se o cupom for usado)
+    let totalFinal = subtotal + taxaFrete;
+
+    let resumoHtml = `
+        <h3 style="color: #009b3a; margin-top: 0; font-size: 18px; font-family: 'Chewy', cursive; letter-spacing: 1px;">Resumo da Compra</h3>
+        ${htmlItens}
+        <hr style="border: 0; border-top: 1px dashed #dcdcdc; margin: 10px 0;">
+        <p style="margin: 5px 0; font-size: 14px; color: #555;">
+            <strong>Entrega em:</strong> <span style="color:#333;">${enderecoFinal}</span>
+        </p>
+
+        <div style="font-size: 14px; color: #444; margin-top: 10px; line-height: 1.6;">
+            <div style="display: flex; justify-content: space-between;">
+                <span>Subtotal dos Produtos:</span>
+                <span>R$ ${subtotal.toFixed(2).replace('.', ',')}</span>
+            </div>`;
+
+    if (freteCortesia) {
+        resumoHtml += `
+            <div style="display: flex; justify-content: space-between; color: #2e8b57; font-weight: bold;">
+                <span>Taxa de Entrega (Frete):</span>
+                <span>Grátis (Cupom)</span>
+            </div>`;
+    } else {
+        resumoHtml += `
+            <div style="display: flex; justify-content: space-between;">
+                <span>Taxa de Entrega (Frete):</span>
+                <span>+ R$ ${taxaFrete.toFixed(2).replace('.', ',')}</span>
+            </div>`;
+    }
+
+    resumoHtml += `
+        </div>
+        <hr style="border: 0; border-top: 1px solid #fae1cc; margin: 10px 0;">
+        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 18px; font-weight: bold; color: #009b3a;">
+            <span>Total a Pagar:</span>
+            <span>R$ ${totalFinal.toFixed(2).replace('.', ',')}</span>
+        </div>
+    `;
 
     container.innerHTML = resumoHtml;
 }
@@ -781,6 +869,9 @@ function salvarCartaoDiretoCheckout() {
 let linkWhatsappFinalizado = ""; 
 let pedidoAtualId = null;
 
+// ----------------------------------------------------
+// NOVA FUNÇÃO: Finalizar Pedido Computando as Variáveis Corretas
+// ----------------------------------------------------
 function finalizarPedidoFinal() {
     if (carrinho.length === 0) { mostrarNotificacao("O seu carrinho está vazio.", "aviso"); return; }
 
@@ -806,14 +897,27 @@ function finalizarPedidoFinal() {
     }
 
     const observacoes = document.getElementById('cliente-obs') ? document.getElementById('cliente-obs').value.trim() : '';
+    
+  // NOVA MATEMÁTICA PARA FRETE GRÁTIS
     const subtotal = carrinho.reduce((acc, item) => acc + (item.preco * item.quantidade), 0);
-    const totalCalculado = subtotal - (subtotal * (descontoPercentual / 100));
+    
+    let taxaFrete = (enderecoFinal === "Retirar no balcão" || enderecoFinal === "Balcão / Retirada") ? 0.00 : TAXA_ENTREGA_PADRAO;
+    if (freteGratisAtivo) taxaFrete = 0.00; // Cupom zera o frete
+    
+    const valorDesconto = 0.00; // Como o desconto é no frete, o desconto bruto de produtos é zero
+    let totalCalculado = subtotal + taxaFrete;
+    if(totalCalculado < 0) totalCalculado = 0;
+
     const clienteSalvo = localStorage.getItem('clienteLogado');
     const dadosCliente = clienteSalvo ? JSON.parse(clienteSalvo) : { id: 1, nome: "Anônimo", telefone: "", cpf: "00000000000" };
 
     const pacotePedido = {
         cliente: { id: dadosCliente.id, nome: dadosCliente.nome, telefone: dadosCliente.telefone, cpf: dadosCliente.cpf, endereco: enderecoFinal, pagamento: pagamentoDescricao },
-        carrinho: carrinho, subtotal: subtotal, desconto: (subtotal * (descontoPercentual / 100)), total: totalCalculado
+        carrinho: carrinho, 
+        subtotal: subtotal, 
+        valor_frete: taxaFrete, 
+        desconto: valorDesconto, 
+        total: totalCalculado
     };
 
     const btnConfirmar = document.querySelector('#checkout-etapa-3 button:last-child');
@@ -831,7 +935,11 @@ function finalizarPedidoFinal() {
             if (observacoes) textoWhats += `*Obs:* ${encodeURIComponent(observacoes)}%0A`;
             textoWhats += `%0A*Itens:*%0A`;
             carrinho.forEach(item => { textoWhats += `- ${item.quantidade}x ${item.nome} (R$ ${item.preco.toFixed(2)})%0A`; });
-            textoWhats += `%0A*TOTAL: R$ ${totalCalculado.toFixed(2)}*%0A`;
+            textoWhats += `----------%0A`;
+            textoWhats += `Subtotal: R$ ${subtotal.toFixed(2)}%0A`;
+            if(taxaFrete > 0) textoWhats += `Frete: R$ ${taxaFrete.toFixed(2)}%0A`;
+            if(valorDesconto > 0) textoWhats += `Desconto: - R$ ${valorDesconto.toFixed(2)}%0A`;
+            textoWhats += `*TOTAL FINAL: R$ ${totalCalculado.toFixed(2)}*%0A`;
 
             linkWhatsappFinalizado = `https://wa.me/${numeroWhatsApp}?text=${textoWhats}`;
 

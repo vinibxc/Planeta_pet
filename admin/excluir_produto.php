@@ -27,5 +27,5 @@ if ($id) {
 }
 
 // Retorna ao painel
-header("Location: index.php");
+header("Location: editor_estoque.php");
 exit;

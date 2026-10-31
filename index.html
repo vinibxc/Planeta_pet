@@ -60,64 +60,12 @@
                 </button>
 
                 <!-- SUBMENU NÍVEL 1 (ABAS) -->
-                <div class="dropdown-menu-nivel1" id="dropdown-nivel1">
-                    <ul class="lista-abas">
-                        <li class="item-aba-todas">
-                            <a href="#" onclick="filtrarCategoria('Todas', this); fecharDropdownsMobile(); return false;">
-                                📦 Ver Todos os Produtos
-                            </a>
-                        </li>
-                        <li class="item-aba-has-sub" data-aba="Rações">
-                            <div class="aba-header">
-                                <a href="#" class="link-aba-title" onclick="filtrarCategoria('Rações', this); fecharDropdownsMobile(); return false;">Rações</a>
-                                <span class="seta-sub" onclick="toggleSubmenuMobile(this, event)">▸</span>
-                            </div>
-                            <div class="dropdown-menu-nivel2" id="sub-Rações"></div>
-                        </li>
-                        <li class="item-aba-has-sub" data-aba="Petiscos">
-                            <div class="aba-header">
-                                <a href="#" class="link-aba-title" onclick="filtrarCategoria('Petiscos', this); fecharDropdownsMobile(); return false;">Petiscos</a>
-                                <span class="seta-sub" onclick="toggleSubmenuMobile(this, event)">▸</span>
-                            </div>
-                            <div class="dropdown-menu-nivel2" id="sub-Petiscos"></div>
-                        </li>
-                        <li class="item-aba-has-sub" data-aba="Produtos para Aves">
-                            <div class="aba-header">
-                                <a href="#" class="link-aba-title" onclick="filtrarCategoria('Produtos para Aves', this); fecharDropdownsMobile(); return false;">Aves</a>
-                                <span class="seta-sub" onclick="toggleSubmenuMobile(this, event)">▸</span>
-                            </div>
-                            <div class="dropdown-menu-nivel2" id="sub-Aves"></div>
-                        </li>
-                        <li class="item-aba-has-sub" data-aba="Medicamentos Pets">
-                            <div class="aba-header">
-                                <a href="#" class="link-aba-title" onclick="filtrarCategoria('Medicamentos Pets', this); fecharDropdownsMobile(); return false;">Medicamentos</a>
-                                <span class="seta-sub" onclick="toggleSubmenuMobile(this, event)">▸</span>
-                            </div>
-                            <div class="dropdown-menu-nivel2" id="sub-Medicamentos"></div>
-                        </li>
-                        <li class="item-aba-has-sub" data-aba="Higiene">
-                            <div class="aba-header">
-                                <a href="#" class="link-aba-title" onclick="filtrarCategoria('Higiene', this); fecharDropdownsMobile(); return false;">Higiene</a>
-                                <span class="seta-sub" onclick="toggleSubmenuMobile(this, event)">▸</span>
-                            </div>
-                            <div class="dropdown-menu-nivel2" id="sub-Higiene"></div>
-                        </li>
-                        <li class="item-aba-has-sub" data-aba="Acessórios para Pets">
-                            <div class="aba-header">
-                                <a href="#" class="link-aba-title" onclick="filtrarCategoria('Acessórios para Pets', this); fecharDropdownsMobile(); return false;">Acessórios</a>
-                                <span class="seta-sub" onclick="toggleSubmenuMobile(this, event)">▸</span>
-                            </div>
-                            <div class="dropdown-menu-nivel2" id="sub-Acessórios"></div>
-                        </li>
-                        <li class="item-aba-has-sub" data-aba="Produtos para Humanos">
-                            <div class="aba-header">
-                                <a href="#" class="link-aba-title" onclick="filtrarCategoria('Produtos para Humanos', this); fecharDropdownsMobile(); return false;">Para Donos</a>
-                                <span class="seta-sub" onclick="toggleSubmenuMobile(this, event)">▸</span>
-                            </div>
-                            <div class="dropdown-menu-nivel2" id="sub-ParaDonos"></div>
-                        </li>
-                    </ul>
-                </div>
+               <!-- SUBMENU NÍVEL 1 (ABAS CARREGADAS AUTOMATICAMENTE) -->
+<div class="dropdown-menu-nivel1" id="dropdown-nivel1">
+    <ul class="lista-abas">
+        <!-- O JavaScript irá injetar as Abas e Subcategorias automaticamente aqui -->
+    </ul>
+</div>
             </li>
         </ul>
     </nav>
@@ -255,39 +203,45 @@
                 </button>
             </div>
 <!-- ================= ETAPA 2: ENDEREÇO ================= -->
-            <div id="checkout-etapa-2" class="checkout-etapa" style="display: none;">
-                <div id="lista-enderecos-cliente" style="margin-bottom: 10px; max-height: 140px; overflow-y: auto; text-align: left; font-size: 14px;">
-                    <!-- Endereços carregados aqui -->
-                </div>
+<div id="checkout-etapa-2" class="checkout-etapa" style="display: none;">
+    
+    <!-- AVISO DE HORÁRIO DE ENTREGA -->
+    <div style="background: #eef7f2; border: 1px solid #bce0c8; border-left: 4px solid #2e8b57; padding: 10px 12px; border-radius: 6px; font-size: 13px; color: #2c3e50; margin-bottom: 12px; text-align: left; line-height: 1.4;">
+        ℹ️ <strong>Horário de Entregas:</strong> As entregas são realizadas preferencialmente ao final do dia (por volta das <strong>17h às 19h</strong>). Para horários alternativos, por favor combine diretamente pelo nosso 
+        <a href="https://wa.me/5573982560240?text=Ol%C3%A1!%20Gostaria%20de%20combinar%20um%20hor%C3%A1rio%20de%20entrega%20diferente." target="_blank" style="color: #25d366; font-weight: bold; text-decoration: underline;">WhatsApp</a>.
+    </div>
 
-                <div style="text-align: left; margin-bottom: 15px;">
-                    <a href="#" onclick="toggleFormEndereco(event)" style="color: #008b1f; font-weight: bold; font-size: 14px; text-decoration: underline;">+ Adicionar novo endereço</a>
-                </div>
+    <div id="lista-enderecos-cliente" style="margin-bottom: 10px; max-height: 140px; overflow-y: auto; text-align: left; font-size: 14px;">
+        <!-- Endereços carregados aqui via JS -->
+    </div>
 
-                <!-- Formulário Oculto de Novo Endereço -->
-                <div id="box-novo-endereco" style="display: none; background: #fff; padding: 15px; border-radius: 6px; border: 1px dashed #ccc; margin-bottom: 15px; text-align: left;">
-                    <p style="margin: 0 0 10px 0; font-size: 14px; font-weight: bold; color: #555;">Cadastrar Novo Endereço:</p>
-                    <div style="display: flex; gap: 8px; margin-bottom: 8px;">
-                        <input type="text" id="end-cep" placeholder="CEP" style="width: 40%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
-                        <input type="text" id="end-estado" placeholder="UF" style="width: 25%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
-                        <input type="text" id="end-cidade" placeholder="Cidade" style="width: 35%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
-                    </div>
-                    <input type="text" id="end-rua" placeholder="Logradouro / Rua" style="width: 100%; padding: 8px; margin-bottom: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;">
-                    <div style="display: flex; gap: 8px; margin-bottom: 8px;">
-                        <input type="text" id="end-numero" placeholder="Número" style="width: 40%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
-                        <input type="text" id="end-bairro" placeholder="Bairro" style="width: 60%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
-                    </div>
-                    <input type="text" id="end-complemento" placeholder="Complemento (Opcional)" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;">
-                    
-                    <button onclick="salvarNovoEnderecoCarrinho()" style="margin-top: 10px; width: 100%; background: #008b1f; color: white; border: none; padding: 10px; border-radius: 4px; font-weight: bold; cursor: pointer;">Guardar Este Endereço</button>
-                </div>
+    <div style="text-align: left; margin-bottom: 15px;">
+        <a href="#" onclick="toggleFormEndereco(event)" style="color: #008b1f; font-weight: bold; font-size: 14px; text-decoration: underline;">+ Adicionar novo endereço</a>
+    </div>
 
-                <div style="display: flex; gap: 10px;">
-                    <button onclick="avancarParaEtapa(1)" style="flex: 1; padding: 12px; background: #7f8c8d; color: white; border: none; border-radius: 5px; font-weight: bold; cursor: pointer;">← Voltar</button>
-                    <button onclick="avancarParaEtapa(3)" style="flex: 2; padding: 12px; background: #2e8b57; color: white; border: none; border-radius: 5px; font-weight: bold; cursor: pointer;">Avançar →</button>
-                </div>
-            </div> <!-- FIM DA ETAPA 2 -->
+    <!-- Formulário Oculto de Novo Endereço -->
+    <div id="box-novo-endereco" style="display: none; background: #fff; padding: 15px; border-radius: 6px; border: 1px dashed #ccc; margin-bottom: 15px; text-align: left;">
+        <p style="margin: 0 0 10px 0; font-size: 14px; font-weight: bold; color: #555;">Cadastrar Novo Endereço:</p>
+        <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+            <input type="text" id="end-cep" placeholder="CEP" style="width: 40%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+            <input type="text" id="end-estado" placeholder="UF" style="width: 25%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+            <input type="text" id="end-cidade" placeholder="Cidade" style="width: 35%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+        </div>
+        <input type="text" id="end-rua" placeholder="Logradouro / Rua" style="width: 100%; padding: 8px; margin-bottom: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;">
+        <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+            <input type="text" id="end-numero" placeholder="Número" style="width: 40%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+            <input type="text" id="end-bairro" placeholder="Bairro" style="width: 60%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+        </div>
+        <input type="text" id="end-complemento" placeholder="Complemento (Opcional)" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;">
+        
+        <button onclick="salvarNovoEnderecoCarrinho()" style="margin-top: 10px; width: 100%; background: #008b1f; color: white; border: none; padding: 10px; border-radius: 4px; font-weight: bold; cursor: pointer;">Guardar Este Endereço</button>
+    </div>
 
+    <div style="display: flex; gap: 10px;">
+        <button onclick="avancarParaEtapa(1)" style="flex: 1; padding: 12px; background: #7f8c8d; color: white; border: none; border-radius: 5px; font-weight: bold; cursor: pointer;">← Voltar</button>
+        <button onclick="avancarParaEtapa(3)" style="flex: 2; padding: 12px; background: #2e8b57; color: white; border: none; border-radius: 5px; font-weight: bold; cursor: pointer;">Avançar →</button>
+    </div>
+</div> <!-- FIM DA ETAPA 2 -->
             <!-- ================= ETAPA 3: RESUMO E PAGAMENTO ================= -->
             <div id="checkout-etapa-3" class="checkout-etapa" style="display: none;">
                 <!-- Resumo Dinâmico -->
