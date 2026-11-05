@@ -4,8 +4,8 @@
 /*$host = 'localhost'; 
 $db   = 'planeta_pet';
 $user = 'root';
-$pass = '';
-*/
+$pass = '';*/
+
 $host = '100.84.33.18'; // O seu IP do Tailscale que já está a funcionar
 $db   = 'planeta_pet';
 $user = 'planeta_user';

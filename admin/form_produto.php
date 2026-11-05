@@ -11,18 +11,30 @@ $id = $_GET['id'] ?? null;
 
 $produto = [
     'name' => '', 'category' => '', 'price' => '', 
-    'highlight' => 0, 'aba' => '', 'unidade_venda' => '', 
-    'estoque' => 0, 'img' => ''
+    'ncm' => '', 'cest' => '', 'origem_mercadoria' => 0,
+    'highlight' => 0, 'aba' => '', 'unidade_venda' => 'unidade', 
+    'estoque' => 0, 'img' => '',
+    'peso_quantidade' => '', 'sabor' => '', 'indicacoes' => '', 'caracteristicas' => ''
 ];
 
+$fotos_galeria = [];
+
 if ($id) {
-    $stmt = $pdo->prepare("SELECT * FROM produtos WHERE id = ?");
+    $stmt = $pdo->prepare("SELECT p.*, dp.peso_quantidade, dp.sabor, dp.indicacoes, dp.caracteristicas 
+                           FROM produtos p 
+                           LEFT JOIN detalhes_produtos dp ON p.id = dp.produto_id 
+                           WHERE p.id = ?");
     $stmt->execute([$id]);
     $resultado = $stmt->fetch(PDO::FETCH_ASSOC);
     if ($resultado) $produto = $resultado;
+
+    // Busca fotos adicionais da galeria
+    $stmtFotos = $pdo->prepare("SELECT * FROM produto_imagens WHERE produto_id = ? ORDER BY id ASC");
+    $stmtFotos->execute([$id]);
+    $fotos_galeria = $stmtFotos->fetchAll(PDO::FETCH_ASSOC);
 }
 
-// BUSCA DINÂMICA
+// BUSCA DINÂMICA (Abas e Categorias)
 $stmtAbas = $pdo->query("SELECT DISTINCT aba FROM produtos WHERE aba IS NOT NULL AND aba != '' ORDER BY aba ASC");
 $abasCadastradas = $stmtAbas->fetchAll(PDO::FETCH_COLUMN);
 
@@ -33,38 +45,80 @@ while ($row = $stmtMapa->fetch(PDO::FETCH_ASSOC)) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $name = $_POST['name'];
-    $category = $_POST['category'];
-    $price = $_POST['price'];
+    $name = trim($_POST['name']);
+    $category = trim($_POST['category']);
+    $price = (float)$_POST['price'];
+    $ncm = trim($_POST['ncm'] ?? '');
+    $cest = trim($_POST['cest'] ?? '');
+    $origem_mercadoria = (int)($_POST['origem_mercadoria'] ?? 0);
     $highlight = isset($_POST['highlight']) ? 1 : 0;
-    $aba = $_POST['aba'];
-    $unidade_venda = $_POST['unidade_venda'];
+    $aba = trim($_POST['aba']);
+    $unidade_venda = trim($_POST['unidade_venda']);
     $estoque = (int)$_POST['estoque'];
     $img = $produto['img']; 
     
+    $peso_quantidade = trim($_POST['peso_quantidade'] ?? '');
+    $sabor = trim($_POST['sabor'] ?? '');
+    $indicacoes = trim($_POST['indicacoes'] ?? '');
+    $caracteristicas = trim($_POST['caracteristicas'] ?? '');
+
+    // Upload da Imagem Principal (Capa)
     if (isset($_FILES['img']) && $_FILES['img']['error'] === UPLOAD_ERR_OK) {
         $extensao = strtolower(pathinfo($_FILES['img']['name'], PATHINFO_EXTENSION));
-        $nomeSeguro = str_replace(' ', '_', $name); 
-        $novoNome = $nomeSeguro . '.' . $extensao; 
-        $destinoLocal = "../img/" . $novoNome; 
-        
-        if (move_uploaded_file($_FILES['img']['tmp_name'], $destinoLocal)) {
+        $novoNome = 'prod_' . uniqid() . '.' . $extensao; 
+        if (move_uploaded_file($_FILES['img']['tmp_name'], "../img/" . $novoNome)) {
             $img = $novoNome; 
         }
     }
 
-    if ($id) {
-        $sql = "UPDATE produtos SET name=?, category=?, price=?, highlight=?, aba=?, unidade_venda=?, estoque=?, img=? WHERE id=?";
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute([$name, $category, $price, $highlight, $aba, $unidade_venda, $estoque, $img, $id]);
-    } else {
-        $sql = "INSERT INTO produtos (name, category, price, highlight, aba, unidade_venda, estoque, img) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute([$name, $category, $price, $highlight, $aba, $unidade_venda, $estoque, $img]);
+    try {
+        $pdo->beginTransaction();
+
+        if ($id) {
+            $sql = "UPDATE produtos SET name=?, category=?, price=?, ncm=?, cest=?, origem_mercadoria=?, highlight=?, aba=?, unidade_venda=?, estoque=?, img=? WHERE id=?";
+            $stmt = $pdo->prepare($sql);
+            $stmt->execute([$name, $category, $price, $ncm, $cest, $origem_mercadoria, $highlight, $aba, $unidade_venda, $estoque, $img, $id]);
+            $produto_id = $id;
+        } else {
+            $sql = "INSERT INTO produtos (name, category, price, ncm, cest, origem_mercadoria, highlight, aba, unidade_venda, estoque, img) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+            $stmt = $pdo->prepare($sql);
+            $stmt->execute([$name, $category, $price, $ncm, $cest, $origem_mercadoria, $highlight, $aba, $unidade_venda, $estoque, $img]);
+            $produto_id = $pdo->lastInsertId();
+        }
+
+        // Gestão de Detalhes
+        $stmtCheck = $pdo->prepare("SELECT id FROM detalhes_produtos WHERE produto_id = ?");
+        $stmtCheck->execute([$produto_id]);
+        if ($stmtCheck->fetch(PDO::FETCH_ASSOC)) {
+            $stmtDet = $pdo->prepare("UPDATE detalhes_produtos SET peso_quantidade=?, sabor=?, indicacoes=?, caracteristicas=? WHERE produto_id=?");
+            $stmtDet->execute([$peso_quantidade, $sabor, $indicacoes, $caracteristicas, $produto_id]);
+        } else {
+            $stmtDet = $pdo->prepare("INSERT INTO detalhes_produtos (produto_id, peso_quantidade, sabor, indicacoes, caracteristicas) VALUES (?, ?, ?, ?, ?)");
+            $stmtDet->execute([$produto_id, $peso_quantidade, $sabor, $indicacoes, $caracteristicas]);
+        }
+
+        // Upload de Múltiplas Fotos Adicionais (Galeria)
+        if (isset($_FILES['galeria_fotos'])) {
+            foreach ($_FILES['galeria_fotos']['tmp_name'] as $key => $tmpName) {
+                if ($_FILES['galeria_fotos']['error'][$key] === UPLOAD_ERR_OK) {
+                    $ext = strtolower(pathinfo($_FILES['galeria_fotos']['name'][$key], PATHINFO_EXTENSION));
+                    $nomeFotoGaleria = 'gal_' . uniqid() . '.' . $ext;
+                    if (move_uploaded_file($tmpName, "../img/" . $nomeFotoGaleria)) {
+                        $stmtGal = $pdo->prepare("INSERT INTO produto_imagens (produto_id, imagem) VALUES (?, ?)");
+                        $stmtGal->execute([$produto_id, $nomeFotoGaleria]);
+                    }
+                }
+            }
+        }
+        
+        $pdo->commit();
+        header("Location: editor_estoque.php");
+        exit;
+
+    } catch (Exception $e) {
+        $pdo->rollBack();
+        die("Erro ao salvar o produto: " . $e->getMessage());
     }
-    
-    header("Location: editor_estoque.php");
-    exit;
 }
 ?>
 <!DOCTYPE html>
@@ -77,31 +131,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <style>      
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; padding: 15px 10px; background: #eef2f5; margin: 0; }
         h2 { text-align: center; color: #2c3e50; font-size: 22px; margin-bottom: 20px; margin-top: 0; }
-        form { background: white; padding: 25px 20px; max-width: 600px; margin: 0 auto; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); box-sizing: border-box; }
+        form { background: white; padding: 25px 20px; max-width: 650px; margin: 0 auto; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); box-sizing: border-box; }
         .form-group { margin-bottom: 20px; }
         label { display: block; margin-bottom: 8px; font-weight: 600; color: #444; font-size: 14px; }
-        input[type="text"], input[type="number"], select { width: 100%; padding: 14px; box-sizing: border-box; border: 1px solid #ced4da; border-radius: 8px; font-size: 16px; background-color: #fcfcfc; }
-        input[type="text"]:focus, input[type="number"]:focus, select:focus { border-color: #2e8b57; outline: none; box-shadow: 0 0 0 3px rgba(46, 139, 87, 0.2); }
+        input[type="text"], input[type="number"], select, textarea { width: 100%; padding: 14px; box-sizing: border-box; border: 1px solid #ced4da; border-radius: 8px; font-size: 16px; background-color: #fcfcfc; }
+        textarea { resize: vertical; min-height: 80px; }
         .checkbox-label { display: flex; align-items: center; gap: 12px; cursor: pointer; padding: 15px; background: #f8f9fa; border-radius: 8px; border: 1px solid #e9ecef; }
         input[type="checkbox"] { width: 22px; height: 22px; accent-color: #2e8b57; margin: 0; }
-        input[type="file"] { width: 100%; font-size: 15px; padding: 10px 0; color: #555; }
-        .imagem-atual { margin-bottom: 15px; background: #f8f9fa; padding: 10px; border-radius: 8px; text-align: center; border: 1px dashed #ccc; }
-        .imagem-atual img { max-width: 100%; height: auto; border-radius: 6px; }
-        .botoes-acao { display: flex; flex-direction: column; gap: 12px; margin-top: 30px; }
-        button { background: #2e8b57; color: white; border: none; padding: 16px; cursor: pointer; border-radius: 8px; font-weight: bold; font-size: 16px; width: 100%; }
-        button:hover { opacity: 0.9; }
-        .voltar { text-decoration: none; color: #495057; background: #e9ecef; padding: 16px; border-radius: 8px; font-weight: bold; font-size: 16px; text-align: center; display: block; width: 100%; box-sizing: border-box; }
-        
-        /* Modal Style */
-        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.6); z-index: 9999; display: none; justify-content: center; align-items: center; padding: 15px; }
-        .modal-content { background-color: #fff; border-radius: 10px; position: relative; padding: 20px; width: 100%; max-width: 500px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
-
-        @media (min-width: 600px) {
-            body { padding: 40px 20px; }
-            .botoes-acao { flex-direction: row; }
-            button, .voltar { width: 50%; }
-            .imagem-atual img { max-width: 120px; }
-        }
+        .section-title { font-size: 16px; color: #2e8b57; border-bottom: 2px solid #e9ecef; padding-bottom: 5px; margin-top: 35px; margin-bottom: 20px; font-weight: bold; }
+        .galeria-preview { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+        .thumb-box { position: relative; width: 75px; height: 75px; border: 1px solid #ddd; border-radius: 6px; overflow: hidden; background: #fafafa; }
+        .thumb-box img { width: 100%; height: 100%; object-fit: contain; }
+        .btn-remover-foto { position: absolute; top: 2px; right: 2px; background: #e74c3c; color: white; border: none; border-radius: 50%; width: 20px; height: 20px; font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+        .botoes-acao { display: flex; gap: 12px; margin-top: 30px; }
+        button, .voltar { background: #2e8b57; color: white; border: none; padding: 16px; cursor: pointer; border-radius: 8px; font-weight: bold; font-size: 16px; text-align: center; text-decoration: none; display: block; width: 100%; }
+        .voltar { background: #e9ecef; color: #495057; }
     </style>
 </head>
 <body>
@@ -109,105 +153,136 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <form action="form_produto.php<?= $id ? '?id='.$id : '' ?>" method="POST" enctype="multipart/form-data">
     <h2><?= $id ? 'Editar Produto' : 'Cadastrar Novo Produto' ?></h2>
     
+    <div class="section-title" style="margin-top: 0;">📦 Dados Principais</div>
     <div class="form-group">
         <label>Nome do Produto:</label>
-        <input type="text" name="name" value="<?= htmlspecialchars($produto['name']) ?>" placeholder="Ex: Ração Dog Premium 15kg" required>
+        <input type="text" name="name" value="<?= htmlspecialchars($produto['name']) ?>" required>
     </div>
 
-    <div class="form-group">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-            <label style="margin: 0;">Aba (Secção principal):</label>
-            <button type="button" onclick="abrirModalNovaCat()" style="width: auto; padding: 4px 10px; font-size: 12px; background: #8e44ad;">+ Criar Aba/Cat</button>
+    <div style="display: flex; gap: 15px;">
+        <div class="form-group" style="flex: 1;">
+            <label>Aba:</label>
+            <select id="aba" name="aba" required>
+                <option value="">Selecione...</option>
+                <?php foreach ($abasCadastradas as $abaItem): ?>
+                    <option value="<?= htmlspecialchars($abaItem) ?>" <?= $produto['aba'] === $abaItem ? 'selected' : '' ?>><?= htmlspecialchars($abaItem) ?></option>
+                <?php endforeach; ?>
+            </select>
         </div>
-        <select id="aba" name="aba" required>
-            <option value="">Selecione a Aba...</option>
-            <?php foreach ($abasCadastradas as $abaItem): ?>
-                <option value="<?= htmlspecialchars($abaItem) ?>" <?= $produto['aba'] === $abaItem ? 'selected' : '' ?>>
-                    <?= htmlspecialchars($abaItem) ?>
-                </option>
-            <?php endforeach; ?>
-        </select>
-    </div>
-
-    <div class="form-group">
-        <label>Categoria (Marca ou Tipo):</label>
-        <select id="category" name="category" required>
-            <option value="">Primeiro selecione a Aba...</option>
-        </select>
-    </div>
-
-    <div class="form-group">
-        <label>Preço (R$):</label>
-        <input type="number" step="0.01" name="price" value="<?= htmlspecialchars($produto['price']) ?>" placeholder="Ex: 19.90" required>
-    </div>
-
-    <div class="form-group" style="display: flex; gap: 15px;">
-        <div style="flex: 1;">
-            <label>Unid. Venda:</label>
-            <input type="text" name="unidade_venda" value="<?= htmlspecialchars($produto['unidade_venda']) ?>" placeholder="ex: un, kg" required>
+        <div class="form-group" style="flex: 1;">
+            <label>Categoria:</label>
+            <select id="category" name="category" required>
+                <option value="">Selecione a Aba primeiro...</option>
+            </select>
         </div>
-        <div style="flex: 1;">
+    </div>
+
+    <div style="display: flex; gap: 15px;">
+        <div class="form-group" style="flex: 1;">
+            <label>Preço (R$):</label>
+            <input type="number" step="0.01" name="price" value="<?= htmlspecialchars($produto['price']) ?>" required>
+        </div>
+        <div class="form-group" style="flex: 1;">
             <label>Estoque:</label>
-            <input type="number" name="estoque" value="<?= htmlspecialchars($produto['estoque']) ?>" placeholder="Qtd" required>
+            <input type="number" name="estoque" value="<?= htmlspecialchars($produto['estoque']) ?>" required>
+        </div>
+        <div class="form-group" style="flex: 1;">
+            <label>Unidade:</label>
+            <input type="text" name="unidade_venda" value="<?= htmlspecialchars($produto['unidade_venda']) ?>" required>
         </div>
     </div>
 
     <div class="form-group">
         <label class="checkbox-label">
             <input type="checkbox" name="highlight" <?= $produto['highlight'] ? 'checked' : '' ?>>
-            <span>Destacar na página inicial?</span>
+            <span>Destacar na página inicial? (Promoção)</span>
         </label>
     </div>
 
+    <!-- 🧾 INFORMAÇÕES FISCAIS PARA NOTA FISCAL (NFe/NFCe) -->
+    <div class="section-title">🧾 Informações Fiscais (Para Emissão de Notas)</div>
+    <div style="display: flex; gap: 15px;">
+        <div class="form-group">
+    <label>Código de Barras (GTIN/EAN):</label>
+    <input type="text" name="codigo_barras" placeholder="Ex: 7891234567890 ou deixe em branco para SEM GTIN" maxlength="14">
+</div>
+        <div class="form-group" style="flex: 1;">
+            <label>NCM (8 dígitos):</label>
+            <input type="text" name="ncm" value="<?= htmlspecialchars($produto['ncm']) ?>" placeholder="Ex: 23091000" maxlength="10">
+        </div>
+        <div class="form-group" style="flex: 1;">
+            <label>CEST (Opcional):</label>
+            <input type="text" name="cest" value="<?= htmlspecialchars($produto['cest']) ?>" placeholder="Ex: 28.061.00" maxlength="10">
+        </div>
+    </div>
     <div class="form-group">
-        <label>Imagem do Produto:</label>
+        <label>Origem da Mercadoria:</label>
+        <select name="origem_mercadoria">
+            <option value="0" <?= $produto['origem_mercadoria'] == 0 ? 'selected' : '' ?>>0 - Nacional (Exceto as indicadas nas pats. 3, 4, 5 e 8)</option>
+            <option value="1" <?= $produto['origem_mercadoria'] == 1 ? 'selected' : '' ?>>1 - Estrangeira - Importação direta</option>
+            <option value="2" <?= $produto['origem_mercadoria'] == 2 ? 'selected' : '' ?>>2 - Estrangeira - Adquirida no mercado interno</option>
+        </select>
+    </div>
+
+    <div class="section-title">📋 Especificações Técnicas (Opcional)</div>
+    <div style="display: flex; gap: 15px;">
+        <div class="form-group" style="flex: 1;">
+            <label>Peso / Quantidade:</label>
+            <input type="text" name="peso_quantidade" value="<?= htmlspecialchars($produto['peso_quantidade']) ?>" placeholder="Ex: 15kg, 500ml">
+        </div>
+        <div class="form-group" style="flex: 1;">
+            <label>Sabor:</label>
+            <input type="text" name="sabor" value="<?= htmlspecialchars($produto['sabor']) ?>" placeholder="Ex: Frango, Carne">
+        </div>
+    </div>
+    <div class="form-group">
+        <label>Indicações:</label>
+        <input type="text" name="indicacoes" value="<?= htmlspecialchars($produto['indicacoes']) ?>" placeholder="Ex: Cães adultos">
+    </div>
+    <div class="form-group">
+        <label>Características / Descrição:</label>
+        <textarea name="caracteristicas" placeholder="Especificações completas..."><?= htmlspecialchars($produto['caracteristicas']) ?></textarea>
+    </div>
+
+    <div class="section-title">🖼️ Imagens do Produto (Capa + Galeria)</div>
+    <div class="form-group">
+        <label>Imagem Principal (Capa):</label>
         <?php if ($produto['img']): ?>
-            <div class="imagem-atual">
-                <p style="margin: 0 0 10px 0; font-size: 13px; color: #666;">Imagem atual:</p>
-                <img src="../img/<?= htmlspecialchars($produto['img']) ?>" alt="Imagem atual do produto">
+            <div style="margin-bottom: 8px;"><img src="../img/<?= htmlspecialchars($produto['img']) ?>" style="max-height: 80px; border-radius: 4px;"></div>
+        <?php endif; ?>
+        <input type="file" name="img" accept="image/*">
+    </div>
+
+    <div class="form-group">
+        <label>Fotos Adicionais da Galeria (Múltiplas):</label>
+        <input type="file" name="galeria_fotos[]" accept="image/*" multiple>
+        
+        <?php if (!empty($fotos_galeria)): ?>
+            <div class="galeria-preview">
+                <?php foreach ($fotos_galeria as $foto): ?>
+                    <div class="thumb-box" id="foto-gal-<?= $foto['id'] ?>">
+                        <img src="../img/<?= htmlspecialchars($foto['imagem']) ?>">
+                        <button type="button" class="btn-remover-foto" onclick="removerFotoGaleria(<?= $foto['id'] ?>)">×</button>
+                    </div>
+                <?php endforeach; ?>
             </div>
         <?php endif; ?>
-        <input type="file" name="img" accept="image/*" <?= $id ? '' : 'required' ?>>
     </div>
 
     <div class="botoes-acao">
-        <button type="submit">Guardar Produto</button>
+        <button type="submit">Salvar Produto</button>
         <a href="editor_estoque.php" class="voltar">Cancelar</a>
     </div>
 </form>
 
-<!-- MODAL PARA CADASTRAR NOVA ABA / CATEGORIA -->
-<div id="modal-cat" class="modal-overlay" onclick="fecharModalNovaCat()">
-    <div class="modal-content" onclick="event.stopPropagation()">
-        <h3 style="margin-top: 0; color: #8e44ad;">📁 Cadastrar Nova Aba e Categoria</h3>
-        <label>Aba (Selecione ou Escreva uma Nova):</label>
-        <input type="text" id="pop-aba" list="lista-abas" placeholder="Ex: Rções ou Acessórios" style="margin-bottom: 12px;">
-        <datalist id="lista-abas">
-            <?php foreach ($abasCadastradas as $abaItem): ?>
-                <option value="<?= htmlspecialchars($abaItem) ?>">
-            <?php endforeach; ?>
-        </datalist>
-
-        <label>Nome da Categoria:</label>
-        <input type="text" id="pop-categoria" placeholder="Ex: Arranhadores" style="margin-bottom: 15px;">
-
-        <div style="display: flex; gap: 10px;">
-            <button type="button" onclick="salvarPopCat()" style="background: #8e44ad;">Salvar</button>
-            <button type="button" onclick="fecharModalNovaCat()" style="background: #7f8c8d;">Cancelar</button>
-        </div>
-    </div>
-</div>
-
 <script>
     const categoriasPorAba = <?= json_encode($mapaAbaCat, JSON_UNESCAPED_UNICODE); ?>;
-
     const selectAba = document.getElementById('aba');
     const selectCategoria = document.getElementById('category');
 
     function atualizarCategorias(abaSelecionada, categoriaPreSelecionada = '') {
-        selectCategoria.innerHTML = '<option value="">Selecione uma categoria...</option>';
-        
-        if (categoriasPorAba[abaSelecionada] && categoriasPorAba[abaSelecionada].length > 0) {
+        selectCategoria.innerHTML = '<option value="">Selecione...</option>';
+        if (categoriasPorAba[abaSelecionada]) {
             categoriasPorAba[abaSelecionada].forEach(cat => {
                 const option = document.createElement('option');
                 option.value = cat;
@@ -216,48 +291,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 selectCategoria.appendChild(option);
             });
         }
-
-        if (categoriaPreSelecionada && selectCategoria.value !== categoriaPreSelecionada) {
-            const optionCustom = document.createElement('option');
-            optionCustom.value = categoriaPreSelecionada;
-            optionCustom.textContent = categoriaPreSelecionada;
-            optionCustom.selected = true;
-            selectCategoria.appendChild(optionCustom);
-        }
     }
 
     selectAba.addEventListener('change', (e) => atualizarCategorias(e.target.value));
-
-    const abaAtual = "<?= addslashes($produto['aba']) ?>";
-    const categoriaAtual = "<?= addslashes($produto['category']) ?>";
-    if (abaAtual) {
-        selectAba.value = abaAtual;
-        atualizarCategorias(abaAtual, categoriaAtual);
+    if ("<?= addslashes($produto['aba']) ?>") {
+        selectAba.value = "<?= addslashes($produto['aba']) ?>";
+        atualizarCategorias("<?= addslashes($produto['aba']) ?>", "<?= addslashes($produto['category']) ?>");
     }
 
-    function abrirModalNovaCat() { document.getElementById('modal-cat').style.display = 'flex'; }
-    function fecharModalNovaCat() { document.getElementById('modal-cat').style.display = 'none'; }
-
-    function salvarPopCat() {
-        const aba = document.getElementById('pop-aba').value.trim();
-        const categoria = document.getElementById('pop-categoria').value.trim();
-
-        fetch('salvar_categoria.php', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ aba, categoria })
-        })
-        .then(res => res.json())
-        .then(data => {
-            if (data.sucesso) {
-                alert('Criado com sucesso!');
-                location.reload();
-            } else {
-                alert('Erro: ' + data.erro);
-            }
-        });
+    function removerFotoGaleria(idFoto) {
+        if (confirm("Deseja apagar esta foto da galeria?")) {
+            fetch('remover_foto_galeria.php?id=' + idFoto)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.sucesso) {
+                        const el = document.getElementById('foto-gal-' + idFoto);
+                        if (el) el.remove();
+                    } else {
+                        alert("Erro ao remover foto: " + (data.erro || 'Tente novamente'));
+                    }
+                })
+                .catch(() => alert("Erro de conexão com o servidor."));
+        }
     }
 </script>
-
 </body>
 </html>

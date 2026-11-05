@@ -3,17 +3,6 @@ require_once __DIR__ . '/admin/conexao.php';
 header('Content-Type: application/json; charset=utf-8');
 header("Access-Control-Allow-Origin: *");
 
-//conexão pro localhost
-/*$host = 'localhost';
-$db   = 'planeta_pet';
-$user = 'root';
-$pass = '';*/
-// conexão que o servidor usa
-/*$host = '100.84.33.18';
-$db   = 'planeta_pet';
-$user = 'planeta_user';
-$pass = 'SENHA_REMOVIDA'; */
-
 // Função à prova de falhas para remover acentos
 function normalizarTexto($string) {
     $string = mb_strtolower($string, 'UTF-8');
@@ -55,15 +44,30 @@ function mb_levenshtein($str1, $str2) {
 try {
     $termo_busca = trim($_GET['busca'] ?? '');
 
- $stmt = $pdo->query("
-    SELECT 
-        p.id, p.name, p.category, p.price, p.img, p.highlight, p.aba, p.unidade_venda, p.estoque,
-        d.peso_quantidade, d.sabor, d.indicacoes, d.caracteristicas
-    FROM produtos p
-    LEFT JOIN detalhes_produtos d ON p.id = d.produto_id
-    ORDER BY p.name ASC
-");
-$todos_produtos = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    // Busca todos os campos de produtos e detalhes
+    $stmt = $pdo->query("
+        SELECT 
+            p.*,
+            d.peso_quantidade, d.sabor, d.indicacoes, d.caracteristicas
+        FROM produtos p
+        LEFT JOIN detalhes_produtos d ON p.id = d.produto_id
+        ORDER BY p.name ASC
+    ");
+    $todos_produtos = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    // Mapeia todas as fotos da galeria em lote com proteção de exceção
+    $galeriaPorProduto = [];
+    try {
+        $stmtFotos = $pdo->query("SELECT produto_id, imagem FROM produto_imagens ORDER BY id ASC");
+        if ($stmtFotos) {
+            $todasFotos = $stmtFotos->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($todasFotos as $foto) {
+                $galeriaPorProduto[$foto['produto_id']][] = $foto['imagem'];
+            }
+        }
+    } catch (Exception $eGaleria) {
+        $galeriaPorProduto = [];
+    }
 
     if (!empty($termo_busca)) {
         $termo_limpo = normalizarTexto($termo_busca);
@@ -86,10 +90,8 @@ $todos_produtos = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 $pontos_palavra = 0;
 
                 foreach ($palavras_produto as $palavra_do_produto) {
-                    // Ignora preposições ou palavras soltas curtas do produto para evitar falsos positivos
                     if (mb_strlen($palavra_do_produto, 'UTF-8') < 2 && $palavra_do_produto !== $palavra_buscada) continue;
 
-                    // 1. Correspondência exata (Maior pontuação)
                     if ($palavra_do_produto === $palavra_buscada) {
                         $melhor_distancia = 0;
                         $encontrou_palavra = true;
@@ -97,7 +99,6 @@ $todos_produtos = $stmt->fetchAll(PDO::FETCH_ASSOC);
                         break;
                     }
                     
-                    // 2. A palavra do produto CONTÉM o que o cliente digitou ("sache" contém "sach")
                     if (mb_strpos($palavra_do_produto, $palavra_buscada, 0, 'UTF-8') !== false) {
                         $melhor_distancia = 0;
                         $encontrou_palavra = true;
@@ -105,7 +106,6 @@ $todos_produtos = $stmt->fetchAll(PDO::FETCH_ASSOC);
                         break;
                     }
                     
-                    // 3. Busca por aproximação (erros de digitação tipo "shacê" ou "gati")
                     $distancia = mb_levenshtein($palavra_buscada, $palavra_do_produto);
                     if ($distancia < $melhor_distancia) {
                         $melhor_distancia = $distancia;
@@ -117,7 +117,6 @@ $todos_produtos = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 if ($encontrou_palavra) {
                     $pontuacao += $pontos_palavra;
                 } else if ($melhor_distancia <= $tolerancia) {
-                    // Ganha pontos baseados na proximidade do erro (10 - distância)
                     $pontuacao += (10 - $melhor_distancia);
                 } else {
                     $todas_palavras_encontradas = false;
@@ -125,14 +124,12 @@ $todos_produtos = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 }
             }
 
-            // Se o produto passou nos critérios, adiciona à lista com a sua pontuação
             if ($todas_palavras_encontradas && $pontuacao > 0) {
                 $produto['relevancia'] = $pontuacao;
                 $produtos_filtrados[] = $produto;
             }
         }
 
-        // Ordena para que os produtos com maior pontuação (mais exatos) fiquem no topo
         usort($produtos_filtrados, function($a, $b) {
             return $b['relevancia'] <=> $a['relevancia'];
         });
@@ -143,14 +140,17 @@ $todos_produtos = $stmt->fetchAll(PDO::FETCH_ASSOC);
         $produtos = $todos_produtos;
     }
 
+    // Formatação final e injeção do array de fotos da galeria
     foreach ($produtos as &$produto) {
+        $prodId = $produto['id'];
         $produto['price'] = (float)$produto['price'];
         $produto['highlight'] = (bool)$produto['highlight'];
         $produto['estoque'] = (int)$produto['estoque'];
+        $produto['galeria'] = $galeriaPorProduto[$prodId] ?? [];
         unset($produto['relevancia']);
     }
 
-    echo json_encode($produtos);
+    echo json_encode($produtos, JSON_UNESCAPED_UNICODE);
 
 } catch (PDOException $e) {
     http_response_code(500);

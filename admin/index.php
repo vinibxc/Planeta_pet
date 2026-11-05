@@ -18,21 +18,21 @@ require_once 'conexao.php';
 // ==========================================
 // ROTA AJAX: BUSCAR DETALHES DO PEDIDO
 // ==========================================
-if (isset($_GET['acao']) &&$_GET['acao'] === 'detalhes') {
+if (isset($_GET['acao']) && $_GET['acao'] === 'detalhes') {
     header('Content-Type: application/json');
     $id = (int)$_GET['id'];
     
-    $stmt =$pdo->prepare("SELECT p.*, c.nome AS cliente_nome, c.telefone AS cliente_telefone 
+    $stmt = $pdo->prepare("SELECT p.*, c.nome AS cliente_nome, c.telefone AS cliente_telefone 
                            FROM pedidos p 
                            LEFT JOIN clientes c ON p.cliente_id = c.id 
                            WHERE p.id = ?");
     $stmt->execute([$id]);
-    $pedido =$stmt->fetch(PDO::FETCH_ASSOC);
+    $pedido = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if ($pedido) {
-        $stmtI =$pdo->prepare("SELECT * FROM itens_pedido WHERE pedido_id = ?");
+        $stmtI = $pdo->prepare("SELECT * FROM itens_pedido WHERE pedido_id = ?");
         $stmtI->execute([$id]);
-        $pedido['itens'] =$stmtI->fetchAll(PDO::FETCH_ASSOC);
+        $pedido['itens'] = $stmtI->fetchAll(PDO::FETCH_ASSOC);
         
         echo json_encode(['sucesso' => true, 'pedido' => $pedido]);
     } else {
@@ -42,20 +42,21 @@ if (isset($_GET['acao']) &&$_GET['acao'] === 'detalhes') {
 }
 
 // ==========================================
-// ROTA AJAX: ATUALIZAR STATUS E PAGAMENTO
+// ROTA AJAX: ATUALIZAR STATUS, PAGAMENTO E ENTREGA
 // ==========================================
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_GET['acao']) &&$_GET['acao'] === 'atualizar') {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_GET['acao']) && $_GET['acao'] === 'atualizar') {
     header('Content-Type: application/json');
     $input = file_get_contents('php://input');
     $dados = json_decode($input, true);
 
     $id = (int)($dados['id'] ?? 0);
-    $novo_status =$dados['status'] ?? 'Pendente';
-    $novo_pagamento =$dados['metodo_pagamento'] ?? '';
+    $novo_status = $dados['status'] ?? 'Pendente';
+    $novo_pagamento = $dados['metodo_pagamento'] ?? '';
+    $novo_status_entrega = $dados['status_entrega'] ?? 'Pendente'; 
 
     if ($id > 0) {
-        $stmt =$pdo->prepare("UPDATE pedidos SET status = ?, metodo_pagamento = ? WHERE id = ?");
-        $sucesso = $stmt->execute([$novo_status, $novo_pagamento,$id]);
+        $stmt = $pdo->prepare("UPDATE pedidos SET status = ?, metodo_pagamento = ?, status_entrega = ? WHERE id = ?");
+        $sucesso = $stmt->execute([$novo_status, $novo_pagamento, $novo_status_entrega, $id]);
         
         if ($sucesso) {
             echo json_encode(['sucesso' => true, 'mensagem' => 'Pedido atualizado com sucesso!']);
@@ -76,11 +77,13 @@ $sql = "SELECT p.*, c.nome AS cliente_nome
         LEFT JOIN clientes c ON p.cliente_id = c.id 
         ORDER BY COALESCE(p.data_pedido, p.id) DESC"; 
 $stmt = $pdo->query($sql);
-$pedidos_brutos =$stmt->fetchAll(PDO::FETCH_ASSOC);
+$pedidos_brutos = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 $pedidos_por_data = [];
-foreach ($pedidos_brutos as $p) {$data_raw = $p['data_pedido'] ?? $p['criado_em'] ?? date('Y-m-d');
-    $data_formatada = date('d/m/Y', strtotime($data_raw));$pedidos_por_data[$data_formatada][] =$p;
+foreach ($pedidos_brutos as $p) {
+    $data_raw = $p['data_pedido'] ?? $p['criado_em'] ?? date('Y-m-d');
+    $data_formatada = date('d/m/Y', strtotime($data_raw));
+    $pedidos_por_data[$data_formatada][] = $p;
 }
 ?>
 <!DOCTYPE html>
@@ -112,7 +115,6 @@ foreach ($pedidos_brutos as $p) {$data_raw = $p['data_pedido'] ?? $p['criado_em'
         .menu-item:hover { background-color: #007a2e; }
         .menu-item.active { background-color: #007a2e; border-left: 5px solid #f1c40f; }
 
-        /* Bloco Inferior fixo na sequência do menu */
         .sidebar-bottom .menu-item { background-color: #007a2e; border-top: none; }
         .sidebar-bottom .menu-logout { background-color: #e74c3c; text-align: left; }
         .sidebar-bottom .menu-logout:hover { background-color: #c0392b; }
@@ -133,15 +135,16 @@ foreach ($pedidos_brutos as $p) {$data_raw = $p['data_pedido'] ?? $p['criado_em'
 
         .status { padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; color: white; display: inline-block; text-align: center; min-width: 90px; }
         .st-pendente { background: #f39c12; }
+        .st-transito { background: #2980b9; } /* Azul para Em Trânsito */
         .st-pago { background: #2ecc71; }
         .st-finalizado { background: #27ae60; }
         .st-cancelado { background: #e74c3c; }
 
-        .badge-tipo { padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; background: #eee; color: #555; }
+        .badge-tipo { padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; background: #eee; color: #555; display: inline-block; text-align: center; }
         .tp-retirada { background: #e0f7fa; color: #00838f; border: 1px solid #b2ebf2; }
         .tp-entrega { background: #f3e5f5; color: #6a1b9a; border: 1px solid #e1bee7; }
 
-        .btn-acao { background: #f1c40f; color: #fff; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; text-decoration: none; font-size: 13px; font-weight: bold; transition: 0.3s; }
+        .btn-acao { background: #f1c40f; color: #fff; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; text-decoration: none; font-size: 13px; font-weight: bold; transition: 0.3s; white-space: nowrap; }
         .btn-acao:hover { background: #f39c12; }
 
         .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 15px; }
@@ -159,6 +162,12 @@ foreach ($pedidos_brutos as $p) {$data_raw = $p['data_pedido'] ?? $p['criado_em'
         .totais-pedido { text-align: right; margin-top: 15px; font-size: 14px; }
         select.field-edit { width: 100%; padding: 8px; border-radius: 4px; border: 1px solid #ccc; font-size: 14px; margin-top: 5px; }
         select.field-edit:disabled { background: #e9ecef; cursor: not-allowed; }
+
+        /* NOTIFICAÇÃO TOAST */
+        #toast-container { position: fixed; top: 25px; right: 25px; z-index: 10000; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+        .toast-msg { background-color: #2e8b57; color: white; padding: 12px 20px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); font-size: 14px; font-weight: bold; display: flex; align-items: center; gap: 10px; transform: translateX(150%); transition: transform 0.4s cubic-bezier(0.68, -0.55, 0.27, 1.55); pointer-events: auto; }
+        .toast-msg.show { transform: translateX(0); }
+        .toast-msg.erro { background-color: #e74c3c; }
 
         /* ==========================================
            ADAPTAÇÃO MOBILE (TELEMÓVEIS)
@@ -181,37 +190,10 @@ foreach ($pedidos_brutos as $p) {$data_raw = $p['data_pedido'] ?? $p['criado_em'
             table thead { display: none; }
             table, tbody, tr, td { display: block; width: 100%; box-sizing: border-box; }
 
-            .linha-pedido {
-                background-color: #ffffff;
-                margin-bottom: 15px;
-                border-radius: 8px;
-                border: 1px solid #ddd;
-                box-shadow: 0 2px 5px rgba(0,0,0,0.05);
-                padding: 12px;
-            }
-
-            .linha-pedido td {
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-                padding: 8px 0;
-                border-bottom: 1px solid #f1f1f1;
-                font-size: 14px;
-            }
-
-            .linha-pedido td:last-child {
-                border-bottom: none;
-                justify-content: flex-end;
-                margin-top: 5px;
-            }
-
-            .linha-pedido td::before {
-                content: attr(data-label);
-                font-weight: bold;
-                color: #666;
-                font-size: 12px;
-                text-transform: uppercase;
-            }
+            .linha-pedido { background-color: #ffffff; margin-bottom: 15px; border-radius: 8px; border: 1px solid #ddd; box-shadow: 0 2px 5px rgba(0,0,0,0.05); padding: 12px; }
+            .linha-pedido td { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #f1f1f1; font-size: 14px; text-align: right; }
+            .linha-pedido td:last-child { border-bottom: none; justify-content: flex-end; margin-top: 5px; }
+            .linha-pedido td::before { content: attr(data-label); font-weight: bold; color: #666; font-size: 12px; text-transform: uppercase; text-align: left; flex-shrink: 0; margin-right: 10px; }
         }
     </style>
 </head>
@@ -265,6 +247,7 @@ foreach ($pedidos_brutos as $p) {$data_raw = $p['data_pedido'] ?? $p['criado_em'
                             <th>Cliente</th>
                             <th>Modo</th>
                             <th>Pagamento / Status</th>
+                            <th>Entrega</th> <!-- NOVA COLUNA -->
                             <th>Total</th>
                             <th>Ações</th>
                         </tr>
@@ -273,41 +256,52 @@ foreach ($pedidos_brutos as $p) {$data_raw = $p['data_pedido'] ?? $p['criado_em'
                     <?php foreach ($pedidos_por_data as $data => $pedidos_do_dia): ?>
                         <tbody class="grupo-data">
                             <tr class="linha-data">
-                                <td colspan="6">📅 Pedidos do dia <?php echo $data; ?></td>
+                                <!-- ATUALIZADO COLSPAN DE 6 PARA 7 DEVIDO À NOVA COLUNA -->
+                                <td colspan="7">📅 Pedidos do dia <?php echo $data; ?></td>
                             </tr>
                             
                             <?php foreach ($pedidos_do_dia as $p): 
+                                // Tratamento Status Pagamento
                                 $st_bruto = trim($p['status']);
+                                $st_key = 'pendente'; $classe_st = 'st-pendente';
+                                if (strpos(strtolower($st_bruto), 'cancel') !== false) { $st_key = 'cancelado'; $classe_st = 'st-cancelado'; $st_bruto = 'Cancelado'; } 
+                                elseif (strpos(strtolower($st_bruto), 'finaliz') !== false || strpos(strtolower($st_bruto), 'entregue') !== false) { $st_key = 'finalizado'; $classe_st = 'st-finalizado'; $st_bruto = 'Finalizado'; } 
+                                elseif (strpos(strtolower($st_bruto), 'pago') !== false || strpos(strtolower($st_bruto), 'aprov') !== false || strpos(strtolower($st_bruto), 'separ') !== false) { $st_key = 'pago'; $classe_st = 'st-pago'; $st_bruto = 'Pago'; } 
+                                else { $st_key = 'pendente'; $classe_st = 'st-pendente'; $st_bruto = 'Pendente'; }
+
+                                // Tratamento Tipo (Modo)
                                 $end = strtolower($p['endereco_entrega']);
-                                
-                                $st_key = 'pendente';
-                                $classe_st = 'st-pendente';
-
-                                if (strpos(strtolower($st_bruto), 'cancel') !== false) {
-                                    $st_key = 'cancelado'; $classe_st = 'st-cancelado'; $st_bruto = 'Cancelado';
-                                } elseif (strpos(strtolower($st_bruto), 'finaliz') !== false || strpos(strtolower($st_bruto), 'entregue') !== false) {
-                                    $st_key = 'finalizado'; $classe_st = 'st-finalizado'; $st_bruto = 'Finalizado';
-                                } elseif (strpos(strtolower($st_bruto), 'pago') !== false || strpos(strtolower($st_bruto), 'aprov') !== false || strpos(strtolower($st_bruto), 'separ') !== false) {
-                                    $st_key = 'pago'; $classe_st = 'st-pago'; $st_bruto = 'Pago';
-                                } else {
-                                    $st_key = 'pendente'; $classe_st = 'st-pendente'; $st_bruto = 'Pendente';
-                                }
-
                                 $is_retirada = (strpos($end, 'balcão') !== false || strpos($end, 'retirar') !== false) ? 'retirada' : 'entrega';
                                 $classe_tp = $is_retirada === 'retirada' ? 'tp-retirada' : 'tp-entrega';
                                 $texto_tp = $is_retirada === 'retirada' ? '🏪 Balcão' : '🚚 Entrega';
+
+                                // Tratamento Status Entrega
+                                $st_entrega_bruto = trim($p['status_entrega'] ?? 'Pendente');
+                                $classe_entrega = 'st-pendente'; // Laranja Padrão
+                                if (strpos(strtolower($st_entrega_bruto), 'trânsito') !== false) {
+                                    $classe_entrega = 'st-transito'; // Azul
+                                } elseif (strpos(strtolower($st_entrega_bruto), 'entregue') !== false || strpos(strtolower($st_entrega_bruto), 'retirado') !== false) {
+                                    $classe_entrega = 'st-finalizado'; // Verde
+                                }
                             ?>
                             <tr class="linha-pedido" data-status="<?php echo $st_key; ?>" data-tipo="<?php echo $is_retirada; ?>">
                                 <td data-label="ID" style="font-weight: bold;">#<?php echo $p['id']; ?></td>
-                                <td data-label="CLIENTE">
+                                <td data-label="CLIENTE" style="text-align: left;">
                                     <strong><?php echo htmlspecialchars($p['cliente_nome'] ?: 'Cliente Anônimo'); ?></strong><br>
                                     <span style="font-size: 12px; color: #888;"><?php echo date('H:i', strtotime($p['data_pedido'] ?? $p['criado_em'] ?? 'now')); ?></span>
                                 </td>
                                 <td data-label="MODO"><span class="badge-tipo <?php echo $classe_tp; ?>"><?php echo $texto_tp; ?></span></td>
-                                <td data-label="STATUS">
-                                    <div style="font-size: 12px; margin-bottom: 5px; color: #555;"><?php echo htmlspecialchars($p['metodo_pagamento']); ?></div>
+                                
+                                <td data-label="PAGAMENTO / STATUS">
+                                    <div style="font-size: 11px; margin-bottom: 4px; color: #555;"><?php echo htmlspecialchars($p['metodo_pagamento']); ?></div>
                                     <span class="status <?php echo $classe_st; ?>"><?php echo htmlspecialchars($st_bruto); ?></span>
                                 </td>
+                                
+                                <!-- NOVA COLUNA NA TABELA VISUAL -->
+                                <td data-label="ENTREGA">
+                                    <span class="status <?php echo $classe_entrega; ?>"><?php echo htmlspecialchars($st_entrega_bruto); ?></span>
+                                </td>
+
                                 <td data-label="TOTAL" style="font-weight: bold; color: #2ecc71;">R$ <?php echo number_format($p['total'], 2, ',', '.'); ?></td>
                                 <td data-label="AÇÕES">
                                     <button class="btn-acao" onclick="abrirModalPedido(<?php echo $p['id']; ?>)">👁️ Detalhes / Editar</button>
@@ -337,7 +331,7 @@ foreach ($pedidos_brutos as $p) {$data_raw = $p['data_pedido'] ?? $p['criado_em'
             <div id="conteudo-modal" style="display: none;">
                 <input type="hidden" id="md-pedido-id-hidden">
 
-                <!-- GERENCIAMENTO DE STATUS E REEMBOLSO -->
+                <!-- GERENCIAMENTO DE STATUS E PAGAMENTO -->
                 <div class="modal-sessao" style="background: #eef7f2; border: 1px solid #bce0c8;">
                     <h4 style="color: #27ae60;">⚙️ Gestão de Status e Pagamento</h4>
                     
@@ -365,12 +359,23 @@ foreach ($pedidos_brutos as $p) {$data_raw = $p['data_pedido'] ?? $p['criado_em'
                         </select>
                     </div>
 
-                    <!-- Botão Normal de Salvar (Apenas quando liberado) -->
+                    <!-- GESTÃO DE ENTREGA -->
+                    <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #c8e6c9;">
+                        <h4 style="color: #007a2e; margin-top: 0; font-size: 15px;">🚚 Gestão de Entrega</h4>
+                        <div style="margin-bottom: 12px;">
+                            <label style="font-size: 13px; font-weight: bold;">Status da Entrega/Retirada:</label>
+                            <select id="edit-entrega" class="field-edit">
+                                <option value="Pendente">Pendente / Aguardando</option>
+                                <option value="Em Trânsito">Em Trânsito / Saiu para Entrega</option>
+                                <option value="Entregue">Entregue / Retirado</option>
+                            </select>
+                        </div>
+                    </div>
+
                     <button id="btn-salvar-status" onclick="salvarAlteracoesPedido()" style="width: 100%; background: #27ae60; color: white; border: none; padding: 10px; border-radius: 4px; font-weight: bold; cursor: pointer;">
                         💾 Salvar Alterações
                     </button>
 
-                    <!-- Botão de Reembolso (Visível em Pedidos Pagos) -->
                     <button id="btn-reembolso" onclick="solicitarReembolso()" style="display: none; margin-top: 8px; width: 100%; background: #e74c3c; color: white; border: none; padding: 10px; border-radius: 4px; font-weight: bold; cursor: pointer;">
                         ⚠️ Registrar Reembolso / Estorno
                     </button>
@@ -418,6 +423,33 @@ foreach ($pedidos_brutos as $p) {$data_raw = $p['data_pedido'] ?? $p['criado_em'
     </div>
 
     <script>
+        // FUNÇÃO GLOBAL DE TOAST NOTIFICATION PARA O ADMIN
+        function mostrarToastAdmin(mensagem, tipo = 'sucesso') {
+            let container = document.getElementById('toast-container');
+            if (!container) {
+                container = document.createElement('div');
+                container.id = 'toast-container';
+                document.body.appendChild(container);
+            }
+            const toast = document.createElement('div');
+            toast.className = `toast-msg ${tipo === 'erro' ? 'erro' : ''}`;
+            
+            let icone = '✅';
+            if (tipo === 'erro') icone = '❌';
+
+            toast.innerHTML = `<span>${icone}</span> <span>${mensagem}</span>`;
+            container.appendChild(toast);
+            
+            requestAnimationFrame(() => {
+                toast.classList.add('show');
+            });
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 400);
+            }, 3000);
+        }
+
         function filtrarPedidos() {
             const filtroStatus = document.getElementById('filtro-status').value;
             const filtroTipo = document.getElementById('filtro-tipo').value;
@@ -471,6 +503,7 @@ foreach ($pedidos_brutos as $p) {$data_raw = $p['data_pedido'] ?? $p['criado_em'
                         
                         const editStatus = document.getElementById('edit-status');
                         const editPagamento = document.getElementById('edit-pagamento');
+                        const editEntrega = document.getElementById('edit-entrega'); 
                         const avisoBloqueio = document.getElementById('aviso-bloqueio-edicao');
                         const btnSalvar = document.getElementById('btn-salvar-status');
                         const btnReembolso = document.getElementById('btn-reembolso');
@@ -483,6 +516,15 @@ foreach ($pedidos_brutos as $p) {$data_raw = $p['data_pedido'] ?? $p['criado_em'
 
                         editStatus.value = stLimpo;
                         
+                        const stEntregaAtual = p.status_entrega || 'Pendente';
+                        if (!Array.from(editEntrega.options).some(o => o.value === stEntregaAtual)) {
+                            const opt = document.createElement('option');
+                            opt.value = stEntregaAtual;
+                            opt.text = stEntregaAtual;
+                            editEntrega.add(opt);
+                        }
+                        editEntrega.value = stEntregaAtual;
+                        
                         if (!Array.from(editPagamento.options).some(o => o.value === p.metodo_pagamento)) {
                             const opt = document.createElement('option');
                             opt.value = p.metodo_pagamento;
@@ -491,12 +533,11 @@ foreach ($pedidos_brutos as $p) {$data_raw = $p['data_pedido'] ?? $p['criado_em'
                         }
                         editPagamento.value = p.metodo_pagamento;
 
-                        // REGRA DE BLOQUEIO PARA PEDIDOS PAGOS / FINALIZADOS
                         if (stLimpo === 'Pago' || stLimpo === 'Finalizado') {
                             editStatus.disabled = true;
                             editPagamento.disabled = true;
                             avisoBloqueio.style.display = 'block';
-                            btnSalvar.style.display = 'none';
+                            btnSalvar.style.display = 'block'; 
                             
                             if (stLimpo === 'Pago') {
                                 btnReembolso.style.display = 'block';
@@ -571,27 +612,29 @@ foreach ($pedidos_brutos as $p) {$data_raw = $p['data_pedido'] ?? $p['criado_em'
             const id = document.getElementById('md-pedido-id-hidden').value;
             const status = document.getElementById('edit-status').value;
             const metodo_pagamento = document.getElementById('edit-pagamento').value;
+            const status_entrega = document.getElementById('edit-entrega').value; 
 
             fetch('index.php?acao=atualizar', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ id, status, metodo_pagamento })
+                body: JSON.stringify({ id, status, metodo_pagamento, status_entrega })
             })
             .then(res => res.json())
             .then(data => {
                 if (data.sucesso) {
-                    alert('Pedido atualizado com sucesso!');
-                    location.reload();
+                    mostrarToastAdmin('Pedido atualizado com sucesso!', 'sucesso');
+                    setTimeout(() => location.reload(), 1500); 
                 } else {
-                    alert('Erro: ' + data.erro);
+                    mostrarToastAdmin('Erro: ' + data.erro, 'erro');
                 }
             })
-            .catch(err => alert('Erro de conexão ao salvar alterações.'));
+            .catch(err => mostrarToastAdmin('Erro de conexão ao salvar alterações.', 'erro'));
         }
 
         function solicitarReembolso() {
             const id = document.getElementById('md-pedido-id-hidden').value;
             const formaAnterior = document.getElementById('edit-pagamento').value;
+            const status_entrega = document.getElementById('edit-entrega').value; 
 
             if (confirm("Tem certeza que deseja registrar o REEMBOLSO deste pedido?\n\nO status do pedido será alterado para CANCELADO.")) {
                 fetch('index.php?acao=atualizar', {
@@ -600,19 +643,20 @@ foreach ($pedidos_brutos as $p) {$data_raw = $p['data_pedido'] ?? $p['criado_em'
                     body: JSON.stringify({ 
                         id: id, 
                         status: 'Cancelado', 
-                        metodo_pagamento: formaAnterior + ' (Reembolsado)' 
+                        metodo_pagamento: formaAnterior + ' (Reembolsado)',
+                        status_entrega: status_entrega
                     })
                 })
                 .then(res => res.json())
                 .then(data => {
                     if (data.sucesso) {
-                        alert('Reembolso registrado com sucesso!');
-                        location.reload();
+                        mostrarToastAdmin('Reembolso registrado com sucesso!', 'sucesso');
+                        setTimeout(() => location.reload(), 1500); 
                     } else {
-                        alert('Erro ao processar reembolso: ' + data.erro);
+                        mostrarToastAdmin('Erro ao processar reembolso: ' + data.erro, 'erro');
                     }
                 })
-                .catch(err => alert('Erro de conexão ao registrar reembolso.'));
+                .catch(err => mostrarToastAdmin('Erro de conexão ao registrar reembolso.', 'erro'));
             }
         }
 

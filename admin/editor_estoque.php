@@ -15,7 +15,33 @@ if (!isset($_SESSION['admin_id'])) {
 
 require_once 'conexao.php';
 
-// Busca todos os produtos com LEFT JOIN em detalhes_produtos para carregar todas as colunas
+// Função para tratar o caminho da imagem e fazer fallback para a nova galeria
+function obterCaminhoImagem($imgBanco, $pdo, $produtoId) {
+    if (empty($imgBanco)) {
+        $stmtFoto = $pdo->prepare("SELECT imagem FROM produto_imagens WHERE produto_id = ? ORDER BY id ASC LIMIT 1");
+        $stmtFoto->execute([$produtoId]);
+        $fotoGaleria = $stmtFoto->fetch(PDO::FETCH_ASSOC);
+        if ($fotoGaleria && !empty($fotoGaleria['imagem'])) {
+            $imgBanco = $fotoGaleria['imagem'];
+        }
+    }
+
+    if (empty($imgBanco)) {
+        return '../img/Logo.png';
+    }
+
+    $imgBanco = trim($imgBanco);
+    if (strpos($imgBanco, '../img/') === 0) {
+        return $imgBanco;
+    }
+    if (strpos($imgBanco, 'img/') === 0) {
+        return '../' . $imgBanco;
+    }
+
+    return '../img/' . ltrim($imgBanco, '/');
+}
+
+// Busca todos os produtos com LEFT JOIN em detalhes_produtos
 $sqlProdutos = "SELECT p.*, 
                        dp.peso_quantidade, 
                        dp.sabor, 
@@ -107,8 +133,9 @@ while ($row = $stmtMapa->fetch(PDO::FETCH_ASSOC)) {
         th { background-color: #f8f9fa; font-weight: bold; color: #555; text-transform: uppercase; font-size: 12px; }
         td img { width: 55px; height: 55px; object-fit: contain; border-radius: 4px; display: block; }
         
-        .acoes { display: flex; gap: 10px; flex-wrap: wrap; }
+        .acoes { display: flex; gap: 8px; flex-wrap: wrap; }
         .btn-editar { background: #f39c12; color: white; padding: 8px 14px; border-radius: 6px; font-size: 14px; border: none; cursor: pointer; font-weight: bold; }
+        .btn-fotos-modal { background: #3498db; color: white; padding: 8px 14px; border-radius: 6px; font-size: 14px; border: none; cursor: pointer; font-weight: bold; }
         .btn-excluir { background: #e74c3c; color: white; padding: 8px 14px; text-decoration: none; border-radius: 6px; font-size: 14px; font-weight: bold; display: inline-block; }
 
         .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.6); z-index: 9999; display: none; justify-content: center; align-items: center; padding: 15px; }
@@ -122,6 +149,18 @@ while ($row = $stmtMapa->fetch(PDO::FETCH_ASSOC)) {
         .fechar-modal { position: absolute; top: 10px; right: 15px; font-size: 24px; font-weight: bold; color: #aaa; cursor: pointer; }
         
         .secao-titulo-modal { margin-top: 18px; font-size: 14px; font-weight: bold; color: #009b3a; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; }
+
+        /* GALERIA DE FOTOS NO MODAL */
+        .galeria-modal-grid { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+        .thumb-modal-box { position: relative; width: 80px; height: 80px; border: 1px solid #ddd; border-radius: 6px; overflow: hidden; background: #fafafa; }
+        .thumb-modal-box img { width: 100%; height: 100%; object-fit: contain; }
+        .btn-del-foto-modal { position: absolute; top: 3px; right: 3px; background: #e74c3c; color: white; border: none; border-radius: 50%; width: 22px; height: 22px; font-size: 12px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+
+        /* NOTIFICAÇÃO TOAST */
+        #toast-container { position: fixed; top: 25px; right: 25px; z-index: 10000; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+        .toast-msg { background-color: #009b3a; color: white; padding: 12px 20px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); font-size: 14px; font-weight: bold; display: flex; align-items: center; gap: 10px; transform: translateX(150%); transition: transform 0.4s cubic-bezier(0.68, -0.55, 0.27, 1.55); pointer-events: auto; }
+        .toast-msg.show { transform: translateX(0); }
+        .toast-msg.erro { background-color: #e74c3c; }
 
         @media (max-width: 768px) {
             body { flex-direction: column; height: auto; display: flex; padding: 0; }
@@ -165,12 +204,14 @@ while ($row = $stmtMapa->fetch(PDO::FETCH_ASSOC)) {
 
         <div class="conteudo">
             <div class="barra-controlos">
-                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                    <a href="form_produto.php" class="btn-novo">+ Novo Produto</a>
-                    <button type="button" class="btn-novo btn-categoria" onclick="abrirModalNovaCategoria()">📁 + Nova Aba / Categoria</button>
-                    <a href="estoque.php" class="btn-novo" style="background-color: #3498db;">📦 Acesso Rápido Contagem</a>
-                </div>
-                <input type="text" id="busca" class="caixa-pesquisa" placeholder="🔍 Pesquisar pelo nome do produto...">
+               <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+    <a href="form_produto.php" class="btn-novo">+ Novo Produto</a>
+    <button type="button" class="btn-novo btn-categoria" onclick="abrirModalNovaCategoria()">📁 + Nova Categoria</button>
+    <!-- NOVO BOTÃO DE GESTÃO DE BANNER E MARCAS -->
+    <button type="button" class="btn-novo" style="background-color: #2980b9;" onclick="abrirModalBannerMarcas()">🖼️ Gerenciar Banner & Marcas</button>
+    <a href="estoque.php" class="btn-novo" style="background-color: #3498db;">📦 Acesso Rápido Contagem</a>
+</div>
+                <input autocomplete="off" type="text" id="busca" class="caixa-pesquisa" placeholder="🔍 Pesquisar pelo nome do produto...">
             </div>
 
             <div class="menu-abas" id="menu-abas">
@@ -194,14 +235,11 @@ while ($row = $stmtMapa->fetch(PDO::FETCH_ASSOC)) {
                 <tbody id="corpo-tabela">
                     <?php foreach ($produtos as $p):
                         $isHighlight = (!empty($p['highlight']) && $p['highlight'] !== 'false' && $p['highlight'] !== 0 && $p['highlight'] !== '0') ? 1 : 0;
+                        $caminhoImg = obterCaminhoImagem($p['img'] ?? '', $pdo, $p['id']);
                     ?>
                     <tr>
                         <td data-label="IMAGEM">
-                            <?php if (!empty($p['img'])): ?>
-                                <img src="../img/<?= htmlspecialchars($p['img']) ?>" alt="<?= htmlspecialchars($p['name']) ?>">
-                            <?php else: ?>
-                                <span style="color: #999; font-size: 12px;">Sem imagem</span>
-                            <?php endif; ?>
+                            <img src="<?= htmlspecialchars($caminhoImg) ?>" alt="<?= htmlspecialchars($p['name']) ?>" onerror="this.src='../img/Logo.png'">
                         </td>
                         <td data-label="PRODUTO" class="nome-produto">
                             <strong><?= htmlspecialchars($p['name']) ?></strong>
@@ -232,15 +270,24 @@ while ($row = $stmtMapa->fetch(PDO::FETCH_ASSOC)) {
                                     <?= empty($p['price']) ? '0' : $p['price']; ?>, 
                                     <?= empty($p['estoque']) ? '0' : $p['estoque']; ?>, 
                                     '<?= addslashes($p['unidade_venda'] ?? 'unidade'); ?>', 
-                                    '<?= addslashes($p['img'] ?? ''); ?>',
+                                    '<?= addslashes($caminhoImg); ?>',
                                     <?= $isHighlight; ?>,
                                     '<?= addslashes($p['peso_quantidade'] ?? ''); ?>',
                                     '<?= addslashes($p['sabor'] ?? ''); ?>',
                                     '<?= addslashes($p['indicacoes'] ?? ''); ?>',
-                                    '<?= addslashes($p['caracteristicas'] ?? ''); ?>'
+                                    '<?= addslashes($p['caracteristicas'] ?? ''); ?>',
+                                    '<?= addslashes($p['ncm'] ?? ''); ?>',
+                                    '<?= addslashes($p['cest'] ?? ''); ?>',
+                                    <?= (int)($p['origem_mercadoria'] ?? 0); ?>
                                 )">
-                                Editar
+                                Edição Rápida
                             </button>
+
+                            <!-- BOTÃO FOTOS MODAL EXCLUSIVO -->
+                            <button class="btn-fotos-modal" onclick="abrirModalFotos(<?= (int)$p['id']; ?>, '<?= addslashes($p['name']); ?>', '<?= addslashes($caminhoImg); ?>')">
+                                🖼️ Fotos
+                            </button>
+
                             <a href="excluir_produto.php?id=<?= $p['id'] ?>" class="btn-excluir" onclick="return confirm('Tem certeza que deseja excluir este produto permanentemente?');">Excluir</a>
                         </td>
                     </tr>
@@ -254,26 +301,78 @@ while ($row = $stmtMapa->fetch(PDO::FETCH_ASSOC)) {
 <div id="modal-nova-categoria" class="modal-overlay" onclick="fecharModalNovaCategoria()">
     <div class="modal-content admin-modal" onclick="event.stopPropagation()">
         <span class="fechar-modal" onclick="fecharModalNovaCategoria()">&times;</span>
-        <h3 style="margin-bottom: 15px; color: #8e44ad; margin-top: 0;">📁 Cadastrar Nova Aba e Categoria</h3>
+        <h3 style="margin-bottom: 15px; color: #8e44ad; margin-top: 0;">📁 Cadastrar Nova Categoria</h3>
         
         <form id="form-nova-categoria" onsubmit="salvarNovaAbaCategoria(event)">
-            <label for="nova-aba">Aba (Existente ou Nova):</label>
-            <input type="text" id="nova-aba" list="lista-abas-existentes" placeholder="Ex: Acessórios para Pets ou Cães" required>
-            <datalist id="lista-abas-existentes">
-                <?php foreach ($abasCadastradas as $abaItem): ?>
-                    <option value="<?= htmlspecialchars($abaItem) ?>">
-                <?php endforeach; ?>
-            </datalist>
+            
+            <div style="margin-bottom: 15px; padding: 12px; background: #f8f9fa; border-radius: 6px; border: 1px solid #ddd;">
+                <label style="display: inline-flex; align-items: center; gap: 5px; margin-top: 0; cursor: pointer;">
+                    <input type="radio" name="modo_aba" value="existente" checked onchange="alternarModoAba()" style="width: auto; margin: 0; accent-color: #8e44ad;"> 
+                    Adicionar em Aba Existente
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 5px; margin-top: 10px; cursor: pointer;">
+                    <input type="radio" name="modo_aba" value="nova" onchange="alternarModoAba()" style="width: auto; margin: 0; accent-color: #8e44ad;"> 
+                    Criar Nova Aba
+                </label>
+            </div>
 
-            <label for="nova-categoria">Nome da Categoria (dentro da Aba selecionada):</label>
-            <input type="text" id="nova-categoria" placeholder="Ex: Arranhadores, Brinquedos, Premier..." required>
+            <div id="bloco-aba-existente">
+                <label for="aba-existente-select">Selecione a Aba:</label>
+                <select id="aba-existente-select" required>
+                    <option value="" disabled selected>Selecione onde a categoria ficará...</option>
+                    <?php foreach ($abasCadastradas as $abaItem): ?>
+                        <option value="<?= htmlspecialchars($abaItem) ?>"><?= htmlspecialchars($abaItem) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
 
-            <button type="submit" class="btn-salvar" style="background-color: #8e44ad;">💾 Salvar Nova Categoria</button>
+            <div id="bloco-aba-nova" style="display: none;">
+                <label for="nova-aba-input">Nome da Nova Aba:</label>
+                <input type="text" id="nova-aba-input" placeholder="Ex: Répteis, Promoções, etc.">
+            </div>
+
+            <label for="nova-categoria">Nome da Nova Categoria:</label>
+            <input type="text" id="nova-categoria" placeholder="Ex: Arranhadores, Brinquedos..." required>
+
+            <button type="submit" class="btn-salvar" style="background-color: #8e44ad;">💾 Salvar Categoria</button>
         </form>
     </div>
 </div>
 
-<!-- Modal de Edição de Produtos (COM CAMPOS DA TABELA DETALHES_PRODUTOS) -->
+<!-- MODAL EXCLUSIVO DE GESTÃO DE FOTOS -->
+<div id="modal-fotos" class="modal-overlay" onclick="fecharModalFotos()">
+    <div class="modal-content admin-modal" onclick="event.stopPropagation()">
+        <span class="fechar-modal" onclick="fecharModalFotos()">&times;</span>
+        <h3 style="margin-bottom: 5px; color: #3498db; margin-top: 0;">🖼️ Gestão de Imagens</h3>
+        <p id="modal-fotos-produto-nome" style="margin-top: 0; font-size: 14px; font-weight: bold; color: #555;"></p>
+        
+        <form action="salvar_fotos_produto.php" method="POST" enctype="multipart/form-data">
+            <input type="hidden" name="id" id="modal-fotos-id">
+
+            <div class="secao-titulo-modal" style="color: #3498db;">⭐ Foto de Capa (Principal)</div>
+            <div style="display: flex; align-items: center; gap: 15px; margin-top: 10px;">
+                <img id="modal-fotos-capa-preview" src="" style="width: 80px; height: 80px; object-fit: contain; border: 1px solid #ddd; border-radius: 6px; background: #fafafa;" onerror="this.src='../img/Logo.png'">
+                <div style="flex: 1;">
+                    <label style="margin-top: 0;">Alterar Foto de Capa:</label>
+                    <input type="file" name="img_capa" accept="image/*" style="font-size: 13px;">
+                </div>
+            </div>
+
+            <div class="secao-titulo-modal" style="color: #3498db; margin-top: 25px;">🖼️ Fotos Adicionais da Galeria</div>
+            
+            <div id="container-fotos-galeria" class="galeria-modal-grid">
+                <!-- Fotos carregadas dinamicamente via JS -->
+            </div>
+
+            <label style="margin-top: 15px;">Adicionar Novas Fotos à Galeria:</label>
+            <input type="file" name="novas_galeria[]" accept="image/*" multiple style="font-size: 13px;">
+
+            <button type="submit" class="btn-salvar" style="background-color: #3498db;">💾 Salvar Alterações nas Fotos</button>
+        </form>
+    </div>
+</div>
+
+<!-- Modal de Edição de Produtos (COM CAMPOS FISCAIS NFE E ESPECIFICAÇÕES) -->
 <div id="modal-edicao" class="modal-overlay" onclick="fecharModalEdicao()">
     <div class="modal-content admin-modal" onclick="event.stopPropagation()">
         <span class="fechar-modal" onclick="fecharModalEdicao()">&times;</span>
@@ -325,6 +424,29 @@ while ($row = $stmtMapa->fetch(PDO::FETCH_ASSOC)) {
                 <option value="1">⭐ Sim (Exibir em Promoção)</option>
             </select>
 
+            <!-- 🧾 INFORMAÇÕES FISCAIS (NF-e) -->
+            <div class="secao-titulo-modal">🧾 Informações Fiscais (Emissão de Nota Fiscal)</div>
+            <div style="display: flex; gap: 10px;">
+                <div class="form-group">
+    <label>Código de Barras (GTIN/EAN):</label>
+    <input type="text" name="codigo_barras" placeholder="Ex: 7891234567890 ou deixe em branco para SEM GTIN" maxlength="14">
+</div>
+                <div style="flex: 1;">
+                    <label for="edit-ncm">NCM (8 dígitos):</label>
+                    <input type="text" name="ncm" id="edit-ncm" placeholder="Ex: 23091000" maxlength="10">
+                </div>
+                <div style="flex: 1;">
+                    <label for="edit-cest">CEST (Opcional):</label>
+                    <input type="text" name="cest" id="edit-cest" placeholder="Ex: 28.061.00" maxlength="10">
+                </div>
+            </div>
+            <label for="edit-origem">Origem da Mercadoria:</label>
+            <select name="origem_mercadoria" id="edit-origem">
+                <option value="0">0 - Nacional (Exceto as indicadas nas pats. 3, 4, 5 e 8)</option>
+                <option value="1">1 - Estrangeira - Importação direta</option>
+                <option value="2">2 - Estrangeira - Adquirida no mercado interno</option>
+            </select>
+
             <div class="secao-titulo-modal">📋 Especificações Técnicas (Tabela Detalhes Produtos)</div>
 
             <div style="display: flex; gap: 10px;">
@@ -344,10 +466,10 @@ while ($row = $stmtMapa->fetch(PDO::FETCH_ASSOC)) {
             <label for="edit-caracteristicas">Características Adicionais / Descrição:</label>
             <textarea name="caracteristicas" id="edit-caracteristicas" placeholder="Especificações completas do produto..."></textarea>
 
-            <div class="secao-titulo-modal">🖼️ Imagem</div>
+            <div class="secao-titulo-modal">🖼️ Imagem Principal (Capa)</div>
             <label for="edit-img">Alterar Imagem do Produto:</label>
             <div style="display: flex; align-items: center; gap: 12px; margin-top: 5px;">
-                <img id="edit-img-preview" src="" class="img-preview-box" alt="Preview">
+                <img id="edit-img-preview" src="" class="img-preview-box" alt="Preview" onerror="this.src='../img/Logo.png'">
                 <input type="file" name="img" id="edit-img" accept="image/*" style="font-size: 12px;">
             </div>
 
@@ -357,7 +479,48 @@ while ($row = $stmtMapa->fetch(PDO::FETCH_ASSOC)) {
 </div>
 
 <script>
+// FUNÇÃO GLOBAL DE TOAST NOTIFICATION
+function mostrarToastAdmin(mensagem, tipo = 'sucesso') {
+    let container = document.getElementById('toast-container');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'toast-container';
+        document.body.appendChild(container);
+    }
+    const toast = document.createElement('div');
+    toast.className = `toast-msg ${tipo === 'erro' ? 'erro' : ''}`;
+    toast.innerText = mensagem;
+    container.appendChild(toast);
+    
+    requestAnimationFrame(() => {
+        toast.classList.add('show');
+    });
+    
+    setTimeout(() => {
+        toast.classList.remove('show');
+        setTimeout(() => toast.remove(), 400);
+    }, 3000);
+}
+
 const categoriasPorAba = <?= json_encode($mapaAbaCat, JSON_UNESCAPED_UNICODE); ?>;
+
+function alternarModoAba() {
+    const modo = document.querySelector('input[name="modo_aba"]:checked').value;
+    const selectExistente = document.getElementById('aba-existente-select');
+    const inputNova = document.getElementById('nova-aba-input');
+    
+    if (modo === 'existente') {
+        document.getElementById('bloco-aba-existente').style.display = 'block';
+        document.getElementById('bloco-aba-nova').style.display = 'none';
+        selectExistente.required = true;
+        inputNova.required = false;
+    } else {
+        document.getElementById('bloco-aba-existente').style.display = 'none';
+        document.getElementById('bloco-aba-nova').style.display = 'block';
+        selectExistente.required = false;
+        inputNova.required = true;
+    }
+}
 
 function abrirModalNovaCategoria() {
     document.getElementById('modal-nova-categoria').style.display = 'flex';
@@ -369,8 +532,14 @@ function fecharModalNovaCategoria() {
 
 function salvarNovaAbaCategoria(event) {
     event.preventDefault();
-    const aba = document.getElementById('nova-aba').value.trim();
+    const modo = document.querySelector('input[name="modo_aba"]:checked').value;
+    let aba = modo === 'existente' ? document.getElementById('aba-existente-select').value.trim() : document.getElementById('nova-aba-input').value.trim();
     const categoria = document.getElementById('nova-categoria').value.trim();
+
+    if(!aba || !categoria) {
+        mostrarToastAdmin('Por favor, informe a Aba e a Categoria.', 'erro');
+        return;
+    }
 
     fetch('salvar_categoria.php', {
         method: 'POST',
@@ -380,13 +549,69 @@ function salvarNovaAbaCategoria(event) {
     .then(res => res.json())
     .then(data => {
         if (data.sucesso) {
-            alert('Aba e Categoria criadas com sucesso!');
-            location.reload();
+            fecharModalNovaCategoria(); 
+            mostrarToastAdmin('Aba/Categoria criada com sucesso!', 'sucesso');
+            setTimeout(() => location.reload(), 1500); 
         } else {
-            alert('Erro: ' + data.erro);
+            mostrarToastAdmin('Erro: ' + data.erro, 'erro');
         }
     })
-    .catch(() => alert('Erro de conexão com o servidor.'));
+    .catch(() => mostrarToastAdmin('Erro de conexão com o servidor.', 'erro'));
+}
+
+/* LÓGICA DO MODAL EXCLUSIVO DE FOTOS */
+function abrirModalFotos(id, nomeProduto, capaUrl) {
+    document.getElementById('modal-fotos-id').value = id;
+    document.getElementById('modal-fotos-produto-nome').innerText = nomeProduto;
+    document.getElementById('modal-fotos-capa-preview').src = capaUrl;
+    
+    const containerGaleria = document.getElementById('container-fotos-galeria');
+    containerGaleria.innerHTML = '<span style="font-size:12px; color:#888;">Carregando galeria...</span>';
+    
+    // Busca fotos da galeria via AJAX
+    fetch('buscar_fotos_galeria.php?id=' + id)
+        .then(res => res.json())
+        .then(data => {
+            containerGaleria.innerHTML = '';
+            if (data.sucesso && data.fotos.length > 0) {
+                data.fotos.forEach(foto => {
+                    const box = document.createElement('div');
+                    box.className = 'thumb-modal-box';
+                    box.id = 'foto-gal-modal-' + foto.id;
+                    box.innerHTML = `
+                        <img src="../img/${foto.imagem}" onerror="this.src='../img/Logo.png'">
+                        <button type="button" class="btn-del-foto-modal" onclick="apagarFotoModal(${foto.id})">×</button>
+                    `;
+                    containerGaleria.appendChild(box);
+                });
+            } else {
+                containerGaleria.innerHTML = '<span style="font-size:12px; color:#999; font-style:italic;">Nenhuma foto adicional cadastrada nesta galeria.</span>';
+            }
+        })
+        .catch(() => {
+            containerGaleria.innerHTML = '<span style="font-size:12px; color:#e74c3c;">Erro ao carregar fotos.</span>';
+        });
+
+    document.getElementById('modal-fotos').style.display = 'flex';
+}
+
+function fecharModalFotos() {
+    document.getElementById('modal-fotos').style.display = 'none';
+}
+
+function apagarFotoModal(idFoto) {
+    fetch('remover_foto_galeria.php?id=' + idFoto)
+        .then(res => res.json())
+        .then(data => {
+            if (data.sucesso) {
+                const el = document.getElementById('foto-gal-modal-' + idFoto);
+                if (el) el.remove();
+                mostrarToastAdmin('Foto removida com sucesso!');
+            } else {
+                mostrarToastAdmin('Erro ao remover foto.', 'erro');
+            }
+        })
+        .catch(() => mostrarToastAdmin('Erro de conexão.', 'erro'));
 }
 
 function atualizarCategoriasPorAba(categoriaSelecionada = null) {
@@ -489,7 +714,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
-function abrirModalEdicao(id, name, category, aba, price, estoque, unidade, img, highlight, peso_quantidade, sabor, indicacoes, caracteristicas) {
+function abrirModalEdicao(id, name, category, aba, price, estoque, unidade, imgUrl, highlight, peso_quantidade, sabor, indicacoes, caracteristicas, ncm, cest, origem) {
     document.getElementById('edit-id').value = id;
     document.getElementById('edit-name').value = name;
     
@@ -504,15 +729,18 @@ function abrirModalEdicao(id, name, category, aba, price, estoque, unidade, img,
     document.getElementById('edit-unidade').value = unidade;
     document.getElementById('edit-highlight').value = highlight ? "1" : "0";
 
-    // Preenchendo os atributos da tabela detalhes_produtos
+    document.getElementById('edit-ncm').value = ncm || '';
+    document.getElementById('edit-cest').value = cest || '';
+    document.getElementById('edit-origem').value = origem !== undefined ? origem : '0';
+
     document.getElementById('edit-peso-quantidade').value = peso_quantidade || '';
     document.getElementById('edit-sabor').value = sabor || '';
     document.getElementById('edit-indicacoes').value = indicacoes || '';
     document.getElementById('edit-caracteristicas').value = caracteristicas || '';
 
     const imgPreview = document.getElementById('edit-img-preview');
-    if (img && img.trim() !== '') {
-        imgPreview.src = '../img/' + img;
+    if (imgUrl && imgUrl.trim() !== '') {
+        imgPreview.src = imgUrl;
     } else {
         imgPreview.src = '../img/Logo.png';
     }
@@ -523,7 +751,80 @@ function abrirModalEdicao(id, name, category, aba, price, estoque, unidade, img,
 function fecharModalEdicao() {
     document.getElementById('modal-edicao').style.display = 'none';
 }
-</script>
 
+function abrirModalBannerMarcas() {
+    document.getElementById('modal-banner-marcas').style.display = 'flex';
+}
+
+function fecharModalBannerMarcas() {
+    document.getElementById('modal-banner-marcas').style.display = 'none';
+}
+</script>
+<!-- MODAL DE GESTÃO DE BANNER E MARCAS -->
+<div id="modal-banner-marcas" class="modal-overlay" onclick="fecharModalBannerMarcas()">
+    <div class="modal-content admin-modal" onclick="event.stopPropagation()" style="max-width: 600px;">
+        <span class="fechar-modal" onclick="fecharModalBannerMarcas()">&times;</span>
+        <h3 style="margin-bottom: 15px; color: #2980b9; margin-top: 0;">🖼️ Gerenciar Banner e Marcas do Site</h3>
+        
+        <!-- Seção do Banner -->
+        <div class="secao-titulo-modal" style="color: #2980b9;">📢 Banner Principal da Página Inicial</div>
+        <div style="display: flex; align-items: center; gap: 15px; margin-top: 10px; background: #f8f9fa; padding: 10px; border-radius: 6px;">
+            <img src="../img/banner.jpg" style="width: 150px; height: 60px; object-fit: cover; border: 1px solid #ddd; border-radius: 4px;" onerror="this.src='../img/Logo.png'">
+            <div style="flex: 1;">
+                <form action="salvar_banner_marcas.php" method="POST" enctype="multipart/form-data">
+                    <input type="hidden" name="acao" value="upload">
+                    <input type="hidden" name="tipo" value="banner">
+                    <label style="margin-top: 0; font-size: 12px;">Alterar / Enviar Banner:</label>
+                    <input type="file" name="nova_imagem" accept="image/*" required style="font-size: 12px; margin-bottom: 5px;">
+                    <button type="submit" class="btn-novo" style="padding: 6px 12px; font-size: 12px; background: #2980b9;">Atualizar Banner</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Seção da Marca 1 -->
+        <div class="secao-titulo-modal" style="color: #2980b9; margin-top: 20px;">🏷️ Marca 1 (Cabeçalho)</div>
+        <div style="display: flex; align-items: center; gap: 15px; margin-top: 10px; background: #f8f9fa; padding: 10px; border-radius: 6px;">
+            <img src="../img/marca1.png" style="width: 60px; height: 60px; object-fit: contain; border: 1px solid #ddd; border-radius: 4px; background: #fff;" onerror="this.src='../img/Logo.png'">
+            <div style="flex: 1;">
+                <form action="salvar_banner_marcas.php" method="POST" enctype="multipart/form-data">
+                    <input type="hidden" name="acao" value="upload">
+                    <input type="hidden" name="tipo" value="marca1">
+                    <label style="margin-top: 0; font-size: 12px;">Alterar Marca 1 (Enviar PNG):</label>
+                    <input type="file" name="nova_imagem" accept="image/png, image/jpeg" required style="font-size: 12px; margin-bottom: 5px;">
+                    <button type="submit" class="btn-novo" style="padding: 6px 12px; font-size: 12px; background: #2980b9;">Salvar Marca 1</button>
+                </form>
+            </div>
+            <div>
+                <form action="salvar_banner_marcas.php" method="POST" onsubmit="return confirm('Deseja excluir a Marca 1?')">
+                    <input type="hidden" name="acao" value="excluir">
+                    <input type="hidden" name="alvo" value="marca1.png">
+                    <button type="submit" class="btn-excluir" style="padding: 6px 10px; font-size: 12px;">Excluir</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Seção da Marca 2 -->
+        <div class="secao-titulo-modal" style="color: #2980b9; margin-top: 20px;">🏷️ Marca 2 (Cabeçalho)</div>
+        <div style="display: flex; align-items: center; gap: 15px; margin-top: 10px; background: #f8f9fa; padding: 10px; border-radius: 6px;">
+            <img src="../img/marca2.png" style="width: 60px; height: 60px; object-fit: contain; border: 1px solid #ddd; border-radius: 4px; background: #fff;" onerror="this.src='../img/Logo.png'">
+            <div style="flex: 1;">
+                <form action="salvar_banner_marcas.php" method="POST" enctype="multipart/form-data">
+                    <input type="hidden" name="acao" value="upload">
+                    <input type="hidden" name="tipo" value="marca2">
+                    <label style="margin-top: 0; font-size: 12px;">Alterar Marca 2 (Enviar PNG):</label>
+                    <input type="file" name="nova_imagem" accept="image/png, image/jpeg" required style="font-size: 12px; margin-bottom: 5px;">
+                    <button type="submit" class="btn-novo" style="padding: 6px 12px; font-size: 12px; background: #2980b9;">Salvar Marca 2</button>
+                </form>
+            </div>
+            <div>
+                <form action="salvar_banner_marcas.php" method="POST" onsubmit="return confirm('Deseja excluir a Marca 2?')">
+                    <input type="hidden" name="acao" value="excluir">
+                    <input type="hidden" name="alvo" value="marca2.png">
+                    <button type="submit" class="btn-excluir" style="padding: 6px 10px; font-size: 12px;">Excluir</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
 </body>
 </html>

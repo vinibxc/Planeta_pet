@@ -3,12 +3,15 @@
 // =======================================================
 
 const numeroWhatsApp = "5573982560240";
-let categoriaAtual = 'PaginaInicial'; 
+// Deteção inteligente: se a '#secao-home' não existir, significa que estamos no catalogo.html e ele carrega "Todas" automaticamente
+let categoriaAtual = document.getElementById('secao-home') ? 'PaginaInicial' : 'Todas'; 
 let products = [];
 let carrinho = [];
 let cupomAplicado = null;
-let freteGratisAtivo = false; // Substitui a variável descontoPercentual antiga
-const TAXA_ENTREGA_PADRAO = 7.00; // tornar dinamico dps, de acordo com o endereço
+let freteGratisAtivo = false; 
+const TAXA_ENTREGA_PADRAO = 7.00; 
+let fotosModalAtuais = [];
+let indiceFotoAtual = 0;
 
 function carregarProdutosDoBanco() {
     fetch('api_produtos.php')
@@ -18,7 +21,7 @@ function carregarProdutosDoBanco() {
         })
         .then(dados => {
             products = dados;
-            renderizarMenuNavegacaoDinamico(); // <--- Adicionado aqui
+            renderizarMenuNavegacaoDinamico(); 
             renderProducts();
             iniciarMostruarioAleatorio();
             recuperarCarrinho();
@@ -30,6 +33,7 @@ function carregarProdutosDoBanco() {
 }
 
 carregarProdutosDoBanco();
+
 document.addEventListener("DOMContentLoaded", function() {
     const clienteSalvo = localStorage.getItem('clienteLogado');
     const btnPerfil = document.getElementById('btn-perfil-topo') || document.getElementById('btn-perfil');
@@ -37,17 +41,12 @@ document.addEventListener("DOMContentLoaded", function() {
 
     if (clienteSalvo && btnPerfil && spanNome) {
         const cliente = JSON.parse(clienteSalvo);
-        // Pega apenas o primeiro nome do usuário
         const primeiroNome = cliente.nome.split(' ')[0];
-        
-        // Atualiza o texto do botão com o nome do usuário
         spanNome.innerText = primeiroNome;
-        
-        // Altera o destino do clique para a página da conta
         btnPerfil.href = 'minha_conta.html';
         btnPerfil.title = 'Gerenciar Minha Conta e Pedidos';
     }
-})
+});
 
 function filtrarCategoria(categoriaEscolhida, botaoClicado) {
     categoriaAtual = categoriaEscolhida;
@@ -71,41 +70,62 @@ function renderProducts(filterText = "") {
     const secaoHome = document.getElementById('secao-home'); 
     const secaoCatalogo = document.getElementById('secao-catalogo'); 
 
-    if (!catalogContainer) return;
-
-    catalogContainer.innerHTML = "";
+    // 1. Limpezas seguras de HTML (não usamos "return" aqui para não travar a página inicial)
+    if (catalogContainer) catalogContainer.innerHTML = "";
     if (carouselContainer) carouselContainer.innerHTML = "";
     if (destaquesContainer) destaquesContainer.innerHTML = "";
 
-    // 1. Tela Inicial
+    // === LÓGICA DA PÁGINA INICIAL ===
     if (categoriaAtual === 'PaginaInicial' && filterText === "") {
         if (secaoHome) secaoHome.style.display = 'block';
         if (secaoCatalogo) secaoCatalogo.style.display = 'none';
         if (carouselSection) carouselSection.style.display = 'block';
         if (mostruarioInfinito) mostruarioInfinito.style.display = 'block';
 
-        const produtosDestaque = products.filter(p => p.highlight === true || p.highlight === 1 || p.highlight === "1");
-        if (destaquesContainer && produtosDestaque.length > 0) {
-            produtosDestaque.forEach(product => {
-                destaquesContainer.innerHTML += criarCardProduto(product);
-            });
+        // Filtro robusto para promoções
+        const produtosDestaque = products.filter(p => {
+            const chavesDestaque = ['highlight', 'destaque', 'promocao', 'oferta', 'is_highlight'];
+            for (let chave of chavesDestaque) {
+                if (
+                    p[chave] == 1 || 
+                    p[chave] === true || 
+                    String(p[chave]).toLowerCase() === "true" ||
+                    String(p[chave]).toLowerCase() === "on" ||
+                    String(p[chave]).toLowerCase() === "sim"
+                ) {
+                    return true;
+                }
+            }
+            return false;
+        });
+
+        // Injeta os destaques sem duplicar
+        if (destaquesContainer) {
+            if (produtosDestaque.length > 0) {
+                produtosDestaque.forEach(product => {
+                    destaquesContainer.innerHTML += criarCardProduto(product);
+                });
+            } else {
+                destaquesContainer.innerHTML = "<p style='text-align:center; width:100%; grid-column: 1 / -1; color:#666; font-size: 16px;'>Não temos promoções ativas no momento. Fique de olho, novidades em breve!</p>";
+            }
         }
         return; 
     }
 
-    // 2. Tela de Catálogo
+    // === LÓGICA DO CATÁLOGO DE PRODUTOS ===
     if (secaoHome) secaoHome.style.display = 'none';
     if (secaoCatalogo) secaoCatalogo.style.display = 'block';
     if (carouselSection) carouselSection.style.display = 'none';
     if (mostruarioInfinito) mostruarioInfinito.style.display = 'none';
 
-    // Filtra por Aba / Categoria
+    // Aqui sim, se não houver aba de catálogo, paramos a execução
+    if (!catalogContainer) return;
+
     let produtosVisiveis = products.filter(product => {
         const abaDoProduto = product.aba || 'Geral';
         return (categoriaAtual === 'Todas') || (abaDoProduto === categoriaAtual);
     });
 
-    // DINÂMICO: Descobre automaticamente todas as marcas/categorias presentes nos produtos filtrados
     const categoriasDinamicas = [...new Set(produtosVisiveis.map(p => p.category).filter(Boolean))].sort();
 
     categoriasDinamicas.forEach(categoria => {
@@ -137,30 +157,20 @@ function renderizarMenuNavegacaoDinamico() {
     const listaAbasContainer = document.querySelector('.lista-abas');
     if (!listaAbasContainer || !products || products.length === 0) return;
 
-    // 1. Descobre todas as Abas cadastradas no banco de forma única
     const abasExistentes = [...new Set(products.map(p => p.aba || 'Geral').filter(Boolean))].sort();
 
-    // Inicia com o botão "Ver Todos"
-    let htmlMenu = `
-        <li class="item-aba-todas">
-            <a href="#" onclick="filtrarCategoria('Todas', this); fecharDropdownsMobile(); return false;">
-                📦 Ver Todos os Produtos
-            </a>
-        </li>
-    `;
+    let htmlMenu = ''; // O "Ver Todos os Produtos" foi removido daqui pois agora é um botão próprio na barra.
 
-    // 2. Constrói o HTML de cada Aba e suas Subcategorias/Marcas
     abasExistentes.forEach(aba => {
         const produtosDaAba = products.filter(p => (p.aba || 'Geral') === aba);
         const marcasDaAba = [...new Set(produtosDaAba.map(p => p.category).filter(Boolean))].sort();
-
         const abaEscapada = aba.replace(/'/g, "\\'");
 
         htmlMenu += `
             <li class="item-aba-has-sub" data-aba="${aba}">
-                <div class="aba-header">
-                    <a href="#" class="link-aba-title" onclick="filtrarCategoria('${abaEscapada}', this); fecharDropdownsMobile(); return false;">${aba}</a>
-                    <span class="seta-sub" onclick="toggleSubmenuMobile(this, event)">▸</span>
+                <div class="aba-header" onclick="toggleSubmenuAba(this, event)">
+                    <a href="#" class="link-aba-title" onclick="filtrarCategoria('${abaEscapada}', this); fecharDropdowns(); return false;">${aba}</a>
+                    <span class="seta-sub">▸</span>
                 </div>
                 <div class="dropdown-menu-nivel2">
         `;
@@ -168,7 +178,7 @@ function renderizarMenuNavegacaoDinamico() {
         if (marcasDaAba.length > 0) {
             marcasDaAba.forEach(marca => {
                 const marcaEscapada = marca.replace(/'/g, "\\'");
-                htmlMenu += `<a href="#" onclick="filtrarCategoriaEMarca('${abaEscapada}', '${marcaEscapada}'); fecharDropdownsMobile(); return false;">${marca}</a>`;
+                htmlMenu += `<a href="#" onclick="filtrarCategoriaEMarca('${abaEscapada}', '${marcaEscapada}'); fecharDropdowns(); return false;">${marca}</a>`;
             });
         } else {
             htmlMenu += `<span style="padding: 8px 15px; color: #888; font-size: 12px; display: block;">Todas as opções</span>`;
@@ -234,7 +244,6 @@ function iniciarMostruarioAleatorio() {
     track.innerHTML = itensAleatorios.map(product => {
         const imagemOriginal = product.image || product.img || 'default.png';
         const imgPath = (imagemOriginal.startsWith('http://') || imagemOriginal.startsWith('https://')) ? imagemOriginal : `img/${imagemOriginal}`;
-        const nomeSeguro = product.name.replace(/'/g, "\\'");
         const estoque = parseInt(product.estoque) || 0;
         const opacidade = estoque > 0 ? '' : 'opacity: 0.65;';
         const avisoFalta = estoque > 0 ? '' : '<div style="color: #e74c3c; font-size: 11px; font-weight:bold; margin-top:3px; text-align:center;">❌ Em falta</div>';
@@ -273,19 +282,107 @@ function iniciarMostruarioAleatorio() {
     });
 }
 
+function formatarCaminhoImagem(nomeImg) {
+    if (!nomeImg) return 'img/Logo.png';
+    nomeImg = String(nomeImg).trim();
+    if (nomeImg.startsWith('http://') || nomeImg.startsWith('https://')) return nomeImg;
+    if (nomeImg.startsWith('img/')) return nomeImg;
+    if (nomeImg.startsWith('../img/')) return nomeImg.replace('../', '');
+    return `img/${nomeImg.replace(/^\/+/, '')}`;
+}
+
+function selecionarFotoPorIndice(index) {
+    if (fotosModalAtuais.length === 0) return;
+    
+    if (index < 0) {
+        indiceFotoAtual = fotosModalAtuais.length - 1;
+    } else if (index >= fotosModalAtuais.length) {
+        indiceFotoAtual = 0;
+    } else {
+        indiceFotoAtual = index;
+    }
+
+    const fotoPath = fotosModalAtuais[indiceFotoAtual];
+    const modalImg = document.getElementById('modal-img');
+    if (modalImg) modalImg.src = fotoPath;
+
+    const thumbs = document.querySelectorAll('.modal-thumb-item');
+    thumbs.forEach((t, i) => {
+        if (i === indiceFotoAtual) {
+            t.classList.add('ativo');
+        } else {
+            t.classList.remove('ativo');
+        }
+    });
+}
+
+function navegarFotoModal(direcao) {
+    selecionarFotoPorIndice(indiceFotoAtual + direcao);
+}
+
 function abrirModalProduto(id) {
     const product = products.find(p => p.id == id);
     if (!product) return;
 
-    const imagemOriginal = product.image || product.img || 'default.png';
-    const imgPath = (imagemOriginal.startsWith('http://') || imagemOriginal.startsWith('https://')) ? imagemOriginal : `img/${imagemOriginal}`;
+    const imgCapa = product.image || product.img || 'default.png';
+    const imgPathCapa = formatarCaminhoImagem(imgCapa);
     const nome = product.name;
     const preco = parseFloat(product.price);
     const estoque = parseInt(product.estoque) || 0;
 
-    document.getElementById('modal-img').src = imgPath;
+    fotosModalAtuais = [];
+    if (imgCapa && imgCapa !== 'default.png') {
+        fotosModalAtuais.push(imgPathCapa);
+    }
+
+    const fotosAdicionais = product.galeria || product.fotos || product.imagens || [];
+    fotosAdicionais.forEach(f => {
+        const nomeFoto = (typeof f === 'object' && f !== null) ? f.imagem : f;
+        if (nomeFoto) {
+            const pathFoto = formatarCaminhoImagem(nomeFoto);
+            if (!fotosModalAtuais.includes(pathFoto)) {
+                fotosModalAtuais.push(pathFoto);
+            }
+        }
+    });
+
+    if (fotosModalAtuais.length === 0) {
+        fotosModalAtuais.push('img/Logo.png');
+    }
+
+    indiceFotoAtual = 0;
+    document.getElementById('modal-img').src = fotosModalAtuais[0];
     document.getElementById('modal-titulo').innerText = nome;
     document.getElementById('modal-preco').innerText = 'R$ ' + preco.toFixed(2).replace('.', ',');
+
+    const modalGaleria = document.getElementById('modal-galeria');
+    const btnPrev = document.getElementById('btn-seta-prev');
+    const btnNext = document.getElementById('btn-seta-next');
+
+    if (fotosModalAtuais.length > 1) {
+        if (btnPrev) btnPrev.style.display = 'flex';
+        if (btnNext) btnNext.style.display = 'flex';
+        
+        if (modalGaleria) {
+            modalGaleria.innerHTML = '';
+            modalGaleria.style.display = 'flex';
+            
+            fotosModalAtuais.forEach((fotoPath, idx) => {
+                const thumb = document.createElement('img');
+                thumb.src = fotoPath;
+                thumb.className = 'modal-thumb-item' + (idx === 0 ? ' ativo' : '');
+                thumb.onerror = function() { this.src = 'img/Logo.png'; };
+                thumb.onclick = function() {
+                    selecionarFotoPorIndice(idx);
+                };
+                modalGaleria.appendChild(thumb);
+            });
+        }
+    } else {
+        if (btnPrev) btnPrev.style.display = 'none';
+        if (btnNext) btnNext.style.display = 'none';
+        if (modalGaleria) modalGaleria.style.display = 'none';
+    }
 
     const divDetalhes = document.getElementById('modal-detalhes');
     const pPeso = document.getElementById('modal-peso');
@@ -296,13 +393,13 @@ function abrirModalProduto(id) {
     let temAlgumDetalhe = false;
 
     if (product.peso_quantidade && String(product.peso_quantidade).trim() !== '') {
-        let pesoTexto = String(product.peso_quantidade).trim();
-        pPeso.querySelector('span').innerText = pesoTexto;
+        pPeso.querySelector('span').innerText = String(product.peso_quantidade).trim();
         pPeso.style.display = 'block';
         temAlgumDetalhe = true;
     } else {
         pPeso.style.display = 'none';
     }
+    
     if (product.sabor && product.sabor.trim() !== '') {
         pSabor.querySelector('span').innerText = product.sabor;
         pSabor.style.display = 'block';
@@ -340,7 +437,7 @@ function abrirModalProduto(id) {
         
         containerBotoes.innerHTML = `
             <div class="botoes-acao-card">
-                <button class="btn-comprar-card" onclick="adicionarAoCarrinho('${nomeSeguro}', ${preco}, ${estoque}, '${imgPath}'); fecharModalProduto();">Comprar</button>
+                <button class="btn-comprar-card" onclick="adicionarAoCarrinho('${nomeSeguro}', ${preco}, ${estoque}, '${imgPathCapa}'); fecharModalProduto();">Comprar</button>
                 <a href="${linkWhatsapp}" target="_blank" class="btn-whatsapp-card" title="Tirar Dúvidas">💬</a>
             </div>
         `;
@@ -468,22 +565,30 @@ function fecharCarrinho() {
 }
 
 function avancarParaEtapa(etapa) {
-    // Esconde todas as etapas
+    if (etapa > 1) {
+        const clienteSalvo = localStorage.getItem('clienteLogado');
+        if (!clienteSalvo) {
+             mostrarNotificacao('Faça login ou cadastre-se para finalizar sua compra!', 'aviso');
+             setTimeout(() => {
+                 fecharCarrinho();
+                 abrirAuthModal();
+             }, 1000);
+             return; 
+        }
+    }
+
     document.getElementById('checkout-etapa-1').style.display = 'none';
     document.getElementById('checkout-etapa-2').style.display = 'none';
     document.getElementById('checkout-etapa-3').style.display = 'none';
     
-    // Mostra a etapa selecionada
     document.getElementById('checkout-etapa-' + etapa).style.display = 'block';
 
-    // Dispara as funções de carregamento específicas de cada etapa
     if (etapa === 2) {
-        carregarEnderecosCliente(); // Carrega os endereços ou a opção de retirada no balcão
+        carregarEnderecosCliente(); 
     } else if (etapa === 3) {
-        montarResumoPedido(); // Monta o resumo com produtos, frete, descontos e endereço escolhido
+        montarResumoPedido(); 
     }
 
-    // Atualiza a barra de progresso e os emblemas visuais
     const barraFill = document.getElementById('checkout-progress-fill');
     const badge1 = document.getElementById('step-indicator-1');
     const badge2 = document.getElementById('step-indicator-2');
@@ -511,8 +616,6 @@ function avancarParaEtapa(etapa) {
 function aplicarCupom() {
     const codigo = document.getElementById('input-cupom').value.trim().toUpperCase();
     const msg = document.getElementById('mensagem-cupom');
-    
-    // Lista de cupons que dão frete grátis
     const cuponsFreteGratis = ["FRETEGRATIS", "PLANETAOFF"];
 
     if (cuponsFreteGratis.includes(codigo)) {
@@ -530,8 +633,9 @@ function aplicarCupom() {
     }
     
     atualizarInterfaceCarrinho();
-    montarResumoPedido(); // Atualiza os valores da Etapa 3 imediatamente
+    montarResumoPedido(); 
 }
+
 function atualizarInterfaceCarrinho() {
     const lista = document.getElementById('lista-carrinho');
     const contador = document.getElementById('contador-carrinho');
@@ -572,7 +676,6 @@ function atualizarInterfaceCarrinho() {
         }
     }
 
-    // Mostra selo de Frete Grátis na Etapa 1 se o cupom estiver ativo
     if (freteGratisAtivo && linhaDesconto) {
         linhaDesconto.style.display = 'block';
         linhaDesconto.innerHTML = `<span style="color:#2e8b57; font-weight: bold;">🎁 Cupom de Frete Grátis Ativado!</span>`;
@@ -599,7 +702,6 @@ function carregarEnderecosCliente() {
         return;
     }
 
-    // CORREÇÃO: Calcula o subtotal sem depender de variáveis inexistentes
     const subtotal = carrinho.reduce((acc, item) => acc + (item.preco * item.quantidade), 0);
     const permiteEntrega = subtotal >= 50;
 
@@ -707,9 +809,6 @@ function excluirEndereco(id) {
     }
 }
 
-// ----------------------------------------------------
-// NOVA FUNÇÃO: Montar Resumo de Pedido (Com Taxa e Descontos)
-// ----------------------------------------------------
 function montarResumoPedido() {
     const container = document.getElementById('resumo-pedido');
     if (!container) return;
@@ -717,10 +816,8 @@ function montarResumoPedido() {
     const radioSelecionado = document.querySelector('input[name="endereco_selecionado"]:checked');
     let enderecoFinal = radioSelecionado ? radioSelecionado.value : "Balcão / Retirada";
 
-    // 1. Calcula a taxa inicial
     let taxaFrete = (enderecoFinal === "Retirar no balcão" || enderecoFinal === "Balcão / Retirada") ? 0.00 : TAXA_ENTREGA_PADRAO;
     
-    // 2. Zera a taxa se o cupom estiver ativo
     let freteCortesia = false;
     if (freteGratisAtivo && taxaFrete > 0) {
         taxaFrete = 0.00;
@@ -737,7 +834,6 @@ function montarResumoPedido() {
     });
     htmlItens += '</ul>';
 
-    // Total agora é apenas Subtotal + Frete (que será zero se o cupom for usado)
     let totalFinal = subtotal + taxaFrete;
 
     let resumoHtml = `
@@ -798,80 +894,9 @@ function mudarMomentoPagamento(momento) {
     }
 }
 
-function verificarSeQuerCartaoSalvo(mostrar) {
-    const containerCartao = document.getElementById('container-cartao-checkout');
-    if (!containerCartao) return;
-    
-    if (mostrar) {
-        containerCartao.style.display = 'block';
-        carregarCartoesNoCheckout();
-    } else {
-        containerCartao.style.display = 'none';
-    }
-}
-
-function carregarCartoesNoCheckout() {
-    const clienteSalvo = localStorage.getItem('clienteLogado');
-    const selectCartao = document.getElementById('select-cartao-salvo');
-    
-    if (!clienteSalvo || !selectCartao) return;
-    
-    const cliente = JSON.parse(clienteSalvo);
-    const cartoes = JSON.parse(localStorage.getItem(`cartoes_cliente_${cliente.id}`)) || [];
-    
-    selectCartao.innerHTML = '<option value="">Selecione um cartão cadastrado...</option>';
-    
-    cartoes.forEach((cartao, index) => {
-        const finalCartao = cartao.numero.slice(-4);
-        const option = document.createElement('option');
-        option.value = index;
-        option.text = `💳 Cartão ${cartao.bandeira} (Final ${finalCartao}) - ${cartao.nome}`;
-        selectCartao.appendChild(option);
-    });
-}
-
-function toggleFormNovoCartaoCheckout(e) {
-    e.preventDefault();
-    const form = document.getElementById('form-novo-cartao-checkout');
-    if (form) form.style.display = form.style.display === 'none' ? 'block' : 'none';
-}
-
-function salvarCartaoDiretoCheckout() {
-    const clienteSalvo = localStorage.getItem('clienteLogado');
-    if (!clienteSalvo) return;
-    const cliente = JSON.parse(clienteSalvo);
-
-    const numero = document.getElementById('checkout-cartao-numero').value.trim();
-    const nome = document.getElementById('checkout-cartao-nome').value.trim();
-    const validade = document.getElementById('checkout-cartao-validade').value.trim();
-    const bandeira = document.getElementById('checkout-cartao-bandeira').value;
-
-    if (numero.length < 19 || !nome || validade.length < 5) {
-        mostrarNotificacao("Preencha todos os dados do cartão corretamente.", "aviso");
-        return;
-    }
-
-    const cartoes = JSON.parse(localStorage.getItem(`cartoes_cliente_${cliente.id}`)) || [];
-    cartoes.push({ numero, nome, validade, bandeira });
-    localStorage.setItem(`cartoes_cliente_${cliente.id}`, JSON.stringify(cartoes));
-    
-    mostrarNotificacao("Cartão salvo com sucesso!", "sucesso");
-    
-    document.querySelectorAll('#form-novo-cartao-checkout input').forEach(input => input.value = '');
-    const formNovo = document.getElementById('form-novo-cartao-checkout');
-    if (formNovo) formNovo.style.display = 'none';
-
-    carregarCartoesNoCheckout();
-    const selectCartao = document.getElementById('select-cartao-salvo');
-    if (selectCartao) selectCartao.selectedIndex = cartoes.length;
-}
-
 let linkWhatsappFinalizado = ""; 
 let pedidoAtualId = null;
 
-// ----------------------------------------------------
-// NOVA FUNÇÃO: Finalizar Pedido Computando as Variáveis Corretas
-// ----------------------------------------------------
 function finalizarPedidoFinal() {
     if (carrinho.length === 0) { mostrarNotificacao("O seu carrinho está vazio.", "aviso"); return; }
 
@@ -886,7 +911,7 @@ function finalizarPedidoFinal() {
         return;
     }
 
-   let pagamentoDescricao = "";
+    let pagamentoDescricao = "";
     if (radioMomento.value === 'agora') {
         if (radioMetodo.value === 'PIX') {
             pagamentoDescricao = "Pagar Agora: PIX";
@@ -897,14 +922,12 @@ function finalizarPedidoFinal() {
     }
 
     const observacoes = document.getElementById('cliente-obs') ? document.getElementById('cliente-obs').value.trim() : '';
-    
-  // NOVA MATEMÁTICA PARA FRETE GRÁTIS
     const subtotal = carrinho.reduce((acc, item) => acc + (item.preco * item.quantidade), 0);
     
     let taxaFrete = (enderecoFinal === "Retirar no balcão" || enderecoFinal === "Balcão / Retirada") ? 0.00 : TAXA_ENTREGA_PADRAO;
-    if (freteGratisAtivo) taxaFrete = 0.00; // Cupom zera o frete
+    if (freteGratisAtivo) taxaFrete = 0.00; 
     
-    const valorDesconto = 0.00; // Como o desconto é no frete, o desconto bruto de produtos é zero
+    const valorDesconto = 0.00; 
     let totalCalculado = subtotal + taxaFrete;
     if(totalCalculado < 0) totalCalculado = 0;
 
@@ -963,8 +986,14 @@ function finalizarPedidoFinal() {
                 fecharCarrinho();
                 setTimeout(() => { window.open(linkWhatsappFinalizado, '_blank'); }, 800);
             }
-        } else { 
-            mostrarNotificacao("Erro: " + (data.erro || "Desconhecido"), "erro"); 
+        } else {
+            mostrarNotificacao(data.erro || "Desconhecido", "erro");
+            if (data.redirecionar_login) {
+                setTimeout(() => {
+                    fecharCarrinho();
+                    abrirAuthModal();
+                }, 1500);
+            }
         }
     })
     .catch(erro => {
@@ -976,7 +1005,7 @@ function finalizarPedidoFinal() {
 function limparCarrinhoAposCompra() {
     carrinho = []; 
     cupomAplicado = null; 
-    descontoPercentual = 0;
+    freteGratisAtivo = false;
     localStorage.removeItem('carrinhoPlanetaPet');
     atualizarInterfaceCarrinho();
 }
@@ -1044,26 +1073,6 @@ document.addEventListener("DOMContentLoaded", function() {
     }
 });
 
-let deferredPrompt;
-const btnInstalar = document.getElementById('btn-instalar-app');
-window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault(); deferredPrompt = e;
-    if (btnInstalar) btnInstalar.style.display = 'inline-flex';
-});
-
-if (btnInstalar) {
-    btnInstalar.addEventListener('click', async () => {
-        if (deferredPrompt) {
-            deferredPrompt.prompt();
-            await deferredPrompt.userChoice;
-            deferredPrompt = null;
-            btnInstalar.style.display = 'none';
-        } else {
-            mostrarNotificacao('Para instalar: Toque no menu do navegador e selecione "Adicionar ao Ecrã Principal".', "aviso");
-        }
-    });
-}
-
 function abrirAuthModal() {
     document.getElementById('auth-modal').classList.add('ativo');
 }
@@ -1109,7 +1118,6 @@ function fazerLoginModal() {
             mostrarNotificacao(`Bem-vindo, ${data.cliente.nome}!`, "sucesso");
             localStorage.setItem('clienteLogado', JSON.stringify(data.cliente));
             
-            // Atualiza imediatamente o botão do topo
             const spanNome = document.getElementById('nome-usuario-topo');
             const btnPerfil = document.getElementById('btn-perfil-topo') || document.getElementById('btn-perfil');
             
@@ -1127,6 +1135,7 @@ function fazerLoginModal() {
     })
     .catch(err => console.error(err));
 }
+
 function mascararCPF(valor) {
     let v = valor.replace(/\D/g, '');
     if (v.length > 11) v = v.substring(0, 11);
@@ -1288,45 +1297,6 @@ function limparCamposCep() {
     document.getElementById('end-estado').value = "";
 }
 
-window.addEventListener('appinstalled', () => { if (btnInstalar) btnInstalar.style.display = 'none'; });
-
-function popularSubmenusCategorias() {
-    if (!products || products.length === 0) return;
-
-    const mapaAbas = {
-        'Rações': 'sub-Rações',
-        'Petiscos': 'sub-Petiscos',
-        'Produtos para Aves': 'sub-Aves',
-        'Medicamentos Pets': 'sub-Medicamentos',
-        'Higiene': 'sub-Higiene',
-        'Acessórios para Pets': 'sub-Acessórios',
-        'Produtos para Humanos': 'sub-ParaDonos'
-    };
-
-    Object.keys(mapaAbas).forEach(abaKey => {
-        const containerId = mapaAbas[abaKey];
-        const container = document.getElementById(containerId);
-        if (!container) return;
-
-        const produtosDaAba = products.filter(p => (p.aba || 'Rações') === abaKey);
-        const marcasUnicas = [...new Set(produtosDaAba.map(p => p.category).filter(Boolean))].sort();
-
-        if (marcasUnicas.length === 0) {
-            container.innerHTML = '<span style="padding: 8px 15px; color: #888; font-size: 12px; display: block;">Todas as marcas</span>';
-            return;
-        }
-
-        let html = '';
-        marcasUnicas.forEach(marca => {
-            const marcaEscapada = marca.replace(/'/g, "\\'");
-            const abaEscapada = abaKey.replace(/'/g, "\\'");
-            html += `<a href="#" onclick="filtrarCategoriaEMarca('${abaEscapada}', '${marcaEscapada}'); fecharDropdownsMobile(); return false;">${marca}</a>`;
-        });
-
-        container.innerHTML = html;
-    });
-}
-
 function filtrarCategoriaEMarca(abaEscolhida, marcaEscolhida) {
     categoriaAtual = abaEscolhida;
 
@@ -1349,16 +1319,30 @@ function filtrarCategoriaEMarca(abaEscolhida, marcaEscolhida) {
     }, 150);
 }
 
-function toggleSubmenuMobile(setaElement, event) {
+// Alterna a abertura do Nível 2 (Subcategorias) ao clicar na aba
+function toggleSubmenuAba(headerElement, event) {
+    if (event.target.classList.contains('link-aba-title')) {
+        fecharDropdowns();
+        return;
+    }
+
     event.stopPropagation();
     event.preventDefault();
-    const itemParent = setaElement.closest('.item-aba-has-sub');
+
+    const itemParent = headerElement.closest('.item-aba-has-sub');
     if (itemParent) {
-        itemParent.classList.toggle('aberto');
+        const estaAberto = itemParent.classList.contains('aberto');
+        
+        document.querySelectorAll('.item-aba-has-sub.aberto').forEach(el => {
+            if (el !== itemParent) el.classList.remove('aberto');
+        });
+
+        itemParent.classList.toggle('aberto', !estaAberto);
     }
 }
 
-function fecharDropdownsMobile() {
+// Fecha todo o menu dropdown (Nível 1 e Nível 2)
+function fecharDropdowns() {
     const mainDropdown = document.querySelector('.dropdown-item-main');
     if (mainDropdown) mainDropdown.classList.remove('aberto');
 
@@ -1366,21 +1350,24 @@ function fecharDropdownsMobile() {
     abasAbertas.forEach(aba => aba.classList.remove('aberto'));
 }
 
+// Event Listeners unificados e limpos para abertura do menu e fecho ao clicar fora
 document.addEventListener('DOMContentLoaded', function() {
     const btnTrigger = document.querySelector('.btn-dropdown-trigger');
     const mainDropdown = document.querySelector('.dropdown-item-main');
 
     if (btnTrigger && mainDropdown) {
         btnTrigger.addEventListener('click', function(e) {
-            if (window.innerWidth <= 768) {
-                mainDropdown.classList.toggle('aberto');
-            }
+            e.preventDefault();
+            e.stopPropagation();
+            
+            filtrarCategoria('Todas', this);
+            mainDropdown.classList.toggle('aberto');
         });
     }
 
     document.addEventListener('click', function(e) {
         if (!e.target.closest('.dropdown-item-main')) {
-            fecharDropdownsMobile();
+            fecharDropdowns();
         }
     });
 });

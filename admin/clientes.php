@@ -75,7 +75,7 @@ if (!isset($_SESSION['admin_id'])) {
         <?php if(isset($erro_login)) echo "<div class='erro'>$erro_login</div>"; ?>
         <form method="POST">
             <input type="text" name="admin_login" placeholder="Nome de Usuário (ex: criador, admin)" required autocomplete="off">
-            <input type="password" name="senha_login" placeholder="Senha" required>
+            <input autocomplete="off" type="password" name="senha_login" placeholder="Senha" required>
             <button type="submit">Aceder ao Painel</button>
         </form>
         <div style="margin-top: 20px; font-size: 12px;">

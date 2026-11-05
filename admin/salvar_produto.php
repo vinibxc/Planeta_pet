@@ -9,93 +9,74 @@ if (!isset($_SESSION['admin_id'])) {
 require_once 'conexao.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $id = isset($_POST['id']) ? (int)$_POST['id'] : 0;
-    
-    // Tabela: produtos
-    $name = trim($_POST['name'] ?? '');
-    $category = trim($_POST['category'] ?? '');
-    $aba = trim($_POST['aba'] ?? 'Rações');
-    $price = (float)($_POST['price'] ?? 0);
-    $estoque = (int)($_POST['estoque'] ?? 0);
-    $unidade_venda = trim($_POST['unidade_venda'] ?? 'unidade');
-    $highlight = (int)($_POST['highlight'] ?? 0);
+    $produto_id = isset($_POST['id']) ? (int)$_POST['id'] : 0;
+    $erro_upload = false;
 
-    // Tabela: detalhes_produtos (Atributos exatos do SQL)
-    $peso_quantidade = trim($_POST['peso_quantidade'] ?? '');
-    $sabor = trim($_POST['sabor'] ?? '');
-    $indicacoes = trim($_POST['indicacoes'] ?? '');
-    $caracteristicas = trim($_POST['caracteristicas'] ?? '');
-
-    if ($id > 0 && !empty($name)) {
+    if ($produto_id > 0) {
         try {
             $pdo->beginTransaction();
+            // Permite apenas formatos que funcionam nativamente em sites
+            $extensoes_permitidas = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
 
-            // 1. Tratamento da Imagem
-            $sqlImg = "";
-            $paramsImg = [];
-            
-            if (isset($_FILES['img']) && $_FILES['img']['error'] === UPLOAD_ERR_OK) {
-                $ext = pathinfo($_FILES['img']['name'], PATHINFO_EXTENSION);
-                $nomeImagem = 'prod_' . uniqid() . '.' . $ext;
-                $destino = '../img/' . $nomeImagem;
-
-                if (move_uploaded_file($_FILES['img']['tmp_name'], $destino)) {
-                    $sqlImg = ", img = ?";
-                    $paramsImg[] = $nomeImagem;
+            // 1. Atualizar Foto de Capa (se enviada)
+            if (isset($_FILES['img_capa']) && $_FILES['img_capa']['error'] === UPLOAD_ERR_OK) {
+                $ext = strtolower(pathinfo($_FILES['img_capa']['name'], PATHINFO_EXTENSION));
+                
+                if (in_array($ext, $extensoes_permitidas)) {
+                    // Gera um nome bem mais curto (ex: p_123456.jpg) para evitar cortes no banco
+                    $nomeCapa = 'p_' . mt_rand(100000, 999999) . '.' . $ext;
+                    $destinoCapa = "../img/" . $nomeCapa;
+                    
+                    if (move_uploaded_file($_FILES['img_capa']['tmp_name'], $destinoCapa)) {
+                        chmod($destinoCapa, 0644); // Garante permissão de leitura
+                        $stmtCapa = $pdo->prepare("UPDATE produtos SET img = ? WHERE id = ?");
+                        $stmtCapa->execute([$nomeCapa, $produto_id]);
+                    }
+                } else {
+                    $erro_upload = true;
                 }
             }
 
-            // 2. Atualiza a tabela `produtos`
-            $sqlProd = "UPDATE produtos SET 
-                            name = ?, 
-                            category = ?, 
-                            aba = ?, 
-                            price = ?, 
-                            estoque = ?, 
-                            unidade_venda = ?, 
-                            highlight = ? 
-                            $sqlImg 
-                        WHERE id = ?";
-            
-            $paramsProd = array_merge([$name, $category, $aba, $price, $estoque, $unidade_venda, $highlight], $paramsImg, [$id]);
-            $stmtProd = $pdo->prepare($sqlProd);
-            $stmtProd->execute($paramsProd);
-
-            // 3. Atualiza ou insere na tabela `detalhes_produtos`
-            $stmtCheck = $pdo->prepare("SELECT id FROM detalhes_produtos WHERE produto_id = ?");
-            $stmtCheck->execute([$id]);
-            $detalheExistente = $stmtCheck->fetch(PDO::FETCH_ASSOC);
-
-            if ($detalheExistente) {
-                $sqlDet = "UPDATE detalhes_produtos SET 
-                                peso_quantidade = ?, 
-                                sabor = ?, 
-                                indicacoes = ?, 
-                                caracteristicas = ? 
-                            WHERE produto_id = ?";
-                $stmtDet = $pdo->prepare($sqlDet);
-                $stmtDet->execute([$peso_quantidade, $sabor, $indicacoes, $caracteristicas, $id]);
-            } else {
-                $sqlDet = "INSERT INTO detalhes_produtos (produto_id, peso_quantidade, sabor, indicacoes, caracteristicas) 
-                           VALUES (?, ?, ?, ?, ?)";
-                $stmtDet = $pdo->prepare($sqlDet);
-                $stmtDet->execute([$id, $peso_quantidade, $sabor, $indicacoes, $caracteristicas]);
+            // 2. Adicionar Fotos na Galeria
+            if (isset($_FILES['novas_galeria'])) {
+                foreach ($_FILES['novas_galeria']['tmp_name'] as $key => $tmpName) {
+                    if ($_FILES['novas_galeria']['error'][$key] === UPLOAD_ERR_OK) {
+                        $ext = strtolower(pathinfo($_FILES['novas_galeria']['name'][$key], PATHINFO_EXTENSION));
+                        
+                        if (in_array($ext, $extensoes_permitidas)) {
+                            // Gera um nome bem mais curto (ex: g_123456.jpg)
+                            $nomeFotoGaleria = 'g_' . mt_rand(100000, 999999) . '.' . $ext;
+                            $destinoGaleria = "../img/" . $nomeFotoGaleria;
+                            
+                            if (move_uploaded_file($tmpName, $destinoGaleria)) {
+                                chmod($destinoGaleria, 0644); // Garante permissão de leitura
+                                $stmtGal = $pdo->prepare("INSERT INTO produto_imagens (produto_id, imagem) VALUES (?, ?)");
+                                $stmtGal->execute([$produto_id, $nomeFotoGaleria]);
+                            }
+                        } else {
+                            $erro_upload = true;
+                        }
+                    }
+                }
             }
 
             $pdo->commit();
-            header("Location: editor_estoque.php?sucesso=1");
+            
+            // Retorna feedback para a interface caso tenham subido fotos HEIC ou PDFs
+            if ($erro_upload) {
+                header("Location: editor_estoque.php?erro=formato_invalido");
+            } else {
+                header("Location: editor_estoque.php?sucesso=fotos_salvas");
+            }
             exit;
 
         } catch (Exception $e) {
             $pdo->rollBack();
-            echo "Erro ao guardar alterações: " . $e->getMessage();
+            echo "Erro ao salvar fotos: " . $e->getMessage();
             exit;
         }
-    } else {
-        header("Location: editor_estoque.php?erro=dados_invalidos");
-        exit;
     }
-} else {
-    header("Location: editor_estoque.php");
-    exit;
 }
+
+header("Location: editor_estoque.php");
+exit;

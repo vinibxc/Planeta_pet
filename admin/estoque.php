@@ -178,7 +178,7 @@ foreach ($produtos as $p) {
         <div class="conteudo">
             <div class="barra-controlos">
                 <a href="editor_estoque.php" class="btn-voltar">← Voltar ao Editor de Estoque</a>
-                <input type="text" id="busca" class="caixa-pesquisa" placeholder="🔍 Pesquisar produto em qualquer aba..." onkeyup="filtrarTabela()">
+                <input autocomplete="off" type="text" id="busca" class="caixa-pesquisa" placeholder="🔍 Pesquisar produto em qualquer aba..." onkeyup="filtrarTabela()">
                 <button type="button" id="btn-filtro-promocao" class="btn-filtro-promocao" onclick="alternarFiltroPromocao()">⭐ Apenas Promoções</button>
             </div>
 

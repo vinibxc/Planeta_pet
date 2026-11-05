@@ -34,27 +34,65 @@ try {
         exit;
     }
 
-    $cliente = $dados['cliente'] ?? [];
+    $clienteInput = $dados['cliente'] ?? [];
     $carrinho = $dados['carrinho'] ?? [];
     
-    $cliente_id = $cliente['id'] ?? 1;
-    $email_cliente = $cliente['email'] ?? 'cliente@planetapet.com.br';
-    $nome_cliente = $cliente['nome'] ?? 'Cliente Planeta Pet';
+    // Captura o ID do cliente enviado pelo JavaScript
+    $cliente_id = $clienteInput['id'] ?? null;
     
-    // Captura e limpa o CPF enviado no JSON
-    $cpf_raw = $cliente['cpf'] ?? ($dados['cpf'] ?? '');
+    // TRAVA DE SEGURANÇA 1: Impede a compra se não houver um ID válido
+    if (empty($cliente_id) || $cliente_id == 1) {
+        echo json_encode([
+            'sucesso' => false, 
+            'erro' => 'Sessão expirada ou usuário não autenticado. Por favor, faça login.',
+            'redirecionar_login' => true
+        ]);
+        exit;
+    }
+
+    // BUSCA DE DADOS SEGUROS NO BANCO DE DADOS
+    $stmtCliente = $pdo->prepare("SELECT nome, email, cpf FROM clientes WHERE id = ?");
+    $stmtCliente->execute([$cliente_id]);
+    $clienteDB = $stmtCliente->fetch(PDO::FETCH_ASSOC);
+
+    // TRAVA DE SEGURANÇA 2: Valida se o cliente existe no banco de dados
+    if (!$clienteDB) {
+        echo json_encode([
+            'sucesso' => false, 
+            'erro' => 'Cadastro de cliente não encontrado. Faça login novamente.',
+            'redirecionar_login' => true
+        ]);
+        exit;
+    }
+
+    // Tratamento e validação estrita do E-mail para o Mercado Pago
+    $email_cliente = trim($clienteDB['email'] ?? '');
+    if (empty($email_cliente) || !filter_var($email_cliente, FILTER_VALIDATE_EMAIL)) {
+        // Se o cliente cadastrado não tiver um e-mail válido, utiliza o e-mail fallback enviado ou padrão
+        $email_fallback = trim($clienteInput['email'] ?? '');
+        $email_cliente = filter_var($email_fallback, FILTER_VALIDATE_EMAIL) ? $email_fallback : 'cliente@planetapet.com.br';
+    }
+
+    // Tratamento de Nome para a API do Mercado Pago
+    $nome_completo = trim($clienteDB['nome'] ?? $clienteInput['nome'] ?? 'Cliente Planeta Pet');
+    $partes_nome = explode(' ', $nome_completo);
+    $primeiro_nome = array_shift($partes_nome) ?: 'Cliente';
+    $sobrenome = implode(' ', $partes_nome) ?: 'Planeta Pet';
+
+    // Tratamento e Limpeza do CPF (Apenas dígitos)
+    $cpf_raw = $clienteDB['cpf'] ?? $clienteInput['cpf'] ?? ($dados['cpf'] ?? '');
     $cpf_cliente = preg_replace('/[^0-9]/', '', $cpf_raw);
 
-    $endereco_entrega = $cliente['endereco'] ?? 'Endereço não informado';
-    $metodo_pagamento = $cliente['pagamento'] ?? 'Pagar na Entrega: Pix';
-    $subtotal = $dados['subtotal'] ?? 0;
-    $valor_frete = $dados['valor_frete'] ?? 0;
-    $desconto = $dados['desconto'] ?? 0;
+    $endereco_entrega = $clienteInput['endereco'] ?? 'Endereço não informado';
+    $metodo_pagamento = $clienteInput['pagamento'] ?? 'Pagar na Entrega: Pix';
+    $subtotal = (float)($dados['subtotal'] ?? 0);
+    $valor_frete = (float)($dados['valor_frete'] ?? 0);
+    $desconto = (float)($dados['desconto'] ?? 0);
     $total = (float)($dados['total'] ?? 0);
 
     $pdo->beginTransaction();
 
-    // Grava inicialmente com status 'Pendente'
+    // Grava inicialmente o pedido com status 'Pendente'
     $stmtPedido = $pdo->prepare("INSERT INTO pedidos (cliente_id, endereco_entrega, metodo_pagamento, subtotal, valor_frete, desconto, total, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'Pendente')");
     $stmtPedido->execute([$cliente_id, $endereco_entrega, $metodo_pagamento, $subtotal, $valor_frete, $desconto, $total]);
     $pedido_id = $pdo->lastInsertId();
@@ -88,12 +126,13 @@ try {
             "notification_url" => "https://planetapet2.com.br/webhook_mercadopago.php",
             "payer" => [ 
                 "email" => $email_cliente,
-                "first_name" => $nome_cliente
+                "first_name" => $primeiro_nome,
+                "last_name" => $sobrenome
             ]
         ];
 
-        // Inclui CPF se estiver presente
-        if (!empty($cpf_cliente)) {
+        // Inclui estrutura de CPF apenas se contiver exatamente 11 dígitos numéricos
+        if (strlen($cpf_cliente) === 11) {
             $dados_mp['payer']['identification'] = [
                 'type' => 'CPF',
                 'number' => $cpf_cliente
@@ -131,7 +170,6 @@ try {
                 'pix_copia_cola' => $mp_response['point_of_interaction']['transaction_data']['qr_code']
             ];
         } else {
-            // MONTA A MENSAGEM DETALHADA COM O RETORNO DA API DO MERCADO PAGO
             $msg_mp = $mp_response['message'] ?? 'Erro retornado pela API do Mercado Pago';
             $causas = [];
             
