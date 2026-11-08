@@ -19,7 +19,6 @@ html, body {
     max-width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
-    overflow-x: hidden !important;
 }
 
 body {
@@ -1154,7 +1153,19 @@ input[type="radio"] { accent-color: var(--primaria); cursor: pointer; transform:
 #opcoes-pagar-agora input[type="radio"]:checked ~ label::before { opacity: 1; }
 #opcoes-pagar-agora input[type="radio"]:checked + span,
 #opcoes-pagar-entrega input[type="radio"]:checked + span { color: var(--primaria); font-weight: bold; }
-
+.cabecalho-fixo {
+    position: -webkit-sticky;
+    position: sticky;
+    top: 0;
+    z-index: 9999;
+    background-color: #ffffff;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    /* Sombras e suporte ao sticky */
+    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    align-self: flex-start; 
+}
 /* =======================================================
 AJUSTES PARA DISPOSITIVOS MÓVEIS (RESPONSIVIDADE LIMPA)
 ======================================================= */
