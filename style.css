@@ -83,6 +83,62 @@ header {
     max-height: 50px;
     flex-shrink: 0;
 }
+/* ==========================================
+BOTÃO DE AGRUPAMENTO (TOGGLE DISCRETO)
+========================================== */
+.toggle-container-pequeno {
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+    gap: 10px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 13px;
+    color: #666;
+    background: #fff;
+    padding: 6px 12px;
+    border-radius: 20px;
+    border: 1px solid #ddd;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+}
+
+.toggle-container-pequeno input {
+    display: none; /* Esconde a checkbox padrão */
+}
+
+.toggle-slider {
+    position: relative;
+    width: 38px;
+    height: 22px;
+    background-color: #bdc3c7; /* Cinza claro quando desmarcado (Peso) */
+    border-radius: 20px;
+    transition: 0.3s;
+}
+
+.toggle-slider::before {
+    content: "";
+    position: absolute;
+    height: 16px;
+    width: 16px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    border-radius: 50%;
+    transition: 0.3s;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+
+/* Quando marcado (Marca/Categoria) */
+.toggle-container-pequeno input:checked + .toggle-slider {
+    background-color: var(--primaria); 
+}
+
+.toggle-container-pequeno input:checked + .toggle-slider::before {
+    transform: translateX(16px);
+}
+
+.toggle-label {
+    user-select: none;
+}
 
 /* =======================================================
 ELEMENTOS CENTRAIS DO CABEÇALHO
@@ -1238,7 +1294,12 @@ AJUSTES PARA DISPOSITIVOS MÓVEIS (RESPONSIVIDADE LIMPA)
         box-sizing: border-box !important;
         -webkit-overflow-scrolling: touch;
     }
-
+ .btn-agrupamento {
+        font-size: 14px;
+        padding: 8px 16px;
+        width: 100%;
+        max-width: 300px;
+    }
     .carousel-container .product-card {
         flex: 0 0 170px !important;
         min-width: 170px !important;
@@ -1306,3 +1367,91 @@ NOTIFICAÇÕES FLUTUANTES (TOASTS)
 .toast-msg.show { transform: translateX(0); }
 .toast-msg.erro { background-color: #e74c3c; }
 .toast-msg.aviso { background-color: var(--secundaria); color: #333; }
+/* =======================================================
+ESTILOS DE PROMOÇÃO (ESTRELA DE DESCONTO E PREÇOS)
+======================================================= */
+/* Posicionamento do Selo de Promoção no Card */
+.product-card {
+    position: relative; /* Garante que o badge fique preso dentro do card */
+}
+
+.badge-promocao-estrela {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    width: 52px;
+    height: 52px;
+    z-index: 5;
+    filter: drop-shadow(0px 2px 5px rgba(0, 0, 0, 0.25));
+    transition: transform 0.2s ease-in-out;
+    
+    animation: pulsar-estrela 2s infinite;
+}
+
+.badge-promocao-estrela:hover {
+    transform: scale(1.1);
+}
+
+.selo-promocao-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+/*.estrela-pontas {
+    width: 38px;
+    height: 38px;
+    background: #e74c3c; 
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 12px;
+    text-align: center;
+    clip-path: polygon(
+        50% 0%, 65% 25%, 91% 25%, 
+        77% 48%, 91% 72%, 65% 72%, 
+        50% 100%, 35% 72%, 9% 72%, 
+        23% 48%, 9% 25%, 35% 25%
+    );
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    animation: pulsar-estrela 2s infinite;
+}
+
+.estrela-pontas span {
+    font-size: 11px;
+    line-height: 1;
+}*/
+
+@keyframes pulsar-estrela {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+    100% { transform: scale(1); }
+}
+
+/* Layout dos Preços Antigo e Novo */
+.product-price-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 6px;
+    line-height: 1.2;
+}
+
+.product-price-container .preco-antigo {
+    font-size: 11px;
+    color: #888;
+    text-decoration: line-through;
+    font-weight: 600;
+}
+
+.product-price-container .preco-novo {
+    font-size: 18px;
+    color: var(--primaria);
+    font-weight: bold;
+}
+
+.product-price-container.promocao .preco-novo {
+    color: #e74c3c; /* Destaca o preço promocional em vermelho/destaque */
+}

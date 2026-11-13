@@ -10,7 +10,7 @@ if (!isset($_SESSION['admin_id'])) {
 $id = $_GET['id'] ?? null;
 
 $produto = [
-    'name' => '', 'category' => '', 'price' => '', 
+    'name' => '', 'category' => '', 'price' => '', 'desconto' => 0.00,
     'ncm' => '', 'cest' => '', 'origem_mercadoria' => 0,
     'highlight' => 0, 'aba' => '', 'unidade_venda' => 'unidade', 
     'estoque' => 0, 'img' => '',
@@ -28,13 +28,11 @@ if ($id) {
     $resultado = $stmt->fetch(PDO::FETCH_ASSOC);
     if ($resultado) $produto = $resultado;
 
-    // Busca fotos adicionais da galeria
     $stmtFotos = $pdo->prepare("SELECT * FROM produto_imagens WHERE produto_id = ? ORDER BY id ASC");
     $stmtFotos->execute([$id]);
     $fotos_galeria = $stmtFotos->fetchAll(PDO::FETCH_ASSOC);
 }
 
-// BUSCA DINÂMICA (Abas e Categorias)
 $stmtAbas = $pdo->query("SELECT DISTINCT aba FROM produtos WHERE aba IS NOT NULL AND aba != '' ORDER BY aba ASC");
 $abasCadastradas = $stmtAbas->fetchAll(PDO::FETCH_COLUMN);
 
@@ -42,83 +40,6 @@ $stmtMapa = $pdo->query("SELECT DISTINCT aba, category FROM produtos WHERE aba I
 $mapaAbaCat = [];
 while ($row = $stmtMapa->fetch(PDO::FETCH_ASSOC)) {
     $mapaAbaCat[$row['aba']][] = $row['category'];
-}
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $name = trim($_POST['name']);
-    $category = trim($_POST['category']);
-    $price = (float)$_POST['price'];
-    $ncm = trim($_POST['ncm'] ?? '');
-    $cest = trim($_POST['cest'] ?? '');
-    $origem_mercadoria = (int)($_POST['origem_mercadoria'] ?? 0);
-    $highlight = isset($_POST['highlight']) ? 1 : 0;
-    $aba = trim($_POST['aba']);
-    $unidade_venda = trim($_POST['unidade_venda']);
-    $estoque = (int)$_POST['estoque'];
-    $img = $produto['img']; 
-    
-    $peso_quantidade = trim($_POST['peso_quantidade'] ?? '');
-    $sabor = trim($_POST['sabor'] ?? '');
-    $indicacoes = trim($_POST['indicacoes'] ?? '');
-    $caracteristicas = trim($_POST['caracteristicas'] ?? '');
-
-    // Upload da Imagem Principal (Capa)
-    if (isset($_FILES['img']) && $_FILES['img']['error'] === UPLOAD_ERR_OK) {
-        $extensao = strtolower(pathinfo($_FILES['img']['name'], PATHINFO_EXTENSION));
-        $novoNome = 'prod_' . uniqid() . '.' . $extensao; 
-        if (move_uploaded_file($_FILES['img']['tmp_name'], "../img/" . $novoNome)) {
-            $img = $novoNome; 
-        }
-    }
-
-    try {
-        $pdo->beginTransaction();
-
-        if ($id) {
-            $sql = "UPDATE produtos SET name=?, category=?, price=?, ncm=?, cest=?, origem_mercadoria=?, highlight=?, aba=?, unidade_venda=?, estoque=?, img=? WHERE id=?";
-            $stmt = $pdo->prepare($sql);
-            $stmt->execute([$name, $category, $price, $ncm, $cest, $origem_mercadoria, $highlight, $aba, $unidade_venda, $estoque, $img, $id]);
-            $produto_id = $id;
-        } else {
-            $sql = "INSERT INTO produtos (name, category, price, ncm, cest, origem_mercadoria, highlight, aba, unidade_venda, estoque, img) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-            $stmt = $pdo->prepare($sql);
-            $stmt->execute([$name, $category, $price, $ncm, $cest, $origem_mercadoria, $highlight, $aba, $unidade_venda, $estoque, $img]);
-            $produto_id = $pdo->lastInsertId();
-        }
-
-        // Gestão de Detalhes
-        $stmtCheck = $pdo->prepare("SELECT id FROM detalhes_produtos WHERE produto_id = ?");
-        $stmtCheck->execute([$produto_id]);
-        if ($stmtCheck->fetch(PDO::FETCH_ASSOC)) {
-            $stmtDet = $pdo->prepare("UPDATE detalhes_produtos SET peso_quantidade=?, sabor=?, indicacoes=?, caracteristicas=? WHERE produto_id=?");
-            $stmtDet->execute([$peso_quantidade, $sabor, $indicacoes, $caracteristicas, $produto_id]);
-        } else {
-            $stmtDet = $pdo->prepare("INSERT INTO detalhes_produtos (produto_id, peso_quantidade, sabor, indicacoes, caracteristicas) VALUES (?, ?, ?, ?, ?)");
-            $stmtDet->execute([$produto_id, $peso_quantidade, $sabor, $indicacoes, $caracteristicas]);
-        }
-
-        // Upload de Múltiplas Fotos Adicionais (Galeria)
-        if (isset($_FILES['galeria_fotos'])) {
-            foreach ($_FILES['galeria_fotos']['tmp_name'] as $key => $tmpName) {
-                if ($_FILES['galeria_fotos']['error'][$key] === UPLOAD_ERR_OK) {
-                    $ext = strtolower(pathinfo($_FILES['galeria_fotos']['name'][$key], PATHINFO_EXTENSION));
-                    $nomeFotoGaleria = 'gal_' . uniqid() . '.' . $ext;
-                    if (move_uploaded_file($tmpName, "../img/" . $nomeFotoGaleria)) {
-                        $stmtGal = $pdo->prepare("INSERT INTO produto_imagens (produto_id, imagem) VALUES (?, ?)");
-                        $stmtGal->execute([$produto_id, $nomeFotoGaleria]);
-                    }
-                }
-            }
-        }
-        
-        $pdo->commit();
-        header("Location: editor_estoque.php");
-        exit;
-
-    } catch (Exception $e) {
-        $pdo->rollBack();
-        die("Erro ao salvar o produto: " . $e->getMessage());
-    }
 }
 ?>
 <!DOCTYPE html>
@@ -150,7 +71,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </head>
 <body>
 
-<form action="form_produto.php<?= $id ? '?id='.$id : '' ?>" method="POST" enctype="multipart/form-data">
+<form action="salvar_produto.php" method="POST" enctype="multipart/form-data">
+    <?php if($id): ?><input type="hidden" name="id" value="<?= $id ?>"><?php endif; ?>
     <h2><?= $id ? 'Editar Produto' : 'Cadastrar Novo Produto' ?></h2>
     
     <div class="section-title" style="margin-top: 0;">📦 Dados Principais</div>
@@ -179,7 +101,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <div style="display: flex; gap: 15px;">
         <div class="form-group" style="flex: 1;">
-            <label>Preço (R$):</label>
+            <label>Preço Base / Original (R$):</label>
             <input type="number" step="0.01" name="price" value="<?= htmlspecialchars($produto['price']) ?>" required>
         </div>
         <div class="form-group" style="flex: 1;">
@@ -194,18 +116,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <div class="form-group">
         <label class="checkbox-label">
-            <input type="checkbox" name="highlight" <?= $produto['highlight'] ? 'checked' : '' ?>>
+            <input type="checkbox" name="highlight" id="check-highlight" <?= $produto['highlight'] ? 'checked' : '' ?> onchange="toggleDescontoForm()">
             <span>Destacar na página inicial? (Promoção)</span>
         </label>
     </div>
 
-    <!-- 🧾 INFORMAÇÕES FISCAIS PARA NOTA FISCAL (NFe/NFCe) -->
+    <div class="form-group" id="bloco-desconto" style="display: <?= $produto['highlight'] ? 'block' : 'none' ?>; background: #fff3e5; padding: 15px; border-radius: 8px; border: 1px solid #ffa903;">
+        <label style="color: #d35400;">Valor a ser Descontado (R$):</label>
+        <p style="font-size: 12px; color: #666; margin: 0 0 10px 0;">Este valor será subtraído do preço original na loja.</p>
+        <input type="number" step="0.01" name="desconto" value="<?= htmlspecialchars($produto['desconto'] ?? '0.00') ?>" placeholder="Ex: 10.00">
+    </div>
+
+    <!-- 🧾 INFORMAÇÕES FISCAIS -->
     <div class="section-title">🧾 Informações Fiscais (Para Emissão de Notas)</div>
     <div style="display: flex; gap: 15px;">
-        <div class="form-group">
-    <label>Código de Barras (GTIN/EAN):</label>
-    <input type="text" name="codigo_barras" placeholder="Ex: 7891234567890 ou deixe em branco para SEM GTIN" maxlength="14">
-</div>
+        <div class="form-group" style="flex: 1;">
+            <label>Código de Barras (GTIN/EAN):</label>
+            <input type="text" name="codigo_barras" placeholder="Ex: 7891234567890" maxlength="14">
+        </div>
         <div class="form-group" style="flex: 1;">
             <label>NCM (8 dígitos):</label>
             <input type="text" name="ncm" value="<?= htmlspecialchars($produto['ncm']) ?>" placeholder="Ex: 23091000" maxlength="10">
@@ -218,7 +146,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <div class="form-group">
         <label>Origem da Mercadoria:</label>
         <select name="origem_mercadoria">
-            <option value="0" <?= $produto['origem_mercadoria'] == 0 ? 'selected' : '' ?>>0 - Nacional (Exceto as indicadas nas pats. 3, 4, 5 e 8)</option>
+            <option value="0" <?= $produto['origem_mercadoria'] == 0 ? 'selected' : '' ?>>0 - Nacional</option>
             <option value="1" <?= $produto['origem_mercadoria'] == 1 ? 'selected' : '' ?>>1 - Estrangeira - Importação direta</option>
             <option value="2" <?= $produto['origem_mercadoria'] == 2 ? 'selected' : '' ?>>2 - Estrangeira - Adquirida no mercado interno</option>
         </select>
@@ -276,6 +204,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </form>
 
 <script>
+    function toggleDescontoForm() {
+        const check = document.getElementById('check-highlight');
+        const bloco = document.getElementById('bloco-desconto');
+        if (check.checked) {
+            bloco.style.display = 'block';
+        } else {
+            bloco.style.display = 'none';
+        }
+    }
+
     const categoriasPorAba = <?= json_encode($mapaAbaCat, JSON_UNESCAPED_UNICODE); ?>;
     const selectAba = document.getElementById('aba');
     const selectCategoria = document.getElementById('category');
@@ -308,10 +246,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         const el = document.getElementById('foto-gal-' + idFoto);
                         if (el) el.remove();
                     } else {
-                        alert("Erro ao remover foto: " + (data.erro || 'Tente novamente'));
+                        alert("Erro ao remover foto.");
                     }
                 })
-                .catch(() => alert("Erro de conexão com o servidor."));
+                .catch(() => alert("Erro de conexão."));
         }
     }
 </script>

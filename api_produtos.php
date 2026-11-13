@@ -43,17 +43,24 @@ function mb_levenshtein($str1, $str2) {
 
 try {
     $termo_busca = trim($_GET['busca'] ?? '');
+    $todos_produtos = [];
 
-    // Busca todos os campos de produtos e detalhes
-    $stmt = $pdo->query("
-        SELECT 
-            p.*,
-            d.peso_quantidade, d.sabor, d.indicacoes, d.caracteristicas
-        FROM produtos p
-        LEFT JOIN detalhes_produtos d ON p.id = d.produto_id
-        ORDER BY p.name ASC
-    ");
-    $todos_produtos = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    // TENTATIVA 1: Busca com a tabela de detalhes (se ela existir)
+    try {
+        $stmt = $pdo->query("
+            SELECT 
+                p.*,
+                d.peso_quantidade, d.sabor, d.indicacoes, d.caracteristicas
+            FROM produtos p
+            LEFT JOIN detalhes_produtos d ON p.id = d.produto_id
+            ORDER BY p.id DESC
+        ");
+        $todos_produtos = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    } catch (PDOException $e) {
+        // TENTATIVA 2 (FALLBACK): Se a tabela detalhes_produtos não existir ou ocorrer erro no JOIN
+        $stmt = $pdo->query("SELECT * FROM produtos ORDER BY id DESC");
+        $todos_produtos = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
 
     // Mapeia todas as fotos da galeria em lote com proteção de exceção
     $galeriaPorProduto = [];
@@ -66,6 +73,7 @@ try {
             }
         }
     } catch (Exception $eGaleria) {
+        // Tabela de imagens não existe, ignoramos
         $galeriaPorProduto = [];
     }
 
@@ -76,7 +84,12 @@ try {
         $produtos_filtrados = [];
 
         foreach ($todos_produtos as $produto) {
-            $texto_produto = normalizarTexto($produto['name'] . ' ' . $produto['category'] . ' ' . $produto['aba']);
+            // Suporta colunas em PT (nome, categoria) ou EN (name, category)
+            $nome_prod = $produto['name'] ?? $produto['nome'] ?? '';
+            $cat_prod = $produto['category'] ?? $produto['categoria'] ?? $produto['marca'] ?? '';
+            $aba_prod = $produto['aba'] ?? '';
+            
+            $texto_produto = normalizarTexto($nome_prod . ' ' . $cat_prod . ' ' . $aba_prod);
             $palavras_produto = array_filter(explode(' ', $texto_produto));
             
             $pontuacao = 0;
@@ -140,20 +153,25 @@ try {
         $produtos = $todos_produtos;
     }
 
-    // Formatação final e injeção do array de fotos da galeria
-    foreach ($produtos as &$produto) {
-        $prodId = $produto['id'];
-        $produto['price'] = (float)$produto['price'];
-        $produto['highlight'] = (bool)$produto['highlight'];
-        $produto['estoque'] = (int)$produto['estoque'];
+    // Formatação final e injeção do array de fotos da galeria à prova de falhas
+    $produtos_finais = [];
+    foreach ($produtos as $produto) {
+        $prodId = $produto['id'] ?? 0;
+        
+        // Mapeia colunas quer estejam em português ou inglês
+        $produto['price'] = (float)($produto['price'] ?? $produto['preco'] ?? 0);
+        $produto['highlight'] = (bool)($produto['highlight'] ?? $produto['destaque'] ?? 0);
+        $produto['estoque'] = (int)($produto['estoque'] ?? 0);
         $produto['galeria'] = $galeriaPorProduto[$prodId] ?? [];
+        
         unset($produto['relevancia']);
+        $produtos_finais[] = $produto;
     }
 
-    echo json_encode($produtos, JSON_UNESCAPED_UNICODE);
+    echo json_encode($produtos_finais, JSON_UNESCAPED_UNICODE);
 
 } catch (PDOException $e) {
     http_response_code(500);
-    echo json_encode(['erro' => 'Falha na conexão com a base de dados.']);
+    echo json_encode(['erro' => 'Falha na conexão com a base de dados. Detalhes: ' . $e->getMessage()]);
 }
 ?>

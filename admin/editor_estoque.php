@@ -108,11 +108,35 @@ while ($row = $stmtMapa->fetch(PDO::FETCH_ASSOC)) {
         .btn-categoria:hover { background: #71368a; }
         .caixa-pesquisa { flex: 1; min-width: 200px; padding: 10px 14px; border: 1px solid #ccc; border-radius: 6px; font-size: 15px; }
 
+        /* ESTILO DO BOTÃO DE FILTRO DE PROMOÇÃO PEQUENO */
+        .btn-filtro-promocao { 
+            background-color: #fff3cd; 
+            color: #856404; 
+            border: 1px solid #ffe8a1; 
+            padding: 10px 14px; 
+            border-radius: 6px; 
+            font-weight: bold; 
+            font-size: 16px; 
+            cursor: pointer; 
+            transition: all 0.3s ease; 
+            white-space: nowrap; 
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-filtro-promocao:hover { background-color: #ffe8a1; }
+        .btn-filtro-promocao.ativo { 
+            background-color: #ffa903; 
+            color: #ffffff; 
+            border-color: #e09400; 
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15); 
+        }
+
         .menu-abas {
             display: flex;
             overflow-x: auto;
             gap: 10px;
-            margin: 15px 0;
+            margin: 10px 0 0 0;
             padding: 10px 5px;
             cursor: grab;
             user-select: none;
@@ -128,6 +152,11 @@ while ($row = $stmtMapa->fetch(PDO::FETCH_ASSOC)) {
         .btn-aba:hover { background-color: #e0e0e0; }
         .btn-aba.ativo { background-color: #009b3a; color: white; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
         
+        /* BOTÕES DAS CATEGORIAS (AZUL) */
+        .btn-aba-cat { background-color: #e8f4fd; border: none; padding: 8px 18px; border-radius: 20px; cursor: pointer; font-weight: 600; color: #2980b9; white-space: nowrap; transition: all 0.3s ease; }
+        .btn-aba-cat:hover { background-color: #d6eaf8; }
+        .btn-aba-cat.ativo { background-color: #2980b9; color: white; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+
         table { width: 100%; border-collapse: collapse; margin-top: 10px; }
         th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; vertical-align: middle; }
         th { background-color: #f8f9fa; font-weight: bold; color: #555; text-transform: uppercase; font-size: 12px; }
@@ -204,21 +233,32 @@ while ($row = $stmtMapa->fetch(PDO::FETCH_ASSOC)) {
 
         <div class="conteudo">
             <div class="barra-controlos">
-               <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-    <a href="form_produto.php" class="btn-novo">+ Novo Produto</a>
-    <button type="button" class="btn-novo btn-categoria" onclick="abrirModalNovaCategoria()">📁 + Nova Categoria</button>
-    <!-- NOVO BOTÃO DE GESTÃO DE BANNER E MARCAS -->
-    <button type="button" class="btn-novo" style="background-color: #2980b9;" onclick="abrirModalBannerMarcas()">🖼️ Gerenciar Banner & Marcas</button>
-    <a href="estoque.php" class="btn-novo" style="background-color: #3498db;">📦 Acesso Rápido Contagem</a>
-</div>
-                <input autocomplete="off" type="text" id="busca" class="caixa-pesquisa" placeholder="🔍 Pesquisar pelo nome do produto...">
+               <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                    <a href="form_produto.php" class="btn-novo">+ Novo Produto</a>
+                    <button type="button" class="btn-novo btn-categoria" onclick="abrirModalNovaCategoria()">📁 + Nova Categoria</button>
+                    <button type="button" class="btn-novo" style="background-color: #2980b9;" onclick="abrirModalBannerMarcas()">🖼️ Gerenciar Banner & Marcas</button>
+                    <a href="estoque.php" class="btn-novo" style="background-color: #3498db;">📦 Acesso Rápido Contagem</a>
+                    <!-- BOTÃO PEQUENO COM ÍCONE DE ESTRELA PARA PROMOÇÕES -->
+                    <button type="button" id="btn-filtro-promocao" class="btn-filtro-promocao" onclick="alternarFiltroPromocao()" title="Filtrar Apenas Promoções">⭐</button>
+                </div>
+                
+                <!-- BARRA DE PESQUISA EXPANDIDA -->
+                <div style="display: flex; gap: 10px; flex: 1; min-width: 250px; flex-wrap: wrap;">
+                    <input autocomplete="off" type="text" id="busca" class="caixa-pesquisa" style="flex: 1; min-width: 200px;" placeholder="🔍 Pesquisar pelo nome do produto...">
+                </div>
             </div>
 
+            <!-- MENU DE ABAS (VERDE) -->
             <div class="menu-abas" id="menu-abas">
-                <button class="btn-aba ativo" onclick="filtrarTabelaAdmin('Todos os Produtos', this)">Todos os Produtos</button>
+                <button class="btn-aba ativo" onclick="cliqueAba(this, 'Todos os Produtos')">Todos os Produtos</button>
                 <?php foreach ($abasCadastradas as $abaNome): ?>
-                    <button class="btn-aba" onclick="filtrarTabelaAdmin('<?= htmlspecialchars($abaNome) ?>', this)"><?= htmlspecialchars($abaNome) ?></button>
+                    <button class="btn-aba" onclick="cliqueAba(this, '<?= htmlspecialchars($abaNome) ?>')"><?= htmlspecialchars($abaNome) ?></button>
                 <?php endforeach; ?>
+            </div>
+
+            <!-- MENU DE CATEGORIAS DINÂMICO (AZUL) -->
+            <div class="menu-abas" id="menu-categorias" style="margin-bottom: 15px; display: none;">
+                <!-- Preenchido via JS -->
             </div>
 
             <table>
@@ -236,8 +276,12 @@ while ($row = $stmtMapa->fetch(PDO::FETCH_ASSOC)) {
                     <?php foreach ($produtos as $p):
                         $isHighlight = (!empty($p['highlight']) && $p['highlight'] !== 'false' && $p['highlight'] !== 0 && $p['highlight'] !== '0') ? 1 : 0;
                         $caminhoImg = obterCaminhoImagem($p['img'] ?? '', $pdo, $p['id']);
+                        
+                        $precoOriginal = (float)($p['price'] ?? 0);
+                        $desconto = (float)($p['desconto'] ?? 0);
+                        $precoAtual = ($isHighlight && $desconto > 0) ? ($precoOriginal - $desconto) : $precoOriginal;
                     ?>
-                    <tr>
+                    <tr data-aba="<?= htmlspecialchars($p['aba'] ?? '') ?>" data-categoria="<?= htmlspecialchars($p['category'] ?? '') ?>" data-highlight="<?= $isHighlight; ?>">
                         <td data-label="IMAGEM">
                             <img src="<?= htmlspecialchars($caminhoImg) ?>" alt="<?= htmlspecialchars($p['name']) ?>" onerror="this.src='../img/Logo.png'">
                         </td>
@@ -255,7 +299,12 @@ while ($row = $stmtMapa->fetch(PDO::FETCH_ASSOC)) {
                             <?php endif; ?>
                         </td>
                         <td data-label="PREÇO">
-                            R$ <?= number_format($p['price'] ?? 0, 2, ',', '.') ?>
+                            <?php if ($isHighlight && $desconto > 0): ?>
+                                <span style="text-decoration: line-through; color: #888; font-size: 12px;">R$ <?= number_format($precoOriginal, 2, ',', '.') ?></span><br>
+                                <span style="color: #e74c3c; font-weight: bold;">R$ <?= number_format($precoAtual, 2, ',', '.') ?></span>
+                            <?php else: ?>
+                                R$ <?= number_format($precoOriginal, 2, ',', '.') ?>
+                            <?php endif; ?>
                         </td>
                         <td data-label="ESTOQUE">
                             <?= htmlspecialchars($p['estoque'] ?? 0) ?> <?= htmlspecialchars($p['unidade_venda'] ?? '') ?>
@@ -267,7 +316,8 @@ while ($row = $stmtMapa->fetch(PDO::FETCH_ASSOC)) {
                                     '<?= addslashes($p['name']); ?>', 
                                     '<?= addslashes($p['category']); ?>', 
                                     '<?= addslashes($p['aba'] ?? ''); ?>', 
-                                    <?= empty($p['price']) ? '0' : $p['price']; ?>, 
+                                    <?= $precoOriginal; ?>, 
+                                    <?= $desconto; ?>, 
                                     <?= empty($p['estoque']) ? '0' : $p['estoque']; ?>, 
                                     '<?= addslashes($p['unidade_venda'] ?? 'unidade'); ?>', 
                                     '<?= addslashes($caminhoImg); ?>',
@@ -283,7 +333,6 @@ while ($row = $stmtMapa->fetch(PDO::FETCH_ASSOC)) {
                                 Edição Rápida
                             </button>
 
-                            <!-- BOTÃO FOTOS MODAL EXCLUSIVO -->
                             <button class="btn-fotos-modal" onclick="abrirModalFotos(<?= (int)$p['id']; ?>, '<?= addslashes($p['name']); ?>', '<?= addslashes($caminhoImg); ?>')">
                                 🖼️ Fotos
                             </button>
@@ -389,7 +438,7 @@ while ($row = $stmtMapa->fetch(PDO::FETCH_ASSOC)) {
             <div style="display: flex; gap: 10px;">
                 <div style="flex: 1;">
                     <label for="edit-aba">Aba do Site:</label>
-                    <select name="aba" id="edit-aba" onchange="atualizarCategoriasPorAba()" required>
+                    <select name="aba" id="edit-aba" onchange="atualizarCategoriasPorAbaEdicao()" required>
                         <?php foreach ($abasCadastradas as $abaItem): ?>
                             <option value="<?= htmlspecialchars($abaItem) ?>"><?= htmlspecialchars($abaItem) ?></option>
                         <?php endforeach; ?>
@@ -405,7 +454,7 @@ while ($row = $stmtMapa->fetch(PDO::FETCH_ASSOC)) {
 
             <div style="display: flex; gap: 10px;">
                 <div style="flex: 1;">
-                    <label for="edit-price">Preço (R$):</label>
+                    <label for="edit-price">Preço Original (R$):</label>
                     <input type="number" step="0.01" name="price" id="edit-price" required>
                 </div>
                 <div style="flex: 1;">
@@ -419,18 +468,24 @@ while ($row = $stmtMapa->fetch(PDO::FETCH_ASSOC)) {
             </div>
 
             <label for="edit-highlight">Produto em Promoção (Carrossel de Destaques):</label>
-            <select name="highlight" id="edit-highlight">
+            <select name="highlight" id="edit-highlight" onchange="toggleDescontoModal()">
                 <option value="0">⚪ Não (Produto Normal)</option>
                 <option value="1">⭐ Sim (Exibir em Promoção)</option>
             </select>
+
+            <div id="modal-bloco-desconto" style="display: none; background: #fff3e5; padding: 12px; border-radius: 6px; margin-top: 10px; border: 1px solid #ffa903;">
+                <label style="color: #d35400; margin-top: 0;">Valor a Descontar (R$):</label>
+                <p style="font-size: 11px; margin: 0 0 5px 0;">Este valor será subtraído do preço original na loja.</p>
+                <input type="number" step="0.01" name="desconto" id="edit-desconto" placeholder="Ex: 10.00">
+            </div>
 
             <!-- 🧾 INFORMAÇÕES FISCAIS (NF-e) -->
             <div class="secao-titulo-modal">🧾 Informações Fiscais (Emissão de Nota Fiscal)</div>
             <div style="display: flex; gap: 10px;">
                 <div class="form-group">
-    <label>Código de Barras (GTIN/EAN):</label>
-    <input type="text" name="codigo_barras" placeholder="Ex: 7891234567890 ou deixe em branco para SEM GTIN" maxlength="14">
-</div>
+                    <label>Código de Barras (GTIN):</label>
+                    <input type="text" name="codigo_barras" placeholder="Ex: 7891234567890 ou deixe em branco" maxlength="14">
+                </div>
                 <div style="flex: 1;">
                     <label for="edit-ncm">NCM (8 dígitos):</label>
                     <input type="text" name="ncm" id="edit-ncm" placeholder="Ex: 23091000" maxlength="10">
@@ -568,7 +623,6 @@ function abrirModalFotos(id, nomeProduto, capaUrl) {
     const containerGaleria = document.getElementById('container-fotos-galeria');
     containerGaleria.innerHTML = '<span style="font-size:12px; color:#888;">Carregando galeria...</span>';
     
-    // Busca fotos da galeria via AJAX
     fetch('buscar_fotos_galeria.php?id=' + id)
         .then(res => res.json())
         .then(data => {
@@ -614,7 +668,107 @@ function apagarFotoModal(idFoto) {
         .catch(() => mostrarToastAdmin('Erro de conexão.', 'erro'));
 }
 
-function atualizarCategoriasPorAba(categoriaSelecionada = null) {
+/* --- LÓGICA DE FILTROS COM ABAS, CATEGORIAS E PROMOÇÕES (BOTÕES) --- */
+let abaAtual = 'Todos os Produtos';
+let categoriaAtual = 'Todas as Categorias';
+let somentePromocao = false;
+
+function alternarFiltroPromocao() {
+    somentePromocao = !somentePromocao;
+    const btn = document.getElementById('btn-filtro-promocao');
+    if (btn) {
+        if (somentePromocao) {
+            btn.classList.add('ativo');
+        } else {
+            btn.classList.remove('ativo');
+        }
+    }
+    aplicarFiltros();
+}
+
+function cliqueAba(botao, nomeAba) {
+    document.querySelectorAll('#menu-abas .btn-aba').forEach(btn => btn.classList.remove('ativo'));
+    botao.classList.add('ativo');
+    
+    abaAtual = nomeAba;
+    categoriaAtual = 'Todas as Categorias'; 
+    
+    renderizarMenuCategorias(nomeAba);
+    aplicarFiltros();
+}
+
+function cliqueCategoria(botao, nomeCategoria) {
+    document.querySelectorAll('#menu-categorias .btn-aba-cat').forEach(btn => btn.classList.remove('ativo'));
+    botao.classList.add('ativo');
+    
+    categoriaAtual = nomeCategoria;
+    aplicarFiltros();
+}
+
+function renderizarMenuCategorias(abaSelecionada) {
+    const menuCategorias = document.getElementById('menu-categorias');
+    menuCategorias.innerHTML = '';
+    
+    let categoriasSet = new Set();
+    
+    if (abaSelecionada === 'Todos os Produtos' || abaSelecionada === null) {
+        Object.values(categoriasPorAba).forEach(cats => {
+            cats.forEach(c => categoriasSet.add(c));
+        });
+    } else if (categoriasPorAba[abaSelecionada]) {
+        categoriasPorAba[abaSelecionada].forEach(c => categoriasSet.add(c));
+    }
+    
+    if (categoriasSet.size === 0) {
+        menuCategorias.style.display = 'none';
+        return;
+    }
+    
+    menuCategorias.style.display = 'flex';
+    
+    const btnTodas = document.createElement('button');
+    btnTodas.className = 'btn-aba-cat ativo';
+    btnTodas.textContent = 'Todas as Categorias';
+    btnTodas.onclick = function() { cliqueCategoria(this, 'Todas as Categorias'); };
+    menuCategorias.appendChild(btnTodas);
+    
+    Array.from(categoriasSet).sort().forEach(cat => {
+        const btn = document.createElement('button');
+        btn.className = 'btn-aba-cat';
+        btn.textContent = cat;
+        btn.onclick = function() { cliqueCategoria(this, cat); };
+        menuCategorias.appendChild(btn);
+    });
+}
+
+function aplicarFiltros() {
+    const barraPesquisa = document.getElementById('busca');
+    const textoPesquisa = barraPesquisa ? barraPesquisa.value.toLowerCase() : '';
+    
+    const linhas = document.querySelectorAll('#corpo-tabela tr');
+    
+    linhas.forEach(linha => {
+        const trAba = linha.getAttribute('data-aba') ? linha.getAttribute('data-aba').toLowerCase() : '';
+        const trCat = linha.getAttribute('data-categoria') ? linha.getAttribute('data-categoria').toLowerCase() : '';
+        const isPromo = linha.getAttribute('data-highlight') === '1';
+        
+        const celulaNome = linha.querySelector('.nome-produto');
+        const nomeProduto = celulaNome ? celulaNome.innerText.toLowerCase() : '';
+
+        const bateComAba = (abaAtual === 'Todos os Produtos') || (trAba === abaAtual.toLowerCase());
+        const bateComCategoria = (categoriaAtual === 'Todas as Categorias') || (trCat === categoriaAtual.toLowerCase());
+        const bateComPesquisa = nomeProduto.includes(textoPesquisa);
+        const bateComPromocao = !somentePromocao || isPromo;
+
+        if (bateComAba && bateComCategoria && bateComPesquisa && bateComPromocao) {
+            linha.style.display = '';
+        } else {
+            linha.style.display = 'none';
+        }
+    });
+}
+
+function atualizarCategoriasPorAbaEdicao(categoriaSelecionada = null) {
     const abaSelecionada = document.getElementById('edit-aba').value;
     const selectCategoria = document.getElementById('edit-category');
     selectCategoria.innerHTML = '<option value="" disabled>Selecione uma categoria...</option>';
@@ -643,78 +797,64 @@ function atualizarCategoriasPorAba(categoriaSelecionada = null) {
     }
 }
 
-function filtrarTabelaAdmin(abaSelecionada, botaoClicado) {
-    if (botaoClicado) {
-        document.querySelectorAll('.btn-aba').forEach(btn => btn.classList.remove('ativo'));
-        botaoClicado.classList.add('ativo');
-    } else {
-        const abaAtiva = document.querySelector('.btn-aba.ativo');
-        abaSelecionada = abaAtiva ? abaAtiva.innerText : 'Todos os Produtos';
-    }
-
-    const barraPesquisa = document.getElementById('busca');
-    const textoPesquisa = barraPesquisa ? barraPesquisa.value.toLowerCase() : '';
-    const linhas = document.querySelectorAll('#corpo-tabela tr');
-    
-    linhas.forEach(linha => {
-        const celulaCategoria = linha.querySelector('[data-label="CATEGORIA"]');
-        const celulaNome = linha.querySelector('.nome-produto');
-
-        const textoCategoriaCompleto = celulaCategoria ? celulaCategoria.innerText.toLowerCase() : '';
-        const nomeProduto = celulaNome ? celulaNome.innerText.toLowerCase() : '';
-
-        const bateComAba = (abaSelecionada === 'Todos os Produtos') || textoCategoriaCompleto.includes(abaSelecionada.toLowerCase());
-        const bateComPesquisa = nomeProduto.includes(textoPesquisa);
-
-        if (bateComAba && bateComPesquisa) {
-            linha.style.display = '';
-        } else {
-            linha.style.display = 'none';
-        }
-    });
-}
-
 document.addEventListener('DOMContentLoaded', () => {
+    renderizarMenuCategorias('Todos os Produtos');
+
     const barraPesquisa = document.getElementById('busca');
     if (barraPesquisa) {
         barraPesquisa.addEventListener('input', () => {
-            filtrarTabelaAdmin(null, null); 
+            aplicarFiltros(); 
         });
     }
 
-    const abasContainer = document.getElementById('menu-abas');
-    if (abasContainer) {
-        let isDown = false;
-        let startX;
-        let scrollLeft;
-
-        abasContainer.addEventListener('wheel', (e) => {
-            if (e.deltaY !== 0) {
-                e.preventDefault();
-                abasContainer.scrollLeft += e.deltaY;
-            }
-        });
-
-        abasContainer.addEventListener('mousedown', (e) => {
-            isDown = true;
-            startX = e.pageX - abasContainer.offsetLeft;
-            scrollLeft = abasContainer.scrollLeft;
-        });
-
-        abasContainer.addEventListener('mouseleave', () => { isDown = false; });
-        abasContainer.addEventListener('mouseup', () => { isDown = false; });
-
-        abasContainer.addEventListener('mousemove', (e) => {
-            if (!isDown) return;
-            e.preventDefault();
-            const x = e.pageX - abasContainer.offsetLeft;
-            const walk = (x - startX) * 2;
-            abasContainer.scrollLeft = scrollLeft - walk;
-        });
-    }
+    configurarScrollHorizontal('menu-abas');
+    configurarScrollHorizontal('menu-categorias');
 });
 
-function abrirModalEdicao(id, name, category, aba, price, estoque, unidade, imgUrl, highlight, peso_quantidade, sabor, indicacoes, caracteristicas, ncm, cest, origem) {
+function configurarScrollHorizontal(idElemento) {
+    const container = document.getElementById(idElemento);
+    if (!container) return;
+    
+    let isDown = false;
+    let startX;
+    let scrollLeft;
+
+    container.addEventListener('wheel', (e) => {
+        if (e.deltaY !== 0) {
+            e.preventDefault();
+            container.scrollLeft += e.deltaY;
+        }
+    });
+
+    container.addEventListener('mousedown', (e) => {
+        isDown = true;
+        startX = e.pageX - container.offsetLeft;
+        scrollLeft = container.scrollLeft;
+    });
+
+    container.addEventListener('mouseleave', () => { isDown = false; });
+    container.addEventListener('mouseup', () => { isDown = false; });
+
+    container.addEventListener('mousemove', (e) => {
+        if (!isDown) return;
+        e.preventDefault();
+        const x = e.pageX - container.offsetLeft;
+        const walk = (x - startX) * 2;
+        container.scrollLeft = scrollLeft - walk;
+    });
+}
+
+function toggleDescontoModal() {
+    const val = document.getElementById('edit-highlight').value;
+    const bloco = document.getElementById('modal-bloco-desconto');
+    if (val === '1') {
+        bloco.style.display = 'block';
+    } else {
+        bloco.style.display = 'none';
+    }
+}
+
+function abrirModalEdicao(id, name, category, aba, price, desconto, estoque, unidade, imgUrl, highlight, peso_quantidade, sabor, indicacoes, caracteristicas, ncm, cest, origem) {
     document.getElementById('edit-id').value = id;
     document.getElementById('edit-name').value = name;
     
@@ -722,12 +862,15 @@ function abrirModalEdicao(id, name, category, aba, price, estoque, unidade, imgU
     if (selectAba) {
         selectAba.value = aba;
     }
-    atualizarCategoriasPorAba(category);
+    atualizarCategoriasPorAbaEdicao(category);
 
     document.getElementById('edit-price').value = price;
+    document.getElementById('edit-desconto').value = desconto || '';
     document.getElementById('edit-estoque').value = estoque;
     document.getElementById('edit-unidade').value = unidade;
     document.getElementById('edit-highlight').value = highlight ? "1" : "0";
+    
+    toggleDescontoModal();
 
     document.getElementById('edit-ncm').value = ncm || '';
     document.getElementById('edit-cest').value = cest || '';
@@ -760,6 +903,7 @@ function fecharModalBannerMarcas() {
     document.getElementById('modal-banner-marcas').style.display = 'none';
 }
 </script>
+
 <!-- MODAL DE GESTÃO DE BANNER E MARCAS -->
 <div id="modal-banner-marcas" class="modal-overlay" onclick="fecharModalBannerMarcas()">
     <div class="modal-content admin-modal" onclick="event.stopPropagation()" style="max-width: 600px;">

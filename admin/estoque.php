@@ -25,6 +25,13 @@ foreach ($produtos as $p) {
     $aba = !empty($p['aba']) ? $p['aba'] : 'Outros';
     $produtosPorAba[$aba][] = $p;
 }
+
+// BUSCA DINÂMICA: Mapeamento de Categorias por Aba
+$stmtMapa = $pdo->query("SELECT DISTINCT aba, category FROM produtos WHERE aba IS NOT NULL AND aba != '' AND category IS NOT NULL AND category != '' ORDER BY category ASC");
+$mapaAbaCat = [];
+while ($row = $stmtMapa->fetch(PDO::FETCH_ASSOC)) {
+    $mapaAbaCat[$row['aba']][] = $row['category'];
+}
 ?>
 <!DOCTYPE html>
 <html lang="pt-br">
@@ -78,33 +85,26 @@ foreach ($produtos as $p) {
             display: flex;
             overflow-x: auto;
             gap: 10px;
-            margin-bottom: 20px;
+            margin-bottom: 10px;
             padding: 10px 5px;
             cursor: grab;
             user-select: none;
             -webkit-overflow-scrolling: touch;
         }
-        .menu-abas::-webkit-scrollbar {
-            height: 6px;
-        }
-        .menu-abas::-webkit-scrollbar-track {
-            background: #f1f1f1;
-            border-radius: 10px;
-        }
-        .menu-abas::-webkit-scrollbar-thumb {
-            background: #cccccc;
-            border-radius: 10px;
-        }
-        .menu-abas::-webkit-scrollbar-thumb:hover {
-            background: #3498db;
-        }
-        .menu-abas:active {
-            cursor: grabbing;
-        }
+        .menu-abas::-webkit-scrollbar { height: 6px; }
+        .menu-abas::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 10px; }
+        .menu-abas::-webkit-scrollbar-thumb { background: #cccccc; border-radius: 10px; }
+        .menu-abas::-webkit-scrollbar-thumb:hover { background: #3498db; }
+        .menu-abas:active { cursor: grabbing; }
 
         .btn-aba { background-color: #f1f1f1; border: none; padding: 8px 16px; border-radius: 20px; cursor: pointer; font-weight: 600; color: #555; white-space: nowrap; transition: all 0.3s ease; }
         .btn-aba:hover { background-color: #e0e0e0; }
         .btn-aba.ativo { background-color: #3498db; color: white; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+
+        /* BOTÕES DAS CATEGORIAS (AZUL) */
+        .btn-aba-cat { background-color: #e8f4fd; border: none; padding: 8px 18px; border-radius: 20px; cursor: pointer; font-weight: 600; color: #2980b9; white-space: nowrap; transition: all 0.3s ease; }
+        .btn-aba-cat:hover { background-color: #d6eaf8; }
+        .btn-aba-cat.ativo { background-color: #2980b9; color: white; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
 
         .secao-aba-titulo { font-size: 18px; color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 6px; margin-top: 25px; margin-bottom: 15px; text-transform: uppercase; letter-spacing: 0.5px; }
         
@@ -190,6 +190,11 @@ foreach ($produtos as $p) {
                 <?php endforeach; ?>
             </div>
 
+            <!-- MENU DE CATEGORIAS DINÂMICO (AZUL) -->
+            <div class="menu-abas" id="menu-categorias" style="margin-bottom: 20px; display: none;">
+                <!-- Preenchido via JS -->
+            </div>
+
             <div id="container-tabelas">
                 <?php foreach ($produtosPorAba as $aba => $listaProdutos): ?>
                     <div class="bloco-aba" data-aba="<?= htmlspecialchars($aba) ?>">
@@ -209,7 +214,8 @@ foreach ($produtos as $p) {
                                 <?php foreach ($listaProdutos as $p): 
                                     $isHighlight = (!empty($p['highlight']) && $p['highlight'] !== 'false' && $p['highlight'] !== 0 && $p['highlight'] !== '0');
                                 ?>
-                                <tr class="linha-produto" id="linha-produto-<?= $p['id'] ?>" data-highlight="<?= $isHighlight ? '1' : '0' ?>">
+                                <!-- ADICIONADO DATA-CATEGORIA -->
+                                <tr class="linha-produto" id="linha-produto-<?= $p['id'] ?>" data-highlight="<?= $isHighlight ? '1' : '0' ?>" data-categoria="<?= htmlspecialchars($p['category'] ?? '') ?>">
                                     <td data-label="IMAGEM">
                                         <?php if (!empty($p['img'])): ?>
                                             <img src="../img/<?= htmlspecialchars($p['img']) ?>" alt="<?= htmlspecialchars($p['name']) ?>">
@@ -249,7 +255,10 @@ foreach ($produtos as $p) {
     </div>
 
 <script>
+    const categoriasPorAba = <?= json_encode($mapaAbaCat, JSON_UNESCAPED_UNICODE); ?>;
+
     let abaAtivaAtual = 'Todas';
+    let categoriaAtual = 'Todas as Categorias';
     let somentePromocao = false;
 
     function alternarFiltroPromocao() {
@@ -269,19 +278,57 @@ foreach ($produtos as $p) {
 
     function filtrarPorAba(aba, botao) {
         abaAtivaAtual = aba;
+        categoriaAtual = 'Todas as Categorias';
+        
         document.querySelectorAll('.btn-aba').forEach(btn => btn.classList.remove('ativo'));
         botao.classList.add('ativo');
 
-        let blocos = document.querySelectorAll('.bloco-aba');
-        blocos.forEach(bloco => {
-            if (aba === 'Todas' || bloco.getAttribute('data-aba') === aba) {
-                bloco.style.display = '';
-            } else {
-                bloco.style.display = 'none';
-            }
-        });
-
+        renderizarMenuCategorias(aba);
         filtrarTabela();
+    }
+
+    function cliqueCategoria(botao, nomeCategoria) {
+        document.querySelectorAll('#menu-categorias .btn-aba-cat').forEach(btn => btn.classList.remove('ativo'));
+        botao.classList.add('ativo');
+        
+        categoriaAtual = nomeCategoria;
+        filtrarTabela();
+    }
+
+    function renderizarMenuCategorias(abaSelecionada) {
+        const menuCategorias = document.getElementById('menu-categorias');
+        menuCategorias.innerHTML = '';
+        
+        let categoriasSet = new Set();
+        
+        if (abaSelecionada === 'Todas' || abaSelecionada === null) {
+            Object.values(categoriasPorAba).forEach(cats => {
+                cats.forEach(c => categoriasSet.add(c));
+            });
+        } else if (categoriasPorAba[abaSelecionada]) {
+            categoriasPorAba[abaSelecionada].forEach(c => categoriasSet.add(c));
+        }
+        
+        if (categoriasSet.size === 0) {
+            menuCategorias.style.display = 'none';
+            return;
+        }
+        
+        menuCategorias.style.display = 'flex';
+        
+        const btnTodas = document.createElement('button');
+        btnTodas.className = 'btn-aba-cat ativo';
+        btnTodas.textContent = 'Todas as Categorias';
+        btnTodas.onclick = function() { cliqueCategoria(this, 'Todas as Categorias'); };
+        menuCategorias.appendChild(btnTodas);
+        
+        Array.from(categoriasSet).sort().forEach(cat => {
+            const btn = document.createElement('button');
+            btn.className = 'btn-aba-cat';
+            btn.textContent = cat;
+            btn.onclick = function() { cliqueCategoria(this, cat); };
+            menuCategorias.appendChild(btn);
+        });
     }
 
     function filtrarTabela() {
@@ -298,10 +345,14 @@ foreach ($produtos as $p) {
             linhas.forEach(linha => {
                 let nome = linha.querySelector(".nome-produto").textContent.toLowerCase();
                 let matchTexto = nome.includes(input);
+                
                 let isPromo = linha.getAttribute('data-highlight') === '1';
                 let atendePromocao = !somentePromocao || isPromo;
 
-                if (matchTexto && atendeAba && atendePromocao) {
+                let catNome = linha.getAttribute('data-categoria') || '';
+                let atendeCategoria = (categoriaAtual === 'Todas as Categorias' || catNome === categoriaAtual);
+
+                if (matchTexto && atendeAba && atendePromocao && atendeCategoria) {
                     linha.style.display = "";
                     temProdutoVisivel = true;
                 } else {
@@ -309,10 +360,12 @@ foreach ($produtos as $p) {
                 }
             });
 
-            if ((input !== "" || somentePromocao) && !temProdutoVisivel) {
+            if ((input !== "" || somentePromocao || categoriaAtual !== 'Todas as Categorias') && !temProdutoVisivel) {
                 bloco.style.display = "none";
             } else if (atendeAba) {
                 bloco.style.display = "";
+            } else {
+                bloco.style.display = "none";
             }
         });
     }
@@ -378,39 +431,46 @@ foreach ($produtos as $p) {
         });
     }
 
-    // SCRIPT PARA ARRASTE DE ABAS (MOUSE E SCROLL WHEEL)
+    // Configuração Inicial de Renderização e Scroll Horizontal
     document.addEventListener('DOMContentLoaded', () => {
-        const abasContainer = document.getElementById('menu-abas');
-        if (abasContainer) {
-            let isDown = false;
-            let startX;
-            let scrollLeft;
+        renderizarMenuCategorias('Todas');
 
-            abasContainer.addEventListener('wheel', (e) => {
-                if (e.deltaY !== 0) {
-                    e.preventDefault();
-                    abasContainer.scrollLeft += e.deltaY;
-                }
-            });
-
-            abasContainer.addEventListener('mousedown', (e) => {
-                isDown = true;
-                startX = e.pageX - abasContainer.offsetLeft;
-                scrollLeft = abasContainer.scrollLeft;
-            });
-
-            abasContainer.addEventListener('mouseleave', () => { isDown = false; });
-            abasContainer.addEventListener('mouseup', () => { isDown = false; });
-
-            abasContainer.addEventListener('mousemove', (e) => {
-                if (!isDown) return;
-                e.preventDefault();
-                const x = e.pageX - abasContainer.offsetLeft;
-                const walk = (x - startX) * 2;
-                abasContainer.scrollLeft = scrollLeft - walk;
-            });
-        }
+        configurarScrollHorizontal('menu-abas');
+        configurarScrollHorizontal('menu-categorias');
     });
+
+    function configurarScrollHorizontal(idElemento) {
+        const container = document.getElementById(idElemento);
+        if (!container) return;
+        
+        let isDown = false;
+        let startX;
+        let scrollLeft;
+
+        container.addEventListener('wheel', (e) => {
+            if (e.deltaY !== 0) {
+                e.preventDefault();
+                container.scrollLeft += e.deltaY;
+            }
+        });
+
+        container.addEventListener('mousedown', (e) => {
+            isDown = true;
+            startX = e.pageX - container.offsetLeft;
+            scrollLeft = container.scrollLeft;
+        });
+
+        container.addEventListener('mouseleave', () => { isDown = false; });
+        container.addEventListener('mouseup', () => { isDown = false; });
+
+        container.addEventListener('mousemove', (e) => {
+            if (!isDown) return;
+            e.preventDefault();
+            const x = e.pageX - container.offsetLeft;
+            const walk = (x - startX) * 2;
+            container.scrollLeft = scrollLeft - walk;
+        });
+    }
 </script>
 </body>
 </html>

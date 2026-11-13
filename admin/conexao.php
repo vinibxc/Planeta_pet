@@ -6,7 +6,8 @@ $db   = 'planeta_pet';
 $user = 'root';
 $pass = '';*/
 
-$host = '100.84.33.18'; // O seu IP do Tailscale que já está a funcionar
+// Substituímos o IP do Tailscale pelo IP do Gateway do Docker
+$host = '172.17.0.1'; 
 $db   = 'planeta_pet';
 $user = 'planeta_user';
 $pass = 'SENHA_REMOVIDA';

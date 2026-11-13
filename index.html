@@ -9,7 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Chewy&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=4.7">
+    <link rel="stylesheet" href="style.css?v=4.9">
     <link rel="icon" href="img/Logo.png" type="image/png">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#3b82f6">
@@ -22,9 +22,10 @@
  <header>
     <div class="header-container">
         <div class="header-top-row">
-            <!-- Logo da Loja -->
-            <img src="img/logo.png" alt="Planeta Pet" class="logo" onerror="this.onerror=null; this.src='img/reserva.png'">
-
+           <!-- Logo Transformada em Botão de Instalar App -->
+            <a href="#" onclick="abrirModalInstalacao(); return false;" title="Baixar App Planeta Pet" style="display: inline-block; cursor: pointer;">
+                <img src="img/Logo.png" alt="Planeta Pet - Baixar App" class="logo" onerror="this.onerror=null; this.src='img/reserva.png'">
+            </a>
             <!-- MARCAS PARCEIRAS NO CABEÇALHO -->
             <div class="parceiros-header-container">
                 <div class="parceiros-header-grid" id="parceiros-header-list">
@@ -35,6 +36,10 @@
 
             <!-- Ações do Topo -->
             <div class="header-actions">
+                <!-- Botão de Instalar App no Topo -->
+                <button class="btn-topo-acao" id="btn-instalar-topo" onclick="abrirModalInstalacao()" title="Instalar Aplicativo" style="display: none; background: #2e8b57; color: white;">
+                    📱 App
+                </button>
                 <a href="perfil.html" class="btn-topo-acao" id="btn-perfil-topo" title="Minha Conta">
                     👤 <span id="nome-usuario-topo">Entrar</span>
                 </a>
@@ -88,6 +93,7 @@
                 <!-- Os destaques serão injetados aqui via JavaScript -->
             </div>
         </section>
+    </section>
 
     <!-- Botões Flutuantes -->
     <a href="https://wa.me/5573982560240?text=Ol%C3%A1!%20Gostaria%20de%20mais%20informa%C3%A7%C3%B5es." id="wa-btn" class="whatsapp-btn" target="_blank" title="Fale conosco no WhatsApp">
@@ -97,7 +103,25 @@
         <img src="https://upload.wikimedia.org/wikipedia/commons/a/aa/Google_Maps_icon_%282020%29.svg" alt="Google Maps">
     </a>
 
-    <script src="script.js?v=5.2"></script>
+    <!-- MODAL PERSONALIZADO DE INSTALAÇÃO DO APP -->
+    <div id="modal-instalacao-app" class="modal-overlay" style="display: none;">
+        <div class="modal-content" style="max-width: 400px; padding: 25px; text-align: center; border-radius: 12px;" onclick="event.stopPropagation()">
+            <span class="fechar-modal" onclick="fecharModalInstalacao()">&times;</span>
+            <div style="margin-bottom: 15px;">
+                <img src="img/Logo.png" alt="Planeta Pet" style="width: 80px; height: 80px; object-fit: contain; border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.1);">
+            </div>
+            <h3 style="color: var(--primaria); font-family: 'Chewy', cursive; font-size: 24px; margin-bottom: 10px;">Baixe o App Planeta Pet!</h3>
+            <p style="font-size: 14px; color: #555; line-height: 1.5; margin-bottom: 20px;">
+                Instale o nosso aplicativo oficial no seu telemóvel para ter acesso rápido aos produtos, ofertas exclusivas e facilidade nas compras de forma prática!
+            </p>
+            <div style="display: flex; gap: 10px;">
+                <button onclick="fecharModalInstalacao()" style="flex: 1; padding: 12px; background: #7f8c8d; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;">Agora Não</button>
+                <button onclick="executarInstalacaoApp()" style="flex: 2; padding: 12px; background: #2e8b57; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 15px;">Instalar Agora 📱</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js?v=6.0"></script>
 
     <footer style="background: var(--primaria); color: white; width: 100vw; position: relative; margin-left: calc(-50vw + 50%); margin-right: calc(-50vw + 50%); padding: 25px 20px; text-align: center; margin-top: 40px;">
     <div style="max-width: 1200px; margin: 0 auto;">

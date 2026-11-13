@@ -3,15 +3,100 @@
 // =======================================================
 
 const numeroWhatsApp = "5573982560240";
-// Deteção inteligente: se a '#secao-home' não existir, significa que estamos no catalogo.html e ele carrega "Todas" automaticamente
 let categoriaAtual = document.getElementById('secao-home') ? 'PaginaInicial' : 'Todas'; 
+let agruparPorPeso = false; 
 let products = [];
 let carrinho = [];
 let cupomAplicado = null;
 let freteGratisAtivo = false; 
-const TAXA_ENTREGA_PADRAO = 7.00; 
+const TAXA_ENTREGA_PADRAO = 5.00; 
 let fotosModalAtuais = [];
 let indiceFotoAtual = 0;
+
+// =======================================================
+// GESTÃO DE INSTALAÇÃO DO PWA (APP)
+// =======================================================
+
+let deferredPrompt = null;
+
+window.addEventListener('beforeinstallprompt', (e) => {
+    // Impede o mini-infobar padrão do navegador de aparecer automaticamente
+    e.preventDefault();
+    // Guarda o evento para disparar quando o usuário clicar no botão
+    deferredPrompt = e;
+
+    // Mostra o botão de instalar no topo e opcionalmente exibe o pop-up após alguns segundos
+    const btnTopoInstalar = document.getElementById('btn-instalar-topo');
+    if (btnTopoInstalar) {
+        btnTopoInstalar.style.display = 'inline-flex';
+    }
+
+    // Exibe o pop-up personalizado automaticamente uma única vez por visita (opcional)
+    if (!localStorage.getItem('appInstaladoPrompt')) {
+        setTimeout(() => {
+            abrirModalInstalacao();
+        }, 3000); // Aparece 3 segundos após carregar a página inicial
+    }
+});
+
+function abrirModalInstalacao() {
+    const modal = document.getElementById('modal-instalacao-app');
+    if (modal) {
+        modal.style.display = 'flex';
+        modal.classList.add('ativo');
+    }
+}
+
+function fecharModalInstalacao() {
+    const modal = document.getElementById('modal-instalacao-app');
+    if (modal) {
+        modal.style.display = 'none';
+        modal.classList.remove('ativo');
+    }
+    localStorage.setItem('appInstaladoPrompt', 'true');
+}
+
+function executarInstalacaoApp() {
+    fecharModalInstalacao();
+
+    if (deferredPrompt) {
+        // Mostra o prompt nativo de instalação do navegador
+        deferredPrompt.prompt();
+
+        // Aguarda a escolha do utilizador
+        deferredPrompt.userChoice.then((choiceResult) => {
+            if (choiceResult.outcome === 'accepted') {
+                mostrarNotificacao("Obrigado por instalar o aplicativo Planeta Pet!", "sucesso");
+            } else {
+                console.log('O usuário dispensou a instalação do PWA.');
+            }
+            deferredPrompt = null;
+        });
+    } else {
+        // Fallback caso o navegador não suporte a instalação direta via prompt
+        alert("Para instalar o app, clique no menu do seu navegador (três pontos ou partilhar) e selecione 'Adicionar ao ecrã inicial' ou 'Instalar aplicação'.");
+    }
+}
+
+window.addEventListener('appinstalled', (evt) => {
+    mostrarNotificacao("Aplicativo instalado com sucesso!", "sucesso");
+    const btnTopoInstalar = document.getElementById('btn-instalar-topo');
+    if (btnTopoInstalar) {
+        btnTopoInstalar.style.display = 'none';
+    }
+    localStorage.setItem('appInstaladoPrompt', 'true');
+});
+
+// fim da gestão de instalação do PWA
+
+
+function toggleAgrupamento() {
+    const checkbox = document.getElementById('checkbox-agrupamento');
+    if (checkbox) {
+        agruparPorPeso = checkbox.checked;
+    }
+    renderProducts(); 
+}
 
 function carregarProdutosDoBanco() {
     fetch('api_produtos.php')
@@ -20,7 +105,14 @@ function carregarProdutosDoBanco() {
             return resposta.json();
         })
         .then(dados => {
-            products = dados;
+            if (dados && Array.isArray(dados.produtos)) {
+                products = dados.produtos;
+            } else if (Array.isArray(dados)) {
+                products = dados;
+            } else {
+                products = [];
+            }
+            
             renderizarMenuNavegacaoDinamico(); 
             renderProducts();
             iniciarMostruarioAleatorio();
@@ -28,7 +120,8 @@ function carregarProdutosDoBanco() {
         })
         .catch(erro => {
             console.error('Falha ao carregar o catálogo:', erro);
-            document.getElementById('catalog').innerHTML = '<p style="text-align:center;">Erro ao carregar os produtos. Tente recarregar a página.</p>';
+            const cat = document.getElementById('catalog');
+            if (cat) cat.innerHTML = '<p style="text-align:center; color: #e74c3c;">Erro ao conectar com a base de dados. Verifique o ficheiro api_produtos.php.</p>';
         });
 }
 
@@ -50,7 +143,12 @@ document.addEventListener("DOMContentLoaded", function() {
 
 function filtrarCategoria(categoriaEscolhida, botaoClicado) {
     categoriaAtual = categoriaEscolhida;
-    const botoes = document.querySelectorAll('.btn-categoria');
+    
+    agruparPorPeso = false;
+    const checkbox = document.getElementById('checkbox-agrupamento');
+    if (checkbox) checkbox.checked = false;
+
+    const botoes = document.querySelectorAll('.menu-principal > li > .btn-categoria');
     botoes.forEach(btn => btn.classList.remove('ativo'));
     if (botaoClicado) botaoClicado.classList.add('ativo');
 
@@ -69,11 +167,23 @@ function renderProducts(filterText = "") {
     const destaquesContainer = document.getElementById('produtos-destaque');
     const secaoHome = document.getElementById('secao-home'); 
     const secaoCatalogo = document.getElementById('secao-catalogo'); 
+    const btnAgrupamentoContainer = document.getElementById('controle-agrupamento');
 
-    // 1. Limpezas seguras de HTML (não usamos "return" aqui para não travar a página inicial)
     if (catalogContainer) catalogContainer.innerHTML = "";
     if (carouselContainer) carouselContainer.innerHTML = "";
     if (destaquesContainer) destaquesContainer.innerHTML = "";
+
+    if (!Array.isArray(products) || products.length === 0) {
+        if (catalogContainer && categoriaAtual !== 'PaginaInicial') {
+            catalogContainer.innerHTML = `
+                <div style="text-align:center; padding: 40px; background: #fff3e5; border: 1px solid #ffa903; border-radius: 8px; max-width: 600px; margin: 20px auto;">
+                    <h3 style="color: #d35400;">Oops! A loja está vazia.</h3>
+                    <p style="color: #555;">O ficheiro <strong>api_produtos.php</strong> não retornou nenhum produto para o JavaScript.</p>
+                </div>
+            `;
+        }
+        return;
+    }
 
     // === LÓGICA DA PÁGINA INICIAL ===
     if (categoriaAtual === 'PaginaInicial' && filterText === "") {
@@ -81,30 +191,19 @@ function renderProducts(filterText = "") {
         if (secaoCatalogo) secaoCatalogo.style.display = 'none';
         if (carouselSection) carouselSection.style.display = 'block';
         if (mostruarioInfinito) mostruarioInfinito.style.display = 'block';
+        if (btnAgrupamentoContainer) btnAgrupamentoContainer.style.display = 'none';
 
-        // Filtro robusto para promoções
         const produtosDestaque = products.filter(p => {
             const chavesDestaque = ['highlight', 'destaque', 'promocao', 'oferta', 'is_highlight'];
             for (let chave of chavesDestaque) {
-                if (
-                    p[chave] == 1 || 
-                    p[chave] === true || 
-                    String(p[chave]).toLowerCase() === "true" ||
-                    String(p[chave]).toLowerCase() === "on" ||
-                    String(p[chave]).toLowerCase() === "sim"
-                ) {
-                    return true;
-                }
+                if (p[chave] == 1 || p[chave] === true || String(p[chave]).toLowerCase() === "true" || String(p[chave]).toLowerCase() === "on" || String(p[chave]).toLowerCase() === "sim") return true;
             }
             return false;
         });
 
-        // Injeta os destaques sem duplicar
         if (destaquesContainer) {
             if (produtosDestaque.length > 0) {
-                produtosDestaque.forEach(product => {
-                    destaquesContainer.innerHTML += criarCardProduto(product);
-                });
+                produtosDestaque.forEach(product => { destaquesContainer.innerHTML += criarCardProduto(product); });
             } else {
                 destaquesContainer.innerHTML = "<p style='text-align:center; width:100%; grid-column: 1 / -1; color:#666; font-size: 16px;'>Não temos promoções ativas no momento. Fique de olho, novidades em breve!</p>";
             }
@@ -118,28 +217,73 @@ function renderProducts(filterText = "") {
     if (carouselSection) carouselSection.style.display = 'none';
     if (mostruarioInfinito) mostruarioInfinito.style.display = 'none';
 
-    // Aqui sim, se não houver aba de catálogo, paramos a execução
     if (!catalogContainer) return;
 
     let produtosVisiveis = products.filter(product => {
         const abaDoProduto = product.aba || 'Geral';
-        return (categoriaAtual === 'Todas') || (abaDoProduto === categoriaAtual);
+        let matchCategoria = (categoriaAtual === 'Todas') || (String(abaDoProduto).trim() === String(categoriaAtual).trim());
+        let matchBusca = true;
+        if (filterText !== "") {
+            const nomeProd = product.name || product.nome || "";
+            matchBusca = String(nomeProd).toLowerCase().includes(filterText.toLowerCase());
+        }
+        return matchCategoria && matchBusca;
     });
 
-    const categoriasDinamicas = [...new Set(produtosVisiveis.map(p => p.category).filter(Boolean))].sort();
+    if (produtosVisiveis.length === 0) {
+        catalogContainer.innerHTML = `<p style='text-align:center; padding: 30px; font-size: 18px; color: #666;'>Nenhum produto associado à aba "<strong>${categoriaAtual}</strong>".</p>`;
+        return;
+    }
 
-    categoriasDinamicas.forEach(categoria => {
-        const produtosDaCategoria = produtosVisiveis.filter(p => p.category === categoria);
-        if (produtosDaCategoria.length > 0) {
+    const visualizandoRacoes = categoriaAtual.toLowerCase().includes('raç') || categoriaAtual.toLowerCase().includes('racao');
+
+    if (btnAgrupamentoContainer) {
+        if (visualizandoRacoes) {
+            btnAgrupamentoContainer.style.display = 'flex'; 
+        } else {
+            btnAgrupamentoContainer.style.display = 'none'; 
+            agruparPorPeso = false; 
+        }
+    }
+
+    let chavesAgrupamento = [];
+    
+    if (agruparPorPeso && visualizandoRacoes) {
+        chavesAgrupamento = [...new Set(produtosVisiveis.map(p => {
+            return (p.peso_quantidade && String(p.peso_quantidade).trim() !== '') ? String(p.peso_quantidade).trim() : 'Sem peso especificado';
+        }))].sort((a, b) => {
+            let numA = parseFloat(a.replace(/[^\d.,]/g, '').replace(',', '.')) || 0;
+            let numB = parseFloat(b.replace(/[^\d.,]/g, '').replace(',', '.')) || 0;
+            if (numA !== numB) return numA - numB;
+            return a.localeCompare(b);
+        });
+    } else {
+        chavesAgrupamento = [...new Set(produtosVisiveis.map(p => p.category || p.categoria || p.marca || 'Diversos').filter(Boolean))].sort();
+    }
+
+    chavesAgrupamento.forEach(chave => {
+        const produtosDoGrupo = produtosVisiveis.filter(p => {
+            if (agruparPorPeso && visualizandoRacoes) {
+                let pPeso = (p.peso_quantidade && String(p.peso_quantidade).trim() !== '') ? String(p.peso_quantidade).trim() : 'Sem peso especificado';
+                return pPeso === chave;
+            } else {
+                let pCat = p.category || p.categoria || p.marca || 'Diversos';
+                return pCat === chave;
+            }
+        });
+
+        if (produtosDoGrupo.length > 0) {
             const catBlock = document.createElement('div');
             catBlock.className = 'category-block';
-            catBlock.id = `cat-block-${categoria.replace(/[^a-zA-Z0-9]/g, '-')}`;
-            catBlock.innerHTML = `<h3 class="category-title">${categoria}</h3>`;
+            catBlock.id = `cat-block-${chave.replace(/[^a-zA-Z0-9]/g, '-')}`;
+            
+            let tituloBloco = (agruparPorPeso && visualizandoRacoes) ? `Peso / Volume: ${chave}` : chave;
+            catBlock.innerHTML = `<h3 class="category-title">${tituloBloco}</h3>`;
 
             const grid = document.createElement('div');
             grid.className = 'products-grid';
 
-            produtosDaCategoria.forEach(product => {
+            produtosDoGrupo.forEach(product => {
                 grid.innerHTML += criarCardProduto(product);
             });
 
@@ -147,10 +291,6 @@ function renderProducts(filterText = "") {
             catalogContainer.appendChild(catBlock);
         }
     });
-
-    if (catalogContainer.innerHTML === "") {
-        catalogContainer.innerHTML = "<p style='text-align:center; padding: 20px; font-size: 18px; color: #666;'>Nenhum produto encontrado nesta secção.</p>";
-    }
 }
 
 function renderizarMenuNavegacaoDinamico() {
@@ -159,7 +299,7 @@ function renderizarMenuNavegacaoDinamico() {
 
     const abasExistentes = [...new Set(products.map(p => p.aba || 'Geral').filter(Boolean))].sort();
 
-    let htmlMenu = ''; // O "Ver Todos os Produtos" foi removido daqui pois agora é um botão próprio na barra.
+    let htmlMenu = ''; 
 
     abasExistentes.forEach(aba => {
         const produtosDaAba = products.filter(p => (p.aba || 'Geral') === aba);
@@ -169,7 +309,7 @@ function renderizarMenuNavegacaoDinamico() {
         htmlMenu += `
             <li class="item-aba-has-sub" data-aba="${aba}">
                 <div class="aba-header" onclick="toggleSubmenuAba(this, event)">
-                    <a href="#" class="link-aba-title" onclick="filtrarCategoria('${abaEscapada}', this); fecharDropdowns(); return false;">${aba}</a>
+                    <a href="#" class="link-aba-title" onclick="clicarAbaMenu('${abaEscapada}', this); return false;">${aba}</a>
                     <span class="seta-sub">▸</span>
                 </div>
                 <div class="dropdown-menu-nivel2">
@@ -193,11 +333,55 @@ function renderizarMenuNavegacaoDinamico() {
     listaAbasContainer.innerHTML = htmlMenu;
 }
 
+function clicarAbaMenu(abaNome, elementoLink) {
+    const itemParent = elementoLink.closest('.item-aba-has-sub');
+    if (itemParent) {
+        const estaAberto = itemParent.classList.contains('aberto');
+        
+        if (!estaAberto) {
+            document.querySelectorAll('.item-aba-has-sub.aberto').forEach(el => el.classList.remove('aberto'));
+            itemParent.classList.add('aberto');
+            return;
+        }
+    }
+    
+    filtrarCategoria(abaNome, null);
+    fecharDropdowns();
+}
+
 function criarCardProduto(product) {
     const imagemOriginal = product.image || product.img || 'default.png';
     const imgPath = (imagemOriginal.startsWith('http://') || imagemOriginal.startsWith('https://'))
         ? imagemOriginal : `img/${imagemOriginal}`;
-    const nomeSeguro = product.name.replace(/'/g, "\\'");
+    
+    const nomeDoProduto = product.name || product.nome || 'Produto Sem Nome';
+    
+    // O valor na base de dados (price) agora é sempre o PREÇO ORIGINAL
+    const precoOriginal = parseFloat(product.price || product.preco || 0);
+    const valorDesconto = parseFloat(product.desconto || 0);
+    
+    // Verifica se está em destaque
+    const chavesDestaque = ['highlight', 'destaque', 'promocao', 'oferta', 'is_highlight'];
+    let estaEmDestaque = false;
+    for (let chave of chavesDestaque) {
+        if (product[chave] == 1 || product[chave] === true || String(product[chave]).toLowerCase() === "true" || String(product[chave]).toLowerCase() === "on" || String(product[chave]).toLowerCase() === "sim") {
+            estaEmDestaque = true;
+            break;
+        }
+    }
+
+    // Calcula se está em promoção e qual o preço final
+    const emPromocao = estaEmDestaque && (valorDesconto > 0);
+    const precoAtual = emPromocao ? (precoOriginal - valorDesconto) : precoOriginal;
+
+    // Calcula a percentagem real para exibir na estrela
+    let percentualDesconto = '';
+    if (emPromocao && precoOriginal > 0) {
+        const descontoPerc = Math.round((valorDesconto / precoOriginal) * 100);
+        percentualDesconto = `${descontoPerc}%`;
+    }
+
+    const nomeSeguro = String(nomeDoProduto).replace(/'/g, "\\'");
     const estoque = parseInt(product.estoque) || 0;
     const unidade = product.unidade_venda || 'un';
 
@@ -206,28 +390,59 @@ function criarCardProduto(product) {
     let opacidadeCard = '';
 
     if (estoque > 0) {
-        badgeEstoque = `<div style="color: #2e8b57; font-size: 13px; margin: 5px 0; font-weight: bold; text-align: center;">📦 ${estoque} ${unidade}. disponíveis</div>`;
-        const linkWhatsapp = `https://wa.me/${numeroWhatsApp}?text=${encodeURIComponent(`Olá! Tenho uma dúvida sobre o produto "${product.name}".`)}`;
+        badgeEstoque = `<div style="color: #2e8b57; font-size: 13px; margin: 3px 0; font-weight: bold; text-align: center;">📦 ${estoque} ${unidade}. disponíveis</div>`;
+        const linkWhatsapp = `https://wa.me/${numeroWhatsApp}?text=${encodeURIComponent(`Olá! Tenho uma dúvida sobre o produto "${nomeDoProduto}".`)}`;
         blocoBotoes = `
             <div class="botoes-acao-card">
-                <button class="btn-comprar-card" onclick="adicionarAoCarrinho('${nomeSeguro}', ${product.price}, ${estoque}, '${imgPath}')">Comprar</button>
+                <button class="btn-comprar-card" onclick="adicionarAoCarrinho('${nomeSeguro}', ${precoAtual}, ${estoque}, '${imgPath}')">Comprar</button>
                 <a href="${linkWhatsapp}" target="_blank" class="btn-whatsapp-card" title="Tirar Dúvidas">💬</a>
             </div>
         `;
     } else {
-        badgeEstoque = `<div style="color: #e74c3c; font-size: 13px; margin: 5px 0; font-weight: bold; text-align: center;">❌ Em falta</div>`;
+        badgeEstoque = `<div style="color: #e74c3c; font-size: 13px; margin: 3px 0; font-weight: bold; text-align: center;">❌ Em falta</div>`;
         opacidadeCard = 'opacity: 0.65;';
-        const linkWhatsapp = `https://wa.me/${numeroWhatsApp}?text=${encodeURIComponent(`Olá! Vi no site que o produto "${product.name}" está em falta. Têm previsão de chegada?`)}`;
+        const linkWhatsapp = `https://wa.me/${numeroWhatsApp}?text=${encodeURIComponent(`Olá! Vi no site que o produto "${nomeDoProduto}" está em falta. Têm previsão de chegada?`)}`;
         blocoBotoes = `<a href="${linkWhatsapp}" target="_blank" class="btn-whatsapp-produto" style="background: #7f8c8d; text-align: center; display: block; width: 100%;">Avise-me</a>`;
+    }
+
+    let seloPromocaoHtml = '';
+    let precosHtml = '';
+
+    if (emPromocao) {
+    seloPromocaoHtml = `
+        <div class="badge-promocao-estrela" title="Produto em Promoção: ${percentualDesconto} de desconto">
+            <svg viewBox="0 0 100 100" class="selo-promocao-svg">
+                <!-- Estrela de 12 pontas serrilhada vermelha -->
+                <path d="M50 2 L59.8 5.1 L74 8.4 L76.9 23.1 L91.6 26 L86.7 40.2 L98 50 L86.7 59.8 L91.6 74 L76.9 76.9 L74 91.6 L59.8 86.7 L50 98 L40.2 86.7 L26 91.6 L23.1 76.9 L8.4 74 L13.3 59.8 L2 50 L13.3 40.2 L8.4 26 L23.1 23.1 L26 8.4 L40.2 5.1 Z" fill="#ff3823" />
+                <!-- Porcentagem/Texto no centro da estrela -->
+                <text x="50" y="55" text-anchor="middle" dominant-baseline="middle" font-size="28" font-weight="900" fill="#ffffff" font-family="Arial, sans-serif">
+                    ${percentualDesconto}
+                </text>
+            </svg>
+        </div>
+    `;
+    precosHtml = `
+        <div class="product-price-container promocao">
+            <span class="preco-antigo">R$ ${precoOriginal.toFixed(2).replace('.', ',')}</span>
+            <span class="preco-novo">R$ ${precoAtual.toFixed(2).replace('.', ',')}</span>
+        </div>
+    `;
+    } else {
+        precosHtml = `
+            <div class="product-price-container">
+                <span class="preco-novo">R$ ${precoAtual.toFixed(2).replace('.', ',')}</span>
+            </div>
+        `;
     }
 
     return `
         <div class="product-card" style="${opacidadeCard}" onclick="abrirModalProduto(${product.id})">
-        <img src="${imgPath}" alt="${product.name}" loading="lazy" onerror="this.onerror=null; this.src='img/Logo.png'">
-            <div class="product-title">${product.name}</div>
+            ${seloPromocaoHtml}
+            <img src="${imgPath}" alt="${nomeDoProduto}" loading="lazy" onerror="this.onerror=null; this.src='img/Logo.png'">
+            <div class="product-title">${nomeDoProduto}</div>
             ${badgeEstoque}
             <div class="rodape-produto" onclick="event.stopPropagation()">
-                <div class="product-price">R$ ${product.price.toFixed(2).replace('.', ',')}</div>
+                ${precosHtml}
                 ${blocoBotoes}
             </div>
         </div>
@@ -327,7 +542,22 @@ function abrirModalProduto(id) {
     const imgCapa = product.image || product.img || 'default.png';
     const imgPathCapa = formatarCaminhoImagem(imgCapa);
     const nome = product.name;
-    const preco = parseFloat(product.price);
+    
+    // NOVO: Cálculo do preço com desconto idêntico ao do criarCardProduto()
+    const precoOriginal = parseFloat(product.price || product.preco || 0);
+    const valorDesconto = parseFloat(product.desconto || 0);
+    
+    const chavesDestaque = ['highlight', 'destaque', 'promocao', 'oferta', 'is_highlight'];
+    let estaEmDestaque = false;
+    for (let chave of chavesDestaque) {
+        if (product[chave] == 1 || product[chave] === true || String(product[chave]).toLowerCase() === "true" || String(product[chave]).toLowerCase() === "on" || String(product[chave]).toLowerCase() === "sim") {
+            estaEmDestaque = true;
+            break;
+        }
+    }
+
+    const emPromocao = estaEmDestaque && (valorDesconto > 0);
+    const precoAtual = emPromocao ? (precoOriginal - valorDesconto) : precoOriginal;
     const estoque = parseInt(product.estoque) || 0;
 
     fotosModalAtuais = [];
@@ -353,7 +583,13 @@ function abrirModalProduto(id) {
     indiceFotoAtual = 0;
     document.getElementById('modal-img').src = fotosModalAtuais[0];
     document.getElementById('modal-titulo').innerText = nome;
-    document.getElementById('modal-preco').innerText = 'R$ ' + preco.toFixed(2).replace('.', ',');
+    
+    // NOVO: Atualiza o texto do modal para mostrar o desconto (se houver)
+    if (emPromocao) {
+        document.getElementById('modal-preco').innerHTML = `<span style="text-decoration: line-through; color: #999; font-size: 16px; margin-right: 10px;">R$ ${precoOriginal.toFixed(2).replace('.', ',')}</span> <span style="color: #e74c3c; font-weight: bold;">R$ ${precoAtual.toFixed(2).replace('.', ',')}</span>`;
+    } else {
+        document.getElementById('modal-preco').innerText = 'R$ ' + precoAtual.toFixed(2).replace('.', ',');
+    }
 
     const modalGaleria = document.getElementById('modal-galeria');
     const btnPrev = document.getElementById('btn-seta-prev');
@@ -370,6 +606,7 @@ function abrirModalProduto(id) {
             fotosModalAtuais.forEach((fotoPath, idx) => {
                 const thumb = document.createElement('img');
                 thumb.src = fotoPath;
+                thumb.setAttribute('loading', 'lazy'); // <-- NOVO: Adiciona o lazy loading nas miniaturas
                 thumb.className = 'modal-thumb-item' + (idx === 0 ? ' ativo' : '');
                 thumb.onerror = function() { this.src = 'img/Logo.png'; };
                 thumb.onclick = function() {
@@ -435,9 +672,10 @@ function abrirModalProduto(id) {
         if (modalEstoque) { modalEstoque.innerHTML = `📦 ${estoque} un. disponíveis`; modalEstoque.style.color = '#2e8b57'; }
         const linkWhatsapp = `https://wa.me/${numeroWhatsApp}?text=${encodeURIComponent(`Olá! Tenho uma dúvida sobre o produto "${nome}".`)}`;
         
+        // NOVO: O botão "Comprar" agora envia o 'precoAtual' para o carrinho em vez do preço original
         containerBotoes.innerHTML = `
             <div class="botoes-acao-card">
-                <button class="btn-comprar-card" onclick="adicionarAoCarrinho('${nomeSeguro}', ${preco}, ${estoque}, '${imgPathCapa}'); fecharModalProduto();">Comprar</button>
+                <button class="btn-comprar-card" onclick="adicionarAoCarrinho('${nomeSeguro}', ${precoAtual}, ${estoque}, '${imgPathCapa}'); fecharModalProduto();">Comprar</button>
                 <a href="${linkWhatsapp}" target="_blank" class="btn-whatsapp-card" title="Tirar Dúvidas">💬</a>
             </div>
         `;
@@ -497,6 +735,41 @@ function removerDoCarrinho(index) {
     carrinho.splice(index, 1);
     salvarCarrinho();
     atualizarInterfaceCarrinho();
+}
+
+function alterarQuantidade(index, delta) {
+    if (index < 0 || index >= carrinho.length) return;
+
+    const itemCarrinho = carrinho[index];
+    const novaQuantidade = itemCarrinho.quantidade + delta;
+
+    // Se a quantidade chegar a zero (ou menos), remove o item do carrinho
+    if (novaQuantidade <= 0) {
+        removerDoCarrinho(index);
+        return;
+    }
+
+    // Busca o produto original para checar o limite do estoque
+    const produtoOriginal = products.find(p => p.name.replace(/'/g, "\\'") === itemCarrinho.nome || p.name === itemCarrinho.nome);
+    
+    if (produtoOriginal) {
+        const estoqueDisponivel = parseInt(produtoOriginal.estoque) || 0;
+        
+        if (novaQuantidade > estoqueDisponivel) {
+            mostrarNotificacao("Quantidade máxima em estoque atingida para este item.", "aviso");
+            return;
+        }
+    }
+
+    // Atualiza a quantidade e salva
+    itemCarrinho.quantidade = novaQuantidade;
+    salvarCarrinho();
+    atualizarInterfaceCarrinho();
+    
+    // Atualiza o resumo caso o usuário já esteja na Etapa 3 do checkout
+    if (document.getElementById('checkout-etapa-3').style.display === 'block') {
+        montarResumoPedido(); 
+    }
 }
 
 function salvarCarrinho() {
@@ -662,8 +935,16 @@ function atualizarInterfaceCarrinho() {
                     <div class="item-carrinho-visual" style="display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #eee;">
                         <div class="item-carrinho-info" style="display: flex; align-items: center; gap: 12px; flex: 1;">
                             <img src="${item.img || 'img/default.png'}" style="width: 45px; height: 45px; object-fit: contain; border-radius: 6px; border: 1px solid #ddd;" onerror="this.src='img/Logo.png'">
-                            <div style="font-size: 14px; color: #333; line-height: 1.4;">
-                                <strong>${item.quantidade}x</strong> ${item.nome}
+                            <div style="display: flex; flex-direction: column; gap: 6px;">
+                                <div style="font-size: 14px; color: #333; line-height: 1.2;">
+                                    ${item.nome}
+                                </div>
+                                <!-- NOVO: Controles de quantidade + e - -->
+                                <div style="display: flex; align-items: center; gap: 10px; background: #f8f9fa; border: 1px solid #ddd; border-radius: 4px; padding: 2px 6px; width: fit-content;">
+                                    <button onclick="alterarQuantidade(${index}, -1)" style="border: none; background: none; cursor: pointer; font-size: 16px; font-weight: bold; color: #e74c3c; padding: 0 4px;" title="Diminuir quantidade">-</button>
+                                    <span style="font-weight: bold; font-size: 14px; min-width: 16px; text-align: center; color: #333;">${item.quantidade}</span>
+                                    <button onclick="alterarQuantidade(${index}, 1)" style="border: none; background: none; cursor: pointer; font-size: 16px; font-weight: bold; color: #2e8b57; padding: 0 4px;" title="Aumentar quantidade">+</button>
+                                </div>
                             </div>
                         </div>
                         <div style="font-size: 14px; color: #555; text-align: right; white-space: nowrap;">
@@ -825,22 +1106,34 @@ function montarResumoPedido() {
     }
 
     let subtotal = 0;
-    let htmlItens = '<ul style="padding-left: 20px; margin: 10px 0; color: #444; font-size: 14px;">';
+    
+    // Estrutura flexível para exibir a imagem e o nome lado a lado
+    let htmlItens = '<div style="margin: 10px 0; border-top: 1px dashed #f5d7b5; padding-top: 10px;">';
     
     carrinho.forEach(item => {
         let subItem = item.preco * item.quantidade;
-        htmlItens += `<li style="margin-bottom: 4px;"><strong>${item.quantidade}x</strong> ${item.nome} - R$ ${subItem.toFixed(2).replace('.', ',')}</li>`;
+        htmlItens += `
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px; border-bottom: 1px solid #fae1cc; padding-bottom: 10px;">
+                <!-- NOVO: Adicionado loading="lazy" na imagem da miniatura -->
+                <img src="${item.img || 'img/default.png'}" loading="lazy" style="width: 45px; height: 45px; object-fit: contain; border-radius: 6px; border: 1px solid #ddd; background: #fff;" onerror="this.src='img/Logo.png'">
+                <div style="flex: 1; font-size: 13px; color: #444; line-height: 1.3;">
+                    <strong>${item.quantidade}x</strong> ${item.nome}
+                </div>
+                <div style="font-size: 13px; font-weight: bold; color: #555;">
+                    R$ ${subItem.toFixed(2).replace('.', ',')}
+                </div>
+            </div>
+        `;
         subtotal += subItem;
     });
-    htmlItens += '</ul>';
+    htmlItens += '</div>';
 
     let totalFinal = subtotal + taxaFrete;
 
     let resumoHtml = `
-        <h3 style="color: #009b3a; margin-top: 0; font-size: 18px; font-family: 'Chewy', cursive; letter-spacing: 1px;">Resumo da Compra</h3>
+        <h3 style="color: #009b3a; margin-top: 0; margin-bottom: 5px; font-size: 18px; font-family: 'Chewy', cursive; letter-spacing: 1px;">Resumo da Compra</h3>
         ${htmlItens}
-        <hr style="border: 0; border-top: 1px dashed #dcdcdc; margin: 10px 0;">
-        <p style="margin: 5px 0; font-size: 14px; color: #555;">
+        <p style="margin: 10px 0 5px 0; font-size: 14px; color: #555;">
             <strong>Entrega em:</strong> <span style="color:#333;">${enderecoFinal}</span>
         </p>
 
@@ -848,7 +1141,8 @@ function montarResumoPedido() {
             <div style="display: flex; justify-content: space-between;">
                 <span>Subtotal dos Produtos:</span>
                 <span>R$ ${subtotal.toFixed(2).replace('.', ',')}</span>
-            </div>`;
+            </div>
+            `;
 
     if (freteCortesia) {
         resumoHtml += `
@@ -1043,7 +1337,7 @@ function copiarCodigoPix() {
     const btnCopiar = document.getElementById('btn-copiar-pix');
     
     inputPix.select();
-    inputPix.setSelectionRange(0, 99999);
+    inputPix.setSelectionRange(0, 9999);
 
     navigator.clipboard.writeText(inputPix.value).then(() => {
         btnCopiar.innerText = "Copiado!";
@@ -1300,8 +1594,13 @@ function limparCamposCep() {
 function filtrarCategoriaEMarca(abaEscolhida, marcaEscolhida) {
     categoriaAtual = abaEscolhida;
 
+    agruparPorPeso = false;
+    const checkbox = document.getElementById('checkbox-agrupamento');
+    if (checkbox) checkbox.checked = false;
+
     const btnTodos = document.getElementById('btn-todos');
-    const botoes = document.querySelectorAll('.btn-categoria');
+    const botoes = document.querySelectorAll('.menu-principal > li > .btn-categoria');
+    botoes.exports?.forEach?.(btn => btn.classList.remove('ativo'));
     botoes.forEach(btn => btn.classList.remove('ativo'));
     if (btnTodos) btnTodos.classList.add('ativo');
 
@@ -1319,10 +1618,8 @@ function filtrarCategoriaEMarca(abaEscolhida, marcaEscolhida) {
     }, 150);
 }
 
-// Alterna a abertura do Nível 2 (Subcategorias) ao clicar na aba
 function toggleSubmenuAba(headerElement, event) {
     if (event.target.classList.contains('link-aba-title')) {
-        fecharDropdowns();
         return;
     }
 
@@ -1341,7 +1638,6 @@ function toggleSubmenuAba(headerElement, event) {
     }
 }
 
-// Fecha todo o menu dropdown (Nível 1 e Nível 2)
 function fecharDropdowns() {
     const mainDropdown = document.querySelector('.dropdown-item-main');
     if (mainDropdown) mainDropdown.classList.remove('aberto');
@@ -1350,7 +1646,6 @@ function fecharDropdowns() {
     abasAbertas.forEach(aba => aba.classList.remove('aberto'));
 }
 
-// Event Listeners unificados e limpos para abertura do menu e fecho ao clicar fora
 document.addEventListener('DOMContentLoaded', function() {
     const btnTrigger = document.querySelector('.btn-dropdown-trigger');
     const mainDropdown = document.querySelector('.dropdown-item-main');
@@ -1360,7 +1655,6 @@ document.addEventListener('DOMContentLoaded', function() {
             e.preventDefault();
             e.stopPropagation();
             
-            filtrarCategoria('Todas', this);
             mainDropdown.classList.toggle('aberto');
         });
     }
