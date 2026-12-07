@@ -17,76 +17,6 @@ if (!isset($_SESSION['admin_id'])) {
 
 require_once 'conexao.php';
 
-if (isset($_POST['admin_login']) && isset($_POST['senha_login'])) {
-    $login = trim($_POST['admin_login']);
-    $senha = trim($_POST['senha_login']);
-
-    try {
-        $stmtAdmin = $pdo->prepare("SELECT id, nome, usuario, senha FROM administradores WHERE usuario = ?");
-        $stmtAdmin->execute([$login]);
-        $admin = $stmtAdmin->fetch(PDO::FETCH_ASSOC);
-
-        if ($admin) {
-            $senhaBanco = $admin['senha'];
-            $senhaValida = false;
-            if (password_verify($senha, $senhaBanco)) {
-                $senhaValida = true;
-            } elseif ($senha === $senhaBanco) {
-                $senhaValida = true;
-            }
-
-            if ($senhaValida) {
-                $_SESSION['admin_id'] = $admin['id'];
-                $_SESSION['admin_nome'] = $admin['nome'] ?? $admin['usuario'];
-                header("Location: clientes.php");
-                exit;
-            }
-        }
-        
-        $erro_login = "Usuário ou senha incorretos. Acesso negado.";
-
-    } catch (PDOException $e) {
-        $erro_login = "Erro na base de dados: " . $e->getMessage();
-    }
-}
-
-// Se não estiver autenticado, exibe a tela de login
-if (!isset($_SESSION['admin_id'])) {
-?>
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - Administração Planeta Pet</title>
-    <style>
-        body { font-family: Arial, sans-serif; background-color: #f4f7f6; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
-        .login-box { background: white; padding: 40px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); text-align: center; width: 100%; max-width: 350px; border-top: 5px solid #008b1f; }
-        .login-box h2 { color: #008b1f; margin-top: 0; margin-bottom: 20px; }
-        .login-box input { width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 14px; }
-        .login-box button { width: 100%; background: #008b1f; color: white; border: none; padding: 12px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 15px; transition: 0.2s; }
-        .login-box button:hover { background: #1e521e; }
-        .erro { color: #e74c3c; font-size: 13px; font-weight: bold; margin-bottom: 15px; }
-    </style>
-</head>
-<body>
-    <div class="login-box">
-        <h2>Painel Admin</h2>
-        <?php if(isset($erro_login)) echo "<div class='erro'>$erro_login</div>"; ?>
-        <form method="POST">
-            <input type="text" name="admin_login" placeholder="Nome de Usuário (ex: criador, admin)" required autocomplete="off">
-            <input autocomplete="off" type="password" name="senha_login" placeholder="Senha" required>
-            <button type="submit">Aceder ao Painel</button>
-        </form>
-        <div style="margin-top: 20px; font-size: 12px;">
-            <a href="../index.html" style="color: #666; text-decoration: none;">← Voltar à Loja</a>
-        </div>
-    </div>
-</body>
-</html>
-<?php
-    exit; 
-}
 
 // ==========================================
 // 2. DASHBOARD DE CLIENTES (SÓ CARREGA SE ESTIVER LOGADO)
@@ -253,7 +183,7 @@ $clientes = $stmtClientes->fetchAll(PDO::FETCH_ASSOC);
         
         <div class="sidebar-bottom">
             <a href="../index.html" target="_blank" class="menu-item">Ir para a Loja ↗</a>
-           <a href="login.php?sair=true" class="menu-item menu-logout">Sair / Logout</a>
+           <a href="index.php?sair=1" class="menu-item menu-logout">Sair / Logout</a>
         </div>
     </div>
 
@@ -324,6 +254,12 @@ $clientes = $stmtClientes->fetchAll(PDO::FETCH_ASSOC);
     </div>
 
     <script>
+        function escHtml(valor) {
+            return String(valor ?? '').replace(/[&<>"']/g, c => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[c]));
+        }
+
        function abrirDetalhesCliente(id) {
             const modal = document.getElementById('modal-cliente');
             modal.style.display = 'flex';
@@ -344,8 +280,8 @@ $clientes = $stmtClientes->fetchAll(PDO::FETCH_ASSOC);
                     if (data.enderecos.length > 0) {
                         data.enderecos.forEach(end => {
                             htmlEnd += `<div style="padding: 8px 0; border-bottom: 1px solid #eee; font-size: 14px;">
-                                <strong>Rua:</strong> ${end.rua}, nº ${end.numero} <br>
-                                <strong>Bairro:</strong> ${end.bairro} - ${end.cidade}/${end.estado} (CEP: ${end.cep})
+                                <strong>Rua:</strong> ${escHtml(end.rua)}, nº ${escHtml(end.numero)} <br>
+                                <strong>Bairro:</strong> ${escHtml(end.bairro)} - ${escHtml(end.cidade)}/${escHtml(end.estado)} (CEP: ${escHtml(end.cep)})
                             </div>`;
                         });
                     } else {
@@ -356,20 +292,20 @@ $clientes = $stmtClientes->fetchAll(PDO::FETCH_ASSOC);
                     let htmlPed = '';
                     if (data.pedidos.length > 0) {
                         data.pedidos.forEach(p => {
-                            let statusClass = p.status.toLowerCase() === 'concluído' ? 'concluido' : 'pendente';
+                            let statusClass = ['finalizado', 'concluído'].includes(p.status.toLowerCase()) ? 'concluido' : 'pendente';
                             htmlPed += `<div style="background: white; border: 1px solid #eee; padding: 10px; margin-bottom: 10px; border-radius: 4px;">
                                 <div style="display:flex; justify-content: space-between; margin-bottom: 8px;">
                                     <strong>Pedido #${p.id}</strong>
-                                    <span class="badge ${statusClass}">${p.status}</span>
+                                    <span class="badge ${statusClass}">${escHtml(p.status)}</span>
                                 </div>
-                                <p style="margin: 3px 0; font-size: 13px;"><strong>Data:</strong> ${p.data_pedido}</p>
-                                <p style="margin: 3px 0; font-size: 13px;"><strong>Entrega:</strong> ${p.endereco_entrega}</p>
-                                <p style="margin: 3px 0; font-size: 13px;"><strong>Pagamento:</strong> ${p.metodo_pagamento} - <strong>Total: R$ ${parseFloat(p.total).toFixed(2).replace('.', ',')}</strong></p>
+                                <p style="margin: 3px 0; font-size: 13px;"><strong>Data:</strong> ${escHtml(p.data_pedido)}</p>
+                                <p style="margin: 3px 0; font-size: 13px;"><strong>Entrega:</strong> ${escHtml(p.endereco_entrega)}</p>
+                                <p style="margin: 3px 0; font-size: 13px;"><strong>Pagamento:</strong> ${escHtml(p.metodo_pagamento)} - <strong>Total: R$ ${parseFloat(p.total).toFixed(2).replace('.', ',')}</strong></p>
                                 <hr style="border: 0; border-top: 1px dashed #ccc; margin: 8px 0;">
                                 <ul style="margin: 0; padding-left: 20px; font-size: 13px; color: #555;">`;
                             
                             p.itens.forEach(item => {
-                                htmlPed += `<li>${item.quantidade}x ${item.produto_nome} (R$ ${parseFloat(item.preco_unitario).toFixed(2).replace('.', ',')})</li>`;
+                                htmlPed += `<li>${item.quantidade}x ${escHtml(item.produto_nome)} (R$ ${parseFloat(item.preco_unitario).toFixed(2).replace('.', ',')})</li>`;
                             });
 
                             htmlPed += `</ul></div>`;

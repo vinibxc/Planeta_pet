@@ -6,6 +6,7 @@
     <title>Planeta Pet - Minha Conta</title>
     <link rel="stylesheet" href="style.css">
     <link rel="icon" href="img/Logo.png" type="image/png">
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
     <style>
         /* Estilos dos Toasts para o Perfil */
         #toast-container { position: fixed; top: 25px; right: 25px; z-index: 10000; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
@@ -114,6 +115,21 @@
             <button onclick="fazerLogin()" style="width: 100%; padding: 12px; background: #2e8b57; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; margin-bottom: 10px;">Aceder à Conta</button>
             
             <div style="text-align: right; margin-top: 10px;">
+         <div style="text-align:center; margin:15px 0; color:#999; font-size:12px;">ou</div>
+
+<div id="g_id_onload"
+     data-client_id="634968193130-0n341m95109t70bpi5ut5rvj5drtah5m.apps.googleusercontent.com"
+     data-callback="loginComGoogle"
+     data-auto_prompt="false"></div>
+<div style="display:flex; justify-content:center;">
+    <div class="g_id_signin"
+         data-type="standard"
+         data-size="large"
+         data-theme="outline"
+         data-text="continue_with"
+         data-shape="rectangular"
+         data-width="300"></div>
+</div>       
     <button type="button" onclick="window.location.href='recuperar_senha.html'" style="background: none; border: none; font-size: 12px; color: #008b1f; text-decoration: underline; font-weight: bold; cursor: pointer; padding: 0;">
         Esqueceu a senha?
     </button>
@@ -590,6 +606,27 @@
         mostrarNotificacao("Erro ao tentar redefinir a senha.", "erro");
         btn.innerText = textoOriginal;
         btn.disabled = false;
+    });
+}
+function loginComGoogle(response) {
+    fetch('api_auth.php?acao=google', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ credential: response.credential })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.sucesso) {
+            mostrarNotificacao(`Bem-vindo, ${data.cliente.nome}!`, "sucesso");
+            localStorage.setItem('clienteLogado', JSON.stringify(data.cliente));
+            setTimeout(() => { window.location.href = 'index.html'; }, 1000);
+        } else {
+            mostrarNotificacao(data.erro, "erro");
+        }
+    })
+    .catch(err => {
+        console.error("Erro no login Google:", err);
+        mostrarNotificacao("Erro de comunicação com o servidor.", "erro");
     });
 }
     </script>

@@ -37,6 +37,7 @@ while ($row = $stmtMapa->fetch(PDO::FETCH_ASSOC)) {
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
+    <meta name="csrf-token" content="<?= escapar(csrf_token()) ?>">
     <link rel="icon" href="../img/Logo.png" type="image/png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Contagem de Estoque - Planeta Pet</title>
@@ -261,6 +262,41 @@ while ($row = $stmtMapa->fetch(PDO::FETCH_ASSOC)) {
     let categoriaAtual = 'Todas as Categorias';
     let somentePromocao = false;
 
+function tokenCsrf() {
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    return meta ? meta.content : '';
+}
+
+function postAdmin(url, campos) {
+    return fetch(url, {
+        method: 'POST',
+        headers: { 'X-CSRF-Token': tokenCsrf() },
+        body: new URLSearchParams(campos || {})
+    });
+}
+
+function excluirProduto(id) {
+    if (!confirm('Excluir este produto? Esta ação não pode ser desfeita.')) return;
+    postAdmin('excluir_produto.php', { id: id })
+        .then(() => { window.location.href = 'editor_estoque.php?sucesso=produto_excluido'; })
+        .catch(() => alert('Erro ao excluir produto.'));
+}
+
+function removerFotoGaleria(idFoto) {
+    if (!confirm('Deseja apagar esta foto da galeria?')) return;
+    postAdmin('remover_foto_galeria.php', { id: idFoto })
+        .then(r => r.json())
+        .then(data => {
+            if (data.sucesso) {
+                const el = document.getElementById('foto-gal-' + idFoto);
+                if (el) el.remove();
+            } else {
+                alert('Erro ao remover foto.');
+            }
+        })
+        .catch(() => alert('Erro de conexão.'));
+}
+
     function alternarFiltroPromocao() {
         somentePromocao = !somentePromocao;
         let btn = document.getElementById('btn-filtro-promocao');
@@ -380,7 +416,7 @@ while ($row = $stmtMapa->fetch(PDO::FETCH_ASSOC)) {
 
         fetch('atualizar_estoque_rapido.php', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': tokenCsrf() },
             body: 'id=' + id + '&estoque=' + novoEstoque
         })
         .then(response => response.text())
@@ -414,7 +450,7 @@ while ($row = $stmtMapa->fetch(PDO::FETCH_ASSOC)) {
 
         fetch('atualizar_highlight.php', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': tokenCsrf() },
             body: 'id=' + id + '&highlight=' + novoHighlight
         })
         .then(response => response.text())

@@ -96,6 +96,13 @@
         let todosOsPedidos = [];
         let clienteAtual = null;
 
+
+function escapeHtml(valor) {
+    return String(valor ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+}
+
         function mascararCPF(valor) {
             let v = valor.replace(/\D/g, '');
             if (v.length > 11) v = v.substring(0, 11);
@@ -106,17 +113,22 @@
         }
 
         document.addEventListener("DOMContentLoaded", function() {
-            const clienteSalvo = localStorage.getItem('clienteLogado');
-            if (!clienteSalvo) {
-                mostrarNotificacao("Precisa de iniciar sessão primeiro.", "aviso");
-                setTimeout(() => { window.location.href = 'perfil.html'; }, 1500);
-                return;
-            }
-
-            clienteAtual = JSON.parse(clienteSalvo);
-            atualizarExibicaoPerfil();
-            carregarEnderecos();
-            carregarPedidos();
+            fetch('api_auth.php?acao=eu')
+                .then(res => res.json())
+                .then(data => {
+                    if (!data.logado) {
+                        localStorage.removeItem('clienteLogado');
+                        mostrarNotificacao("Precisa de iniciar sessão primeiro.", "aviso");
+                        setTimeout(() => { window.location.href = 'perfil.html'; }, 1500);
+                        return;
+                    }
+                    clienteAtual = data.cliente;
+                    localStorage.setItem('clienteLogado', JSON.stringify(clienteAtual));
+                    atualizarExibicaoPerfil();
+                    carregarEnderecos();
+                    carregarPedidos();
+                })
+                .catch(() => mostrarNotificacao("Erro de ligação com o servidor.", "erro"));
 
             const editCpf = document.getElementById('edit-cpf');
             if (editCpf) {
@@ -136,7 +148,11 @@
             const toast = document.createElement('div');
             toast.className = `toast-msg ${tipo}`;
             let icone = tipo === 'erro' ? '❌' : (tipo === 'aviso' ? '⚠️' : '✅');
-            toast.innerHTML = `<span>${icone}</span> <span>${mensagem}</span>`;
+            const toastIcone = document.createElement('span');
+    toastIcone.textContent = icone;
+    const toastTexto = document.createElement('span');
+    toastTexto.textContent = mensagem;
+    toast.append(toastIcone, ' ', toastTexto);
             container.appendChild(toast);
             setTimeout(() => { toast.classList.add('show'); }, 10);
             setTimeout(() => {
@@ -200,6 +216,12 @@
             .catch(err => mostrarNotificacao("Erro de ligação com o servidor.", "erro"));
         }
 
+        function escapeHtml(valor) {
+            return String(valor ?? '').replace(/[&<>"']/g, c => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[c]));
+        }
+
         function carregarEnderecos() {
             fetch(`api_enderecos.php?acao=listar&cliente_id=${clienteAtual.id}`)
                 .then(res => res.json())
@@ -211,8 +233,8 @@
                             container.innerHTML += `
                                 <div style="border-bottom: 1px solid #eee; padding-bottom: 8px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
                                     <div>
-                                        <strong>${end.rua}, nº ${end.numero}</strong><br>
-                                        <span style="color: #666;">${end.bairro} - ${end.cidade}/${end.estado}</span>
+                                        <strong>${escapeHtml(end.rua)}, nº ${escapeHtml(end.numero)}</strong><br>
+                                        <span style="color: #666;">${escapeHtml(end.bairro)} - ${escapeHtml(end.cidade)}/${escapeHtml(end.estado)}</span>
                                     </div>
                                     <button onclick="excluirEndereco(${end.id})" style="background: none; border: none; color: #e74c3c; cursor: pointer; text-decoration: underline; font-weight: bold;">Excluir</button>
                                 </div>
@@ -300,7 +322,7 @@
                     let itensHtml = '<ul style="padding-left: 20px; margin: 5px 0;">';
                     if(pedido.itens && pedido.itens.length > 0) {
                         pedido.itens.forEach(item => {
-                            itensHtml += `<li>${item.quantidade}x ${item.produto_nome} (R$ ${Number(item.preco_unitario).toFixed(2)})</li>`;
+                            itensHtml += `<li>${item.quantidade}x ${escapeHtml(item.produto_nome)} (R$ ${Number(item.preco_unitario).toFixed(2)})</li>`;
                         });
                     } else {
                         itensHtml += `<li>Itens não detalhados</li>`;
@@ -309,8 +331,8 @@
 
                     container.innerHTML += `
                         <div style="border-bottom: 1px solid #ddd; padding: 10px 0; margin-bottom: 8px;">
-                            <p style="margin: 0; font-weight: bold; color: var(--primaria);">Pedido #${pedido.id} - ${pedido.status}</p>
-                            <p style="margin: 2px 0; font-size: 13px;">Data: ${pedido.data_pedido}</p>
+                            <p style="margin: 0; font-weight: bold; color: var(--primaria);">Pedido #${pedido.id} - ${escapeHtml(pedido.status)}</p>
+                            <p style="margin: 2px 0; font-size: 13px;">Data: ${escapeHtml(pedido.data_pedido)}</p>
                             <p style="margin: 2px 0; font-size: 13px;">Total: R$ ${Number(pedido.total).toFixed(2)}</p>
                             <div style="font-size: 12px; color: #555; margin-top: 4px;">${itensHtml}</div>
                         </div>
@@ -364,9 +386,12 @@
         }
 
         function fazerLogout() {
-            localStorage.removeItem('clienteLogado');
-            mostrarNotificacao("Sessão terminada com sucesso.", "aviso");
-            setTimeout(() => { window.location.href = 'index.html'; }, 1000);
+            fetch('api_auth.php?acao=sair', { method: 'POST' })
+                .finally(() => {
+                    localStorage.removeItem('clienteLogado');
+                    mostrarNotificacao("Sessão terminada com sucesso.", "aviso");
+                    setTimeout(() => { window.location.href = 'index.html'; }, 1000);
+                });
         }
     </script>
 </body>

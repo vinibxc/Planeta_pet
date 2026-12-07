@@ -1,197 +1,222 @@
 <?php
-require_once 'admin/conexao.php'; // Certifique-se de que o caminho da conexão está correto
+// api_auth.php — cadastro, login e sessão do cliente
+require_once __DIR__ . '/admin/conexao.php';
+header('Content-Type: application/json; charset=utf-8');
 
-header('Content-Type: application/json');
-
-$acao = $_GET['acao'] ?? '';
-$data = json_decode(file_get_contents('php://input'), true);
-
-// Função para higienizar números (remove caracteres não numéricos)
-function sanitizarNumeros($valor) {
-    return preg_replace('/[^0-9]/', '', $valor);
+$acao  = $_GET['acao'] ?? '';
+$dados = json_decode(file_get_contents('php://input'), true);
+if (!is_array($dados)) {
+    $dados = [];
 }
 
-// Função para validação matemática de CPF no backend
-function validarCPFServidor($cpf) {
-    $cpf = sanitizarNumeros($cpf);
-    if (strlen($cpf) !== 11 || preg_match('/^(\d)\1{10}$/', $cpf)) {
-        return false;
-    }
-    for ($t = 9; $t < 11; $t++) {
-        for ($d = 0, $c = 0; $c < $t; $c++) {
-            $d += $cpf[$c] * (($t + 1) - $c);
-        }
-        $d = ((10 * $d) % 11) % 10;
-        if ($cpf[$c] != $d) {
-            return false;
-        }
-    }
-    return true;
+if (!in_array($acao, ['eu', 'sair'], true) && $_SERVER['REQUEST_METHOD'] !== 'POST') {
+    json_out(['sucesso' => false, 'erro' => 'Método não permitido.'], 405);
 }
 
-// ==========================================
-// REGISTRAR NOVO CLIENTE
-// ==========================================
-if ($acao === 'cadastrar') {
-    $nome = trim($data['nome'] ?? $_POST['nome'] ?? '');
-    $telefone_bruto = trim($data['telefone'] ?? $_POST['telefone'] ?? '');
-    $email = trim($data['email'] ?? $_POST['email'] ?? '');
-    $senha = $data['senha'] ?? $_POST['senha'] ?? '';
-    $cpf_bruto = trim($data['cpf'] ?? $_POST['cpf'] ?? '');
-
-    $cpf = sanitizarNumeros($cpf_bruto);
-    $telefone_limpo = sanitizarNumeros($telefone_bruto);
-
-    // Validação de Preenchimento Obrigatório
-    if (!$nome || !$email || !$senha || !$cpf || !$telefone_limpo) {
-        echo json_encode(['sucesso' => false, 'erro' => 'Preencha todos os campos obrigatórios.']);
-        exit;
-    }
-
-    // Validação de CPF
-    if (!validarCPFServidor($cpf)) {
-        echo json_encode(['sucesso' => false, 'erro' => 'CPF inválido. Verifique o número informado.']);
-        exit;
-    }
-
-    // Validação de Estrutura de E-mail
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        echo json_encode(['sucesso' => false, 'erro' => 'Endereço de e-mail com formato inválido.']);
-        exit;
-    }
-
-    // Validação de Celular (DDD de 2 dígitos + Celular de 9 dígitos iniciando em 9)
-    if (!preg_match('/^[1-9]{2}9[0-9]{8}$/', $telefone_limpo)) {
-        echo json_encode(['sucesso' => false, 'erro' => 'O telefone de celular deve conter DDD e 9 dígitos (ex: 73982560240).']);
-        exit;
-    }
-
-    // Encripta a senha antes de guardar no banco
-    $senha_hash = password_hash($senha, PASSWORD_DEFAULT);
-
-    try {
-        $stmt = $pdo->prepare("INSERT INTO clientes (nome, email, senha_hash, telefone, cpf) VALUES (?, ?, ?, ?, ?)");
-        $stmt->execute([$nome, $email, $senha_hash, $telefone_bruto, $cpf]);
-        
-        echo json_encode(['sucesso' => true, 'mensagem' => 'Conta criada com sucesso!']);
-    } catch (PDOException $e) {
-        if ($e->getCode() == 23000) { // Erro de duplicado (e-mail ou CPF já registrado)
-            echo json_encode(['sucesso' => false, 'erro' => 'Este e-mail ou CPF já está registado.']);
-        } else {
-            echo json_encode(['sucesso' => false, 'erro' => 'Erro no servidor: ' . $e->getMessage()]);
-        }
-    }
+function cliente_publico(array $c): array {
+    return [
+        'id'       => (int)$c['id'],
+        'nome'     => $c['nome'],
+        'email'    => $c['email'],
+        'telefone' => $c['telefone'],
+        'cpf'      => $c['cpf'],
+    ];
 }
 
-// ==========================================
-// LOGIN DE CLIENTE
-// ==========================================
-elseif ($acao === 'login') {
-    $email = trim($data['email'] ?? $_POST['email'] ?? '');
-    $senha = $data['senha'] ?? $_POST['senha'] ?? '';
+try {
+    switch ($acao) {
 
-    if (!$email || !$senha) {
-        echo json_encode(['sucesso' => false, 'erro' => 'Insira e-mail e palavra-passe.']);
-        exit;
+        // ---------- CADASTRO ----------
+        case 'cadastrar':
+            $nome     = trim($dados['nome'] ?? '');
+            $email    = mb_strtolower(trim($dados['email'] ?? ''));
+            $senha    = (string)($dados['senha'] ?? '');
+            $cpf      = so_digitos($dados['cpf'] ?? '');
+            $telefone = so_digitos($dados['telefone'] ?? '');
+
+            if ($nome === '' || $email === '' || $senha === '' || $cpf === '' || $telefone === '') {
+                json_out(['sucesso' => false, 'erro' => 'Preencha todos os campos obrigatórios.']);
+            }
+            if (mb_strlen($nome) > 100) {
+                json_out(['sucesso' => false, 'erro' => 'Nome muito longo.']);
+            }
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 100) {
+                json_out(['sucesso' => false, 'erro' => 'Endereço de e-mail inválido.']);
+            }
+            if (strlen($senha) < 8 || strlen($senha) > 72) {
+                json_out(['sucesso' => false, 'erro' => 'A senha deve ter entre 8 e 72 caracteres.']);
+            }
+            if (!validar_cpf($cpf)) {
+                json_out(['sucesso' => false, 'erro' => 'CPF inválido. Verifique o número informado.']);
+            }
+            if (!validar_celular($telefone)) {
+                json_out(['sucesso' => false, 'erro' => 'Informe um celular com DDD (ex: 73982560240).']);
+            }
+
+            try {
+                $stmt = $pdo->prepare(
+                    "INSERT INTO clientes (nome, email, senha_hash, telefone, cpf) VALUES (?, ?, ?, ?, ?)"
+                );
+                $stmt->execute([$nome, $email, password_hash($senha, PASSWORD_DEFAULT), $telefone, $cpf]);
+                json_out(['sucesso' => true, 'mensagem' => 'Conta criada com sucesso!']);
+            } catch (PDOException $e) {
+                if ($e->getCode() === '23000') {
+                    // Mensagem neutra: não revela se o e-mail ou CPF já existe
+                    json_out(['sucesso' => false, 'erro' => 'Não foi possível concluir o cadastro. Verifique os dados ou faça login se já tiver conta.']);
+                }
+                throw $e;
+            }
+            break;
+
+        // ---------- LOGIN ----------
+        case 'login':
+            $email = mb_strtolower(trim($dados['email'] ?? ''));
+            $senha = (string)($dados['senha'] ?? '');
+
+            if ($email === '' || $senha === '') {
+                json_out(['sucesso' => false, 'erro' => 'Insira e-mail e palavra-passe.']);
+            }
+
+            sessao_cliente();
+            $tentativas = $_SESSION['tentativas_login'] ?? 0;
+            if ($tentativas >= 5) {
+                json_out(['sucesso' => false, 'erro' => 'Muitas tentativas. Aguarde alguns minutos.'], 429);
+            }
+
+            $stmt = $pdo->prepare("SELECT id, nome, email, telefone, cpf, senha_hash FROM clientes WHERE email = ?");
+            $stmt->execute([$email]);
+            $cliente = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            $ok = $cliente && !empty($cliente['senha_hash']) && password_verify($senha, $cliente['senha_hash']);
+            if (!$ok) {
+                usleep(800000);
+                $_SESSION['tentativas_login'] = $tentativas + 1;
+                json_out(['sucesso' => false, 'erro' => 'E-mail ou palavra-passe incorretos.']);
+            }
+
+            unset($_SESSION['tentativas_login']);
+            iniciar_sessao_cliente((int)$cliente['id']);
+            json_out(['sucesso' => true, 'cliente' => cliente_publico($cliente)]);
+            break;
+
+        // ---------- LOGIN COM GOOGLE ----------
+        case 'google':
+            $credential = (string)($dados['credential'] ?? '');
+            if ($credential === '') {
+                json_out(['sucesso' => false, 'erro' => 'Token do Google não recebido.']);
+            }
+
+            $autoload = __DIR__ . '/vendor/autoload.php';
+            if (!is_file($autoload)) {
+                throw new RuntimeException('Biblioteca do Google não instalada (vendor/).');
+            }
+            require_once $autoload;
+
+            $client  = new Google\Client(['client_id' => cfg('google.client_id')]);
+            $payload = $client->verifyIdToken($credential);
+
+            if (!$payload || empty($payload['email_verified'])) {
+                json_out(['sucesso' => false, 'erro' => 'Não foi possível validar sua conta Google.']);
+            }
+
+            $googleId = (string)$payload['sub'];
+            $email    = mb_strtolower((string)$payload['email']);
+            $nome     = trim((string)($payload['name'] ?? '')) ?: $email;
+
+            $stmt = $pdo->prepare("SELECT id, nome, email, telefone, cpf, google_id FROM clientes WHERE google_id = ? OR email = ? LIMIT 1");
+            $stmt->execute([$googleId, $email]);
+            $cliente = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if ($cliente) {
+                if (empty($cliente['google_id'])) {
+                    $pdo->prepare("UPDATE clientes SET google_id = ? WHERE id = ?")->execute([$googleId, $cliente['id']]);
+                }
+            } else {
+                $pdo->prepare("INSERT INTO clientes (nome, email, google_id) VALUES (?, ?, ?)")
+                    ->execute([$nome, $email, $googleId]);
+                $novoId = (int)$pdo->lastInsertId();
+                $stmt = $pdo->prepare("SELECT id, nome, email, telefone, cpf, google_id FROM clientes WHERE id = ?");
+                $stmt->execute([$novoId]);
+                $cliente = $stmt->fetch(PDO::FETCH_ASSOC);
+            }
+
+            iniciar_sessao_cliente((int)$cliente['id']);
+            json_out(['sucesso' => true, 'cliente' => cliente_publico($cliente)]);
+            break;
+
+        // ---------- DADOS DA SESSÃO ATUAL ----------
+        case 'eu':
+            $id = cliente_logado();
+            if ($id === null) {
+                json_out(['sucesso' => true, 'logado' => false]);
+            }
+            $stmt = $pdo->prepare("SELECT id, nome, email, telefone, cpf FROM clientes WHERE id = ?");
+            $stmt->execute([$id]);
+            $cliente = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$cliente) {
+                json_out(['sucesso' => true, 'logado' => false]);
+            }
+            json_out(['sucesso' => true, 'logado' => true, 'cliente' => cliente_publico($cliente)]);
+            break;
+
+        // ---------- SAIR ----------
+        case 'sair':
+            sessao_cliente();
+            $_SESSION = [];
+            setcookie(session_name(), '', [
+                'expires'  => time() - 42000,
+                'path'     => '/',
+                'secure'   => !empty($_SERVER['HTTPS']),
+                'httponly' => true,
+                'samesite' => 'Lax',
+            ]);
+            session_destroy();
+            json_out(['sucesso' => true]);
+            break;
+
+        // ---------- ATUALIZAR PERFIL (sempre o cliente da sessão) ----------
+        case 'atualizar_perfil':
+            $id       = exigir_cliente_json();
+            $nome     = trim($dados['nome'] ?? '');
+            $telefone = so_digitos($dados['telefone'] ?? '');
+            $cpf      = so_digitos($dados['cpf'] ?? '');
+
+            if ($nome === '' || mb_strlen($nome) > 100) {
+                json_out(['sucesso' => false, 'erro' => 'Informe um nome válido.']);
+            }
+            if (!validar_cpf($cpf)) {
+                json_out(['sucesso' => false, 'erro' => 'CPF inválido.']);
+            }
+            if (!validar_celular($telefone)) {
+                json_out(['sucesso' => false, 'erro' => 'Informe um celular com DDD (ex: 73982560240).']);
+            }
+
+            try {
+                $stmt = $pdo->prepare("UPDATE clientes SET nome = ?, telefone = ?, cpf = ? WHERE id = ?");
+                $stmt->execute([$nome, $telefone, $cpf, $id]);
+                json_out(['sucesso' => true, 'mensagem' => 'Perfil atualizado com sucesso!']);
+            } catch (PDOException $e) {
+                if ($e->getCode() === '23000') {
+                    json_out(['sucesso' => false, 'erro' => 'Não foi possível salvar. Verifique o CPF informado.']);
+                }
+                throw $e;
+            }
+            break;
+
+        // ---------- REDEFINIR SENHA ----------
+        // Desativado: redefinir só com e-mail + CPF permitia tomar contas alheias.
+        // Será substituído por link enviado ao e-mail.
+        case 'recuperar':
+            json_out([
+                'sucesso' => false,
+                'erro' => 'A redefinição de senha pelo site está indisponível no momento. Fale com a loja pelo WhatsApp para redefinir sua senha.',
+            ]);
+            break;
+
+        default:
+            json_out(['sucesso' => false, 'erro' => 'Ação inválida.'], 400);
     }
-
-    try {
-        $stmt = $pdo->prepare("SELECT id, nome, email, telefone, cpf, senha_hash FROM clientes WHERE email = ?");
-        $stmt->execute([$email]);
-        $cliente = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        if ($cliente && password_verify($senha, $cliente['senha_hash'])) {
-            unset($cliente['senha_hash']); 
-            echo json_encode(['sucesso' => true, 'cliente' => $cliente]);
-        } else {
-            echo json_encode(['sucesso' => false, 'erro' => 'E-mail ou palavra-passe incorretos.']);
-        }
-    } catch (PDOException $e) {
-        echo json_encode(['sucesso' => false, 'erro' => 'Erro no servidor: ' . $e->getMessage()]);
-    }
+} catch (Throwable $e) {
+    registrar_erro('api_auth:' . $acao, $e);
+    json_out(['sucesso' => false, 'erro' => 'Erro no servidor. Tente novamente em instantes.'], 500);
 }
-
-// ==========================================
-// ATUALIZAR PERFIL DO CLIENTE
-// ==========================================
-elseif ($acao === 'atualizar_perfil') {
-    $id = isset($data['id']) ? intval($data['id']) : (isset($_POST['id']) ? intval($_POST['id']) : 0);
-    $nome = isset($data['nome']) ? trim($data['nome']) : (isset($_POST['nome']) ? trim($_POST['nome']) : '');
-    $telefone_bruto = isset($data['telefone']) ? trim($data['telefone']) : (isset($_POST['telefone']) ? trim($_POST['telefone']) : '');
-    $cpf_bruto = isset($data['cpf']) ? trim($data['cpf']) : (isset($_POST['cpf']) ? trim($_POST['cpf']) : '');
-
-    $cpf = sanitizarNumeros($cpf_bruto);
-
-    if ($id <= 0 || empty($nome) || empty($cpf)) {
-        echo json_encode(['sucesso' => false, 'erro' => 'Dados inválidos. O Nome e o CPF são obrigatórios.']);
-        exit;
-    }
-
-    if (!validarCPFServidor($cpf)) {
-        echo json_encode(['sucesso' => false, 'erro' => 'CPF inválido.']);
-        exit;
-    }
-
-    try {
-        $stmt = $pdo->prepare("UPDATE clientes SET nome = :nome, telefone = :telefone, cpf = :cpf WHERE id = :id");
-        $stmt->execute([
-            ':nome' => $nome,
-            ':telefone' => $telefone_bruto,
-            ':cpf' => $cpf,
-            ':id' => $id
-        ]);
-
-        echo json_encode(['sucesso' => true, 'mensagem' => 'Perfil atualizado com sucesso!']);
-    } catch (PDOException $e) {
-        if ($e->getCode() == 23000) {
-            echo json_encode(['sucesso' => false, 'erro' => 'Este CPF já está sendo utilizado por outra conta.']);
-        } else {
-            echo json_encode(['sucesso' => false, 'erro' => 'Erro ao atualizar no banco de dados: ' . $e->getMessage()]);
-        }
-    }
-}
-
-// ==========================================
-// REDEFINIR SENHA (VALIDAÇÃO VIA E-MAIL E CPF)
-// ==========================================
-elseif ($acao === 'recuperar') {
-    // Agora esperamos e-mail, cpf e a nova senha
-    $email = trim($data['email'] ?? $_POST['email'] ?? '');
-    $cpf_bruto = trim($data['cpf'] ?? $_POST['cpf'] ?? '');
-    $nova_senha = $data['nova_senha'] ?? $_POST['nova_senha'] ?? '';
-
-    $cpf = sanitizarNumeros($cpf_bruto);
-
-    if (!$email || !$cpf || !$nova_senha) {
-        echo json_encode(['sucesso' => false, 'erro' => 'Todos os campos são obrigatórios.']);
-        exit;
-    }
-
-    try {
-        // 1. Verifica se existe um cliente com ESTE e-mail e ESTE CPF
-        $stmt = $pdo->prepare("SELECT id FROM clientes WHERE email = ? AND cpf = ?");
-        $stmt->execute([$email, $cpf]);
-        $cliente = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        if (!$cliente) {
-            // Se não bater, não revelamos qual dos dois está errado por segurança
-            echo json_encode(['sucesso' => false, 'erro' => 'Os dados informados não conferem com nenhum registo em nosso sistema.']);
-            exit;
-        }
-
-        // 2. Se os dados conferem, encriptamos a nova senha
-        $novoHash = password_hash($nova_senha, PASSWORD_DEFAULT);
-
-        // 3. Atualizamos no banco
-        $stmtUpdate = $pdo->prepare("UPDATE clientes SET senha_hash = ? WHERE id = ?");
-        $stmtUpdate->execute([$novoHash, $cliente['id']]);
-
-        echo json_encode([
-            'sucesso' => true, 
-            'mensagem' => 'A sua palavra-passe foi alterada com sucesso! Já pode entrar com a nova senha.'
-        ]);
-    } catch (PDOException $e) {
-        echo json_encode(['sucesso' => false, 'erro' => 'Erro no servidor: ' . $e->getMessage()]);
-    }
-}
-?>

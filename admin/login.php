@@ -1,64 +1,64 @@
 <?php
-// /var/www/planeta_pet/admin/login.php
+// admin/login.php — acesso administrativo
+session_set_cookie_params([
+    'path'     => '/',
+    'secure'   => !empty($_SERVER['HTTPS']),
+    'httponly' => true,
+    'samesite' => 'Strict',
+]);
 session_start();
-require_once 'conexao.php';
+require_once __DIR__ . '/conexao.php';
+
+if (isset($_SESSION['admin_id'])) {
+    header('Location: index.php');
+    exit;
+}
 
 $erro = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $usuario = trim($_POST['usuario']);
-    $senha = $_POST['senha'];
+    $usuario = trim($_POST['usuario'] ?? '');
+    $senha   = (string)($_POST['senha'] ?? '');
+    $tentativas = $_SESSION['tentativas_admin'] ?? 0;
 
-    if (!empty($usuario) && !empty($senha)) {
+    if ($tentativas >= 5) {
+        $erro = 'Muitas tentativas. Aguarde alguns minutos e tente novamente.';
+    } elseif ($usuario === '' || $senha === '') {
+        $erro = 'Preencha todos os campos.';
+    } else {
         try {
-            // Procurar o utilizador no banco de dados
-            $stmt = $pdo->prepare("SELECT * FROM administradores WHERE usuario = :usuario");
-            $stmt->execute(['usuario' => $usuario]);
+            $stmt = $pdo->prepare("SELECT id, nome, usuario, senha FROM administradores WHERE usuario = ?");
+            $stmt->execute([$usuario]);
             $admin = $stmt->fetch(PDO::FETCH_ASSOC);
 
-            if ($admin) {
-                $senhaBanco = $admin['senha'];
-                $acessoPermitido = false;
-
-                // 1. Verifica se usou password_hash padrão do PHP
-                if (password_verify($senha, $senhaBanco)) {
-                    $acessoPermitido = true;
-                }
-                // 2. Verifica se usou SHA-256 (compatibilidade com o modelo antigo)
-                elseif ($senhaBanco === hash('sha256', $senha)) {
-                    $acessoPermitido = true;
-                }
-                // 3. Verifica se está em texto plano (caso tenha cadastrado direto no banco)
-                elseif ($senhaBanco === $senha) {
-                    $acessoPermitido = true;
-                }
-
-                if ($acessoPermitido) {
-                    $_SESSION['admin_id'] = $admin['id'];
-                    $_SESSION['admin_nome'] = $admin['nome'] ?? $admin['usuario'];
-                    
-                    header("Location: index.php");
-                    exit;
-                } else {
-                    $erro = "Utilizador ou palavra-passe incorretos!";
-                }
-            } else {
-                $erro = "Utilizador ou palavra-passe incorretos!";
+            // Só aceita senha com hash. Senhas antigas em texto puro não entram mais.
+            if ($admin && password_verify($senha, (string)$admin['senha'])) {
+                session_regenerate_id(true);
+                unset($_SESSION['tentativas_admin']);
+                $_SESSION['admin_id']   = (int)$admin['id'];
+                $_SESSION['admin_nome'] = $admin['nome'] ?: $admin['usuario'];
+                header('Location: index.php');
+                exit;
             }
-        } catch (PDOException $e) {
-            $erro = "Erro na base de dados: " . $e->getMessage();
+
+            usleep(800000);
+            $_SESSION['tentativas_admin'] = $tentativas + 1;
+            $erro = 'Utilizador ou palavra-passe incorretos.';
+        } catch (Throwable $e) {
+            registrar_erro('login_admin', $e);
+            $erro = 'Erro no servidor. Tente novamente.';
         }
-    } else {
-        $erro = "Por favor, preencha todos os campos!";
     }
 }
 ?>
 <!DOCTYPE html>
-<html lang="pt">
+<html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <title>Planeta Pet - Login Administrativo</title>
-    <link rel="icon" href="../img/Logo.png" type="image/png">   
+    <meta name="csrf-token" content="<?= escapar(csrf_token()) ?>">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planeta Pet - Acesso Administrativo</title>
+    <link rel="icon" href="../img/Logo.png" type="image/png">
     <style>
         body { font-family: Arial, sans-serif; background-color: #f4f4f4; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
         .login-container { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); width: 100%; max-width: 350px; }
@@ -72,18 +72,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </style>
 </head>
 <body>
-
 <div class="login-container">
     <h2>Acesso Restrito</h2>
-    
-    <?php if (!empty($erro)): ?>
-        <div class="erro"><?php echo $erro; ?></div>
+
+    <?php if ($erro !== ''): ?>
+        <div class="erro"><?= escapar($erro) ?></div>
     <?php endif; ?>
 
-    <form action="login.php" method="POST">
+    <form action="login.php" method="POST" autocomplete="off">
         <div class="form-group">
             <label for="usuario">Utilizador:</label>
-            <input type="text" id="usuario" name="usuario" required autocomplete="off">
+            <input type="text" id="usuario" name="usuario" required>
         </div>
         <div class="form-group">
             <label for="senha">Palavra-passe:</label>
@@ -92,6 +91,5 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <button type="submit">Entrar</button>
     </form>
 </div>
-
 </body>
 </html>

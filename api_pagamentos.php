@@ -31,8 +31,8 @@ if (empty($emailCliente)) {
     exit;
 }
 
-// Token de Produção
-$access_token = 'APP_USR-REMOVIDO';
+// Token de Produção (fica em planeta_pet_private/config.php)
+$access_token = cfg('mercadopago.access_token');
 
 $body = [
     'transaction_amount' => $valorTotal,

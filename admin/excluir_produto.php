@@ -1,31 +1,52 @@
 <?php
+// admin/excluir_produto.php
 session_start();
-require_once 'conexao.php';
+require_once __DIR__ . '/conexao.php';
 
-// Proteção da página
-if (!isset($_SESSION['admin_id'])) {
-    header("Location: login.php");
+exigir_admin();
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header('Location: editor_estoque.php');
+    exit;
+}
+csrf_exigir();
+
+$id = (int)($_POST['id'] ?? 0);
+if ($id <= 0) {
+    header('Location: editor_estoque.php?erro=produto');
     exit;
 }
 
-$id = $_GET['id'] ?? null;
+try {
+    $pdo->beginTransaction();
 
-if ($id) {
-    // Busca a imagem para apagá-la do servidor físico
-    $stmt = $pdo->prepare("SELECT img FROM produtos WHERE id = ?");
-    $stmt->execute([$id]);
-    $produto = $stmt->fetch(PDO::FETCH_ASSOC);
+    $st = $pdo->prepare("SELECT img FROM produtos WHERE id = ?");
+    $st->execute([$id]);
+    $capa = $st->fetchColumn();
 
-    // Apaga o registro do banco de dados
-    $stmtDel = $pdo->prepare("DELETE FROM produtos WHERE id = ?");
-    if ($stmtDel->execute([$id])) {
-        // Se a exclusão no banco deu certo, apaga o arquivo da imagem da pasta img/
-        if ($produto && $produto['img'] && file_exists("../" . $produto['img'])) {
-            unlink("../" . $produto['img']);
-        }
+    $st = $pdo->prepare("SELECT imagem FROM produto_imagens WHERE produto_id = ?");
+    $st->execute([$id]);
+    $galeria = $st->fetchAll(PDO::FETCH_COLUMN);
+
+    $pdo->prepare("DELETE FROM produto_imagens WHERE produto_id = ?")->execute([$id]);
+    $pdo->prepare("DELETE FROM detalhes_produtos WHERE produto_id = ?")->execute([$id]);
+    $pdo->prepare("DELETE FROM produtos WHERE id = ?")->execute([$id]);
+
+    $pdo->commit();
+
+    // Só apaga os arquivos depois que o banco confirmou a exclusão
+    apagar_imagem($capa);
+    foreach ($galeria as $foto) {
+        apagar_imagem($foto);
     }
-}
 
-// Retorna ao painel
-header("Location: editor_estoque.php");
-exit;
+    header('Location: editor_estoque.php?sucesso=produto_excluido');
+    exit;
+} catch (Throwable $e) {
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+    registrar_erro('excluir_produto', $e);
+    header('Location: editor_estoque.php?erro=excluir');
+    exit;
+}

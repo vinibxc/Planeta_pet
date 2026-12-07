@@ -1,21 +1,19 @@
 <?php
-// /var/www/planeta_pet/admin/conexao.php
-
-/*$host = 'localhost'; 
-$db   = 'planeta_pet';
-$user = 'root';
-$pass = '';*/
-
-// Substituímos o IP do Tailscale pelo IP do Gateway do Docker
-$host = '172.17.0.1'; 
-$db   = 'planeta_pet';
-$user = 'planeta_user';
-$pass = 'SENHA_REMOVIDA';
+// admin/conexao.php — conexão com o banco. As credenciais ficam em planeta_pet_private/config.php
+require_once __DIR__ . '/helpers.php';
 
 try {
-    $pdo = new PDO("mysql:host=$host;dbname=$db;charset=utf8", $user, $pass);
-    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-} catch (PDOException $e) {
-    die("Erro ao ligar à base de dados: " . $e->getMessage());
+    $pdo = new PDO(
+        'mysql:host=' . cfg('db.host') . ';dbname=' . cfg('db.nome') . ';charset=utf8mb4',
+        cfg('db.usuario'),
+        cfg('db.senha'),
+        [
+            PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_EMULATE_PREPARES   => false,
+        ]
+    );
+} catch (Throwable $e) {
+    registrar_erro('conexao', $e);
+    http_response_code(500);
+    exit('Serviço temporariamente indisponível.');
 }
-?>

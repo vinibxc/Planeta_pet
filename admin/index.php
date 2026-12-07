@@ -49,10 +49,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_GET['acao']) && $_GET['acao
     $input = file_get_contents('php://input');
     $dados = json_decode($input, true);
 
+    csrf_exigir(true);
+
     $id = (int)($dados['id'] ?? 0);
-    $novo_status = $dados['status'] ?? 'Pendente';
-    $novo_pagamento = $dados['metodo_pagamento'] ?? '';
-    $novo_status_entrega = $dados['status_entrega'] ?? 'Pendente'; 
+    $novo_status = (string)($dados['status'] ?? '');
+    $novo_pagamento = (string)($dados['metodo_pagamento'] ?? '');
+    $novo_status_entrega = (string)($dados['status_entrega'] ?? '');
+
+    $status_validos = ['Pendente', 'Pago', 'Finalizado', 'Cancelado', 'Em Separação'];
+    $entrega_validos = ['Pendente', 'Em Trânsito', 'Entregue', 'Retirado'];
+    $pagamentos_validos = [
+        'Pagar na Entrega: Pix', 'Pagar na Entrega: PIX (Na Entrega)',
+        'Pagar na Entrega: Dinheiro', 'Pagar na Entrega: Maquininha', 'Pagar Agora: PIX',
+    ];
+    // O botão de reembolso acrescenta " (Reembolsado)" à forma de pagamento
+    $pagamento_base = preg_replace('/ \(Reembolsado\)$/u', '', $novo_pagamento);
+
+    if (!in_array($novo_status, $status_validos, true)
+        || !in_array($novo_status_entrega, $entrega_validos, true)
+        || !in_array($pagamento_base, $pagamentos_validos, true)) {
+        json_out(['sucesso' => false, 'erro' => 'Dados de status inválidos.'], 400);
+    } 
 
     if ($id > 0) {
         $stmt = $pdo->prepare("UPDATE pedidos SET status = ?, metodo_pagamento = ?, status_entrega = ? WHERE id = ?");
@@ -90,6 +107,7 @@ foreach ($pedidos_brutos as $p) {
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
+    <meta name="csrf-token" content="<?= escapar(csrf_token()) ?>">
     <link rel="icon" href="../img/Logo.png" type="image/png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Painel Admin - Pedidos</title>
@@ -209,7 +227,7 @@ foreach ($pedidos_brutos as $p) {
         
         <div class="sidebar-bottom">
             <a href="../index.html" target="_blank" class="menu-item">Ir para a Loja ↗</a>
-            <a href="login.php?sair=true" class="menu-item menu-logout">Sair / Logout</a>
+            <a href="index.php?sair=1" class="menu-item menu-logout">Sair / Logout</a>
         </div>
     </div>
 
@@ -424,6 +442,12 @@ foreach ($pedidos_brutos as $p) {
 
     <script>
         // FUNÇÃO GLOBAL DE TOAST NOTIFICATION PARA O ADMIN
+        function escHtml(valor) {
+            return String(valor ?? '').replace(/[&<>"']/g, c => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[c]));
+        }
+
         function mostrarToastAdmin(mensagem, tipo = 'sucesso') {
             let container = document.getElementById('toast-container');
             if (!container) {
@@ -437,7 +461,11 @@ foreach ($pedidos_brutos as $p) {
             let icone = '✅';
             if (tipo === 'erro') icone = '❌';
 
-            toast.innerHTML = `<span>${icone}</span> <span>${mensagem}</span>`;
+            const toastIcone = document.createElement('span');
+            toastIcone.textContent = icone;
+            const toastTexto = document.createElement('span');
+            toastTexto.textContent = mensagem;
+            toast.append(toastIcone, ' ', toastTexto);
             container.appendChild(toast);
             
             requestAnimationFrame(() => {
@@ -575,7 +603,7 @@ foreach ($pedidos_brutos as $p) {
                                 let subItem = parseFloat(item.quantidade) * parseFloat(item.preco_unitario);
                                 htmlItens += `
                                     <tr>
-                                        <td><strong>${item.produto_nome}</strong></td>
+                                        <td><strong>${escHtml(item.produto_nome)}</strong></td>
                                         <td>${item.quantidade}x</td>
                                         <td>R$ ${formataReal(item.preco_unitario)}</td>
                                         <td><strong>R$ ${formataReal(subItem)}</strong></td>
@@ -591,7 +619,7 @@ foreach ($pedidos_brutos as $p) {
                         if (p.cliente_telefone) {
                             let foneNum = p.cliente_telefone.replace(/\D/g, ''); 
                             if (foneNum.length === 11 || foneNum.length === 10) foneNum = '55' + foneNum; 
-                            btnWhats.href = `https://wa.me/${foneNum}?text=Olá ${p.cliente_nome}! Referente ao seu pedido #${p.id} no Planeta Pet...`;
+                            btnWhats.href = `https://wa.me/${foneNum}?text=${encodeURIComponent(`Olá ${p.cliente_nome || ''}! Referente ao seu pedido #${p.id} no Planeta Pet...`)}`;
                             btnWhats.style.display = 'inline-block';
                         } else {
                             btnWhats.style.display = 'none';
@@ -616,7 +644,7 @@ foreach ($pedidos_brutos as $p) {
 
             fetch('index.php?acao=atualizar', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content },
                 body: JSON.stringify({ id, status, metodo_pagamento, status_entrega })
             })
             .then(res => res.json())
@@ -639,7 +667,7 @@ foreach ($pedidos_brutos as $p) {
             if (confirm("Tem certeza que deseja registrar o REEMBOLSO deste pedido?\n\nO status do pedido será alterado para CANCELADO.")) {
                 fetch('index.php?acao=atualizar', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content },
                     body: JSON.stringify({ 
                         id: id, 
                         status: 'Cancelado', 

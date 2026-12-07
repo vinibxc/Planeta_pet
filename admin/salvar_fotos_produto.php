@@ -1,61 +1,69 @@
 <?php
+// admin/salvar_fotos_produto.php — capa e galeria, com validação real do arquivo
 session_start();
+require_once __DIR__ . '/conexao.php';
 
-if (!isset($_SESSION['admin_id'])) {
-    header("Location: login.php");
+exigir_admin();
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header('Location: editor_estoque.php');
+    exit;
+}
+csrf_exigir();
+
+$produtoId = (int)($_POST['id'] ?? 0);
+if ($produtoId <= 0) {
+    header('Location: editor_estoque.php?erro=produto');
     exit;
 }
 
-require_once 'conexao.php';
+$extensoes = ['jpg', 'png', 'webp', 'gif'];
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $produto_id = isset($_POST['id']) ? (int)$_POST['id'] : 0;
+try {
+    $pdo->beginTransaction();
 
-    if ($produto_id > 0) {
-        try {
-            $pdo->beginTransaction();
-
-            // 1. Atualizar Foto de Capa (se enviada)
-            if (isset($_FILES['img_capa']) && $_FILES['img_capa']['error'] === UPLOAD_ERR_OK) {
-                $ext = strtolower(pathinfo($_FILES['img_capa']['name'], PATHINFO_EXTENSION));
-                $nomeCapa = 'prod_' . uniqid() . '.' . $ext;
-                $destinoCapa = "../img/" . $nomeCapa;
-                
-                if (move_uploaded_file($_FILES['img_capa']['tmp_name'], $destinoCapa)) {
-                    chmod($destinoCapa, 0644); // Libera a leitura da imagem no servidor
-                    $stmtCapa = $pdo->prepare("UPDATE produtos SET img = ? WHERE id = ?");
-                    $stmtCapa->execute([$nomeCapa, $produto_id]);
-                }
+    if (isset($_FILES['img_capa'])) {
+        $ext = validar_imagem_upload($_FILES['img_capa'], $extensoes);
+        if ($ext !== null) {
+            $nome    = nome_arquivo_seguro('prod_', $ext);
+            $destino = PASTA_IMG . '/' . $nome;
+            if (move_uploaded_file($_FILES['img_capa']['tmp_name'], $destino)) {
+                @chmod($destino, 0644);
+                $pdo->prepare("UPDATE produtos SET img = ? WHERE id = ?")->execute([$nome, $produtoId]);
             }
-
-            // 2. Adicionar Fotos na Galeria
-            if (isset($_FILES['novas_galeria'])) {
-                foreach ($_FILES['novas_galeria']['tmp_name'] as $key => $tmpName) {
-                    if ($_FILES['novas_galeria']['error'][$key] === UPLOAD_ERR_OK) {
-                        $ext = strtolower(pathinfo($_FILES['novas_galeria']['name'][$key], PATHINFO_EXTENSION));
-                        $nomeFotoGaleria = 'gal_' . uniqid() . '.' . $ext;
-                        $destinoGaleria = "../img/" . $nomeFotoGaleria;
-                        
-                        if (move_uploaded_file($tmpName, $destinoGaleria)) {
-                            chmod($destinoGaleria, 0644); // Libera a leitura da imagem no servidor
-                            $stmtGal = $pdo->prepare("INSERT INTO produto_imagens (produto_id, imagem) VALUES (?, ?)");
-                            $stmtGal->execute([$produto_id, $nomeFotoGaleria]);
-                        }
-                    }
-                }
-            }
-
-            $pdo->commit();
-            header("Location: editor_estoque.php?sucesso=fotos_salvas");
-            exit;
-
-        } catch (Exception $e) {
-            $pdo->rollBack();
-            echo "Erro ao salvar fotos: " . $e->getMessage();
-            exit;
         }
     }
-}
 
-header("Location: editor_estoque.php");
-exit;
+    if (isset($_FILES['novas_galeria'])) {
+        $g = $_FILES['novas_galeria'];
+        foreach ($g['name'] as $i => $nomeOriginal) {
+            $arquivo = [
+                'name'     => $nomeOriginal,
+                'tmp_name' => $g['tmp_name'][$i],
+                'error'    => $g['error'][$i],
+                'size'     => $g['size'][$i],
+            ];
+            $ext = validar_imagem_upload($arquivo, $extensoes);
+            if ($ext === null) {
+                continue;
+            }
+            $nome    = nome_arquivo_seguro('gal_', $ext);
+            $destino = PASTA_IMG . '/' . $nome;
+            if (move_uploaded_file($arquivo['tmp_name'], $destino)) {
+                @chmod($destino, 0644);
+                $pdo->prepare("INSERT INTO produto_imagens (produto_id, imagem) VALUES (?, ?)")->execute([$produtoId, $nome]);
+            }
+        }
+    }
+
+    $pdo->commit();
+    header('Location: editor_estoque.php?sucesso=fotos_salvas');
+    exit;
+} catch (Throwable $e) {
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+    registrar_erro('salvar_fotos', $e);
+    header('Location: editor_estoque.php?erro=fotos');
+    exit;
+}

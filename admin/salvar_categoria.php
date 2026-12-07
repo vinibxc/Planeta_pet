@@ -1,32 +1,31 @@
 <?php
+// admin/salvar_categoria.php — cria uma aba/categoria nova (somente admin logado, com token CSRF)
 session_start();
-require_once 'conexao.php';
+require_once __DIR__ . '/conexao.php';
 
-header('Content-Type: application/json');
+exigir_admin(true);
 
-if (!isset($_SESSION['admin_id'])) {
-    echo json_encode(['sucesso' => false, 'erro' => 'Não autorizado']);
-    exit;
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    json_out(['sucesso' => false, 'erro' => 'Método não permitido.'], 405);
 }
+csrf_exigir(true);
 
-$input = file_get_contents('php://input');
-$dados = json_decode($input, true);
+$dados     = json_decode(file_get_contents('php://input'), true) ?: [];
+$aba       = mb_substr(trim((string)($dados['aba'] ?? '')), 0, 100);
+$categoria = mb_substr(trim((string)($dados['categoria'] ?? '')), 0, 100);
 
-$aba = trim($dados['aba'] ?? '');
-$categoria = trim($dados['categoria'] ?? '');
-
-if (empty($aba) || empty($categoria)) {
-    echo json_encode(['sucesso' => false, 'erro' => 'Informe o nome da Aba e da Categoria.']);
-    exit;
+if ($aba === '' || $categoria === '') {
+    json_out(['sucesso' => false, 'erro' => 'Informe o nome da Aba e da Categoria.']);
 }
 
 try {
-    // Insere um registro base para fixar a nova Aba/Categoria na estrutura do banco
-    $stmt = $pdo->prepare("INSERT INTO produtos (name, category, aba, price, estoque, unidade_venda, img) VALUES (?, ?, ?, 0.00, 0, 'unidade', '')");
-    $stmt->execute(["[Nova Categoria] - $categoria", $categoria, $aba]);
-
-    echo json_encode(['sucesso' => true, 'mensagem' => 'Aba/Categoria cadastrada com sucesso!']);
-} catch (Exception $e) {
-    echo json_encode(['sucesso' => false, 'erro' => 'Erro ao salvar: ' . $e->getMessage()]);
+    // Mantém o comportamento atual: registro base que fixa a aba/categoria no sistema
+    $stmt = $pdo->prepare(
+        "INSERT INTO produtos (name, category, aba, price, estoque, unidade_venda, img) VALUES (?, ?, ?, 0.00, 0, 'unidade', '')"
+    );
+    $stmt->execute(['[Nova Categoria] - ' . $categoria, $categoria, $aba]);
+    json_out(['sucesso' => true, 'mensagem' => 'Aba/Categoria cadastrada com sucesso!']);
+} catch (Throwable $e) {
+    registrar_erro('salvar_categoria', $e);
+    json_out(['sucesso' => false, 'erro' => 'Erro ao salvar. Tente novamente.'], 500);
 }
-?>

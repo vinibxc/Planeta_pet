@@ -1,74 +1,67 @@
 <?php
+// api_enderecos.php — endereços do cliente logado (ignora cliente_id enviado pelo navegador)
 require_once __DIR__ . '/admin/conexao.php';
 header('Content-Type: application/json; charset=utf-8');
-header("Access-Control-Allow-Origin: *");
-header("Access-Control-Allow-Methods: POST, GET");
-header("Access-Control-Allow-Headers: Content-Type");
-//conexão pro localhost
-/*$host = 'localhost';
-$db   = 'planeta_pet';
-$user = 'root';
-$pass = '';*/
-// conexão que o servidor usa
-/*$host = '100.84.33.18';
-$db   = 'planeta_pet';
-$user = 'planeta_user';
-$pass = 'SENHA_REMOVIDA'; */
-try {
-    $acao = $_GET['acao'] ?? '';
-    $dados = json_decode(file_get_contents("php://input"), true);
 
-    // 1. LISTAR ENDEREÇOS DE UM CLIENTE
-    if ($acao === 'listar') {
-        $cliente_id = $_GET['cliente_id'] ?? 0;
-        
-        $stmt = $pdo->prepare("SELECT * FROM enderecos WHERE cliente_id = ? ORDER BY id DESC");
-        $stmt->execute([$cliente_id]);
-        $enderecos = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-        echo json_encode(['sucesso' => true, 'enderecos' => $enderecos]);
-        exit;
-    }
-
-    // 2. CADASTRAR NOVO ENDEREÇO
-    if ($acao === 'cadastrar') {
-        $cliente_id = $dados['cliente_id'] ?? 0;
-        $cep = $dados['cep'] ?? '';
-        $rua = $dados['rua'] ?? '';
-        $numero = $dados['numero'] ?? '';
-        $complemento = $dados['complemento'] ?? '';
-        $bairro = $dados['bairro'] ?? '';
-        $cidade = $dados['cidade'] ?? '';
-        $estado = $dados['estado'] ?? '';
-
-        if (!$cliente_id || empty($rua) || empty($numero) || empty($bairro) || empty($cidade) || empty($estado)) {
-            echo json_encode(['sucesso' => false, 'erro' => 'Preencha todos os campos obrigatórios do endereço.']);
-            exit;
-        }
-
-        $stmt = $pdo->prepare("INSERT INTO enderecos (cliente_id, cep, rua, numero, complemento, bairro, cidade, estado) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
-        $stmt->execute([$cliente_id, $cep, $rua, $numero, $complemento, $bairro, $cidade, $estado]);
-
-        echo json_encode(['sucesso' => true, 'mensagem' => 'Endereço cadastrado com sucesso!', 'id' => $pdo->lastInsertId()]);
-        exit;
-    }
-// 3. EXCLUIR ENDEREÇO
-    if ($acao === 'excluir') {
-        $id = $dados['id'] ?? 0;
-        $cliente_id = $dados['cliente_id'] ?? 0;
-
-        if (!$id || !$cliente_id) {
-            echo json_encode(['sucesso' => false, 'erro' => 'Dados inválidos para exclusão.']);
-            exit;
-        }
-
-        $stmt = $pdo->prepare("DELETE FROM enderecos WHERE id = ? AND cliente_id = ?");
-        $stmt->execute([$id, $cliente_id]);
-
-        echo json_encode(['sucesso' => true, 'mensagem' => 'Endereço removido.']);
-        exit;
-    }
-} catch (PDOException $e) {
-    echo json_encode(['sucesso' => false, 'erro' => 'Erro no servidor: ' . $e->getMessage()]);
+$acao  = $_GET['acao'] ?? '';
+$dados = json_decode(file_get_contents('php://input'), true);
+if (!is_array($dados)) {
+    $dados = [];
 }
-?>
+
+try {
+    $clienteId = exigir_cliente_json();
+
+    if ($acao === 'listar') {
+        $stmt = $pdo->prepare("SELECT * FROM enderecos WHERE cliente_id = ? ORDER BY id DESC");
+        $stmt->execute([$clienteId]);
+        json_out(['sucesso' => true, 'enderecos' => $stmt->fetchAll(PDO::FETCH_ASSOC)]);
+    }
+
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        json_out(['sucesso' => false, 'erro' => 'Método não permitido.'], 405);
+    }
+
+    if ($acao === 'cadastrar') {
+        $cep         = so_digitos($dados['cep'] ?? '');
+        $rua         = mb_substr(trim($dados['rua'] ?? ''), 0, 150);
+        $numero      = mb_substr(trim($dados['numero'] ?? ''), 0, 20);
+        $complemento = mb_substr(trim($dados['complemento'] ?? ''), 0, 100);
+        $bairro      = mb_substr(trim($dados['bairro'] ?? ''), 0, 100);
+        $cidade      = mb_substr(trim($dados['cidade'] ?? ''), 0, 100);
+        $estado      = strtoupper(trim($dados['estado'] ?? ''));
+
+        if ($rua === '' || $numero === '' || $bairro === '' || $cidade === '' || !preg_match('/^[A-Z]{2}$/', $estado)) {
+            json_out(['sucesso' => false, 'erro' => 'Preencha todos os campos obrigatórios do endereço.']);
+        }
+        if ($cep !== '' && strlen($cep) !== 8) {
+            json_out(['sucesso' => false, 'erro' => 'CEP inválido.']);
+        }
+
+        $stmt = $pdo->prepare(
+            "INSERT INTO enderecos (cliente_id, cep, rua, numero, complemento, bairro, cidade, estado) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+        );
+        $stmt->execute([$clienteId, $cep, $rua, $numero, $complemento, $bairro, $cidade, $estado]);
+
+        json_out(['sucesso' => true, 'mensagem' => 'Endereço cadastrado com sucesso!', 'id' => (int)$pdo->lastInsertId()]);
+    }
+
+    if ($acao === 'excluir') {
+        $id = (int)($dados['id'] ?? 0);
+        if ($id <= 0) {
+            json_out(['sucesso' => false, 'erro' => 'Endereço inválido.']);
+        }
+        // O AND cliente_id garante que só apaga endereço do próprio cliente
+        $stmt = $pdo->prepare("DELETE FROM enderecos WHERE id = ? AND cliente_id = ?");
+        $stmt->execute([$id, $clienteId]);
+        if ($stmt->rowCount() === 0) {
+            json_out(['sucesso' => false, 'erro' => 'Endereço não encontrado.']);
+        }
+        json_out(['sucesso' => true, 'mensagem' => 'Endereço removido.']);
+    }
+
+    json_out(['sucesso' => false, 'erro' => 'Ação inválida.'], 400);
+} catch (Throwable $e) {
+    registrar_erro('enderecos', $e);
+    json_out(['sucesso' => false, 'erro' => 'Erro no servidor. Tente novamente.'], 500);
+}

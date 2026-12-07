@@ -1,197 +1,197 @@
 <?php
-header('Content-Type: application/json; charset=utf-8');
-header("Access-Control-Allow-Origin: *");
-header("Access-Control-Allow-Methods: POST");
-header("Access-Control-Allow-Headers: Content-Type");
-
+// api_pedidos.php — criação e cancelamento de pedidos
 require_once __DIR__ . '/admin/conexao.php';
-error_reporting(0);
-ini_set('display_errors', 0);
+header('Content-Type: application/json; charset=utf-8');
 
-$input = file_get_contents("php://input");
-$dados = json_decode($input, true);
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    json_out(['sucesso' => false, 'erro' => 'Método não permitido.'], 405);
+}
 
-$acao = $_GET['acao'] ?? 'criar';
+$acao  = $_GET['acao'] ?? 'criar';
+$dados = json_decode(file_get_contents('php://input'), true);
+if (!is_array($dados)) {
+    $dados = [];
+}
 
-// 1. CANCELAMENTO DE PEDIDO (EX: PIX NÃO PAGO)
-if ($acao === 'cancelar') {
-    $pedido_id = $dados['pedido_id'] ?? null;
-    $motivo = $dados['motivo'] ?? 'Cancelado por falta de pagamento';
-    
-    if ($pedido_id) {
-        $stmt = $pdo->prepare("UPDATE pedidos SET status = 'Cancelado' WHERE id = ?");
-        $stmt->execute([$pedido_id]);
-        echo json_encode(['sucesso' => true, 'mensagem' => $motivo]);
-    } else {
-        echo json_encode(['sucesso' => false, 'erro' => 'ID do pedido não informado.']);
+/** Gera o Pix no Mercado Pago. Lança exceção em caso de falha. */
+function criar_pix_mercadopago(int $pedidoId, float $valor, array $cli): array {
+    $partes = explode(' ', trim($cli['nome']), 2);
+
+    $body = [
+        'transaction_amount' => $valor,
+        'description'        => 'Pedido #' . $pedidoId . ' - Planeta Pet',
+        'payment_method_id'  => 'pix',
+        'external_reference' => (string)$pedidoId,
+        'notification_url'   => cfg('mercadopago.notification_url'),
+        'payer'              => [
+            'email'      => $cli['email'],
+            'first_name' => $partes[0],
+            'last_name'  => $partes[1] ?? 'Cliente',
+        ],
+    ];
+
+    $cpf = so_digitos($cli['cpf'] ?? '');
+    if (strlen($cpf) === 11) {
+        $body['payer']['identification'] = ['type' => 'CPF', 'number' => $cpf];
     }
-    exit;
+
+    $ch = curl_init('https://api.mercadopago.com/v1/payments');
+    curl_setopt_array($ch, [
+        CURLOPT_POST           => true,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT        => 25,
+        CURLOPT_POSTFIELDS     => json_encode($body, JSON_UNESCAPED_UNICODE),
+        CURLOPT_HTTPHEADER     => [
+            'Authorization: Bearer ' . cfg('mercadopago.access_token'),
+            'Content-Type: application/json',
+            'X-Idempotency-Key: pedido-' . $pedidoId,
+        ],
+    ]);
+    $raw  = curl_exec($ch);
+    $err  = curl_error($ch);
+    $http = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+
+    if ($raw === false || $err !== '') {
+        throw new RuntimeException('cURL Mercado Pago: ' . $err);
+    }
+    $resp = json_decode($raw, true);
+    $tx   = $resp['point_of_interaction']['transaction_data'] ?? null;
+    if ($http >= 300 || empty($tx['qr_code'])) {
+        throw new RuntimeException('Mercado Pago HTTP ' . $http . ': ' . ($resp['message'] ?? $raw));
+    }
+
+    return [
+        'transacao_id'    => $resp['id'],
+        'pix_copia_cola'  => $tx['qr_code'],
+        'qr_code_base64'  => $tx['qr_code_base64'] ?? null,
+    ];
 }
 
 try {
-    if (!$dados || empty($dados['carrinho'])) {
-        echo json_encode(['sucesso' => false, 'erro' => 'Carrinho vazio.']);
-        exit;
+    $clienteId = exigir_cliente_json();
+
+    // ---------- CANCELAR (só pedido do próprio cliente e ainda pendente) ----------
+    if ($acao === 'cancelar') {
+        $pedidoId = (int)($dados['pedido_id'] ?? 0);
+        if ($pedidoId <= 0) {
+            json_out(['sucesso' => false, 'erro' => 'Pedido inválido.']);
+        }
+        $stmt = $pdo->prepare("UPDATE pedidos SET status = 'Cancelado' WHERE id = ? AND cliente_id = ? AND status = 'Pendente'");
+        $stmt->execute([$pedidoId, $clienteId]);
+        if ($stmt->rowCount() === 0) {
+            json_out(['sucesso' => false, 'erro' => 'Não foi possível cancelar este pedido.']);
+        }
+        json_out(['sucesso' => true, 'mensagem' => 'Pedido cancelado.']);
     }
 
-    $clienteInput = $dados['cliente'] ?? [];
+    if ($acao !== 'criar') {
+        json_out(['sucesso' => false, 'erro' => 'Ação inválida.'], 400);
+    }
+
+    // ---------- CRIAR PEDIDO ----------
+    $stmt = $pdo->prepare("SELECT nome, email, cpf FROM clientes WHERE id = ?");
+    $stmt->execute([$clienteId]);
+    $cli = $stmt->fetch(PDO::FETCH_ASSOC);
+    if (!$cli) {
+        json_out(['sucesso' => false, 'erro' => 'Cadastro não encontrado. Faça login novamente.', 'redirecionar_login' => true], 401);
+    }
+
     $carrinho = $dados['carrinho'] ?? [];
-    
-    // Captura o ID do cliente enviado pelo JavaScript
-    $cliente_id = $clienteInput['id'] ?? null;
-    
-    // TRAVA DE SEGURANÇA 1: Impede a compra se não houver um ID válido
-    if (empty($cliente_id) || $cliente_id == 1) {
-        echo json_encode([
-            'sucesso' => false, 
-            'erro' => 'Sessão expirada ou usuário não autenticado. Por favor, faça login.',
-            'redirecionar_login' => true
-        ]);
-        exit;
+    if (!is_array($carrinho) || count($carrinho) === 0 || count($carrinho) > 50) {
+        json_out(['sucesso' => false, 'erro' => 'Carrinho inválido.']);
     }
 
-    // BUSCA DE DADOS SEGUROS NO BANCO DE DADOS
-    $stmtCliente = $pdo->prepare("SELECT nome, email, cpf FROM clientes WHERE id = ?");
-    $stmtCliente->execute([$cliente_id]);
-    $clienteDB = $stmtCliente->fetch(PDO::FETCH_ASSOC);
+    $infoCliente = $dados['cliente'] ?? [];
+    $endereco  = mb_substr(trim((string)($infoCliente['endereco'] ?? '')), 0, 255);
+    $pagamento = trim((string)($infoCliente['pagamento'] ?? ''));
 
-    // TRAVA DE SEGURANÇA 2: Valida se o cliente existe no banco de dados
-    if (!$clienteDB) {
-        echo json_encode([
-            'sucesso' => false, 
-            'erro' => 'Cadastro de cliente não encontrado. Faça login novamente.',
-            'redirecionar_login' => true
-        ]);
-        exit;
+    $formasValidas = [
+        'Pagar Agora: PIX',
+        'Pagar na Entrega: Dinheiro',
+        'Pagar na Entrega: Maquininha',
+        'Pagar na Entrega: PIX (Na Entrega)',
+    ];
+    if ($endereco === '') {
+        json_out(['sucesso' => false, 'erro' => 'Informe o endereço de entrega ou escolha a retirada.']);
+    }
+    if (!in_array($pagamento, $formasValidas, true)) {
+        json_out(['sucesso' => false, 'erro' => 'Forma de pagamento inválida.']);
     }
 
-    // Tratamento e validação estrita do E-mail para o Mercado Pago
-    $email_cliente = trim($clienteDB['email'] ?? '');
-    if (empty($email_cliente) || !filter_var($email_cliente, FILTER_VALIDATE_EMAIL)) {
-        // Se o cliente cadastrado não tiver um e-mail válido, utiliza o e-mail fallback enviado ou padrão
-        $email_fallback = trim($clienteInput['email'] ?? '');
-        $email_cliente = filter_var($email_fallback, FILTER_VALIDATE_EMAIL) ? $email_fallback : 'cliente@planetapet.com.br';
+    $retirada = in_array($endereco, ['Retirar no balcão', 'Balcão / Retirada'], true);
+    $pixOnline = ($pagamento === 'Pagar Agora: PIX');
+
+    // Preços e estoque vêm do banco, nunca do navegador
+    $stmtProd = $pdo->prepare("SELECT id, name, price, desconto, highlight, estoque FROM produtos WHERE id = ?");
+    $itens    = [];
+    $subtotal = 0.0;
+
+    foreach ($carrinho as $item) {
+        $produtoId = (int)($item['produto_id'] ?? $item['id'] ?? 0);
+        $qtd       = (int)($item['quantidade'] ?? 0);
+        if ($produtoId <= 0 || $qtd < 1 || $qtd > 99) {
+            json_out(['sucesso' => false, 'erro' => 'Há um item inválido no carrinho.']);
+        }
+
+        $stmtProd->execute([$produtoId]);
+        $p = $stmtProd->fetch(PDO::FETCH_ASSOC);
+        if (!$p) {
+            json_out(['sucesso' => false, 'erro' => 'Um produto do carrinho não está mais disponível.']);
+        }
+        if ((int)$p['estoque'] < $qtd) {
+            json_out(['sucesso' => false, 'erro' => 'Estoque insuficiente para ' . $p['name'] . '.']);
+        }
+
+        $preco = (float)$p['price'];
+        // Ajuste esta regra se o desconto for aplicado de outra forma no script.js
+        if ((int)$p['highlight'] === 1 && (float)$p['desconto'] > 0) {
+            $preco = max(0.0, $preco - (float)$p['desconto']);
+        }
+        $preco = round($preco, 2);
+
+        $subtotal += $preco * $qtd;
+        $itens[] = ['id' => (int)$p['id'], 'nome' => $p['name'], 'qtd' => $qtd, 'preco' => $preco];
     }
 
-    // Tratamento de Nome para a API do Mercado Pago
-    $nome_completo = trim($clienteDB['nome'] ?? $clienteInput['nome'] ?? 'Cliente Planeta Pet');
-    $partes_nome = explode(' ', $nome_completo);
-    $primeiro_nome = array_shift($partes_nome) ?: 'Cliente';
-    $sobrenome = implode(' ', $partes_nome) ?: 'Planeta Pet';
-
-    // Tratamento e Limpeza do CPF (Apenas dígitos)
-    $cpf_raw = $clienteDB['cpf'] ?? $clienteInput['cpf'] ?? ($dados['cpf'] ?? '');
-    $cpf_cliente = preg_replace('/[^0-9]/', '', $cpf_raw);
-
-    $endereco_entrega = $clienteInput['endereco'] ?? 'Endereço não informado';
-    $metodo_pagamento = $clienteInput['pagamento'] ?? 'Pagar na Entrega: Pix';
-    $subtotal = (float)($dados['subtotal'] ?? 0);
-    $valor_frete = (float)($dados['valor_frete'] ?? 0);
-    $desconto = (float)($dados['desconto'] ?? 0);
-    $total = (float)($dados['total'] ?? 0);
+    $frete = $retirada ? 0.0 : (float)cfg('loja.taxa_entrega');
+    $total = round($subtotal + $frete, 2);
 
     $pdo->beginTransaction();
 
-    // Grava inicialmente o pedido com status 'Pendente'
-    $stmtPedido = $pdo->prepare("INSERT INTO pedidos (cliente_id, endereco_entrega, metodo_pagamento, subtotal, valor_frete, desconto, total, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'Pendente')");
-    $stmtPedido->execute([$cliente_id, $endereco_entrega, $metodo_pagamento, $subtotal, $valor_frete, $desconto, $total]);
-    $pedido_id = $pdo->lastInsertId();
+    $stmt = $pdo->prepare(
+        "INSERT INTO pedidos (cliente_id, endereco_entrega, metodo_pagamento, subtotal, valor_frete, desconto, total, status)
+         VALUES (?, ?, ?, ?, ?, 0, ?, 'Pendente')"
+    );
+    $stmt->execute([$clienteId, $endereco, $pagamento, round($subtotal, 2), $frete, $total]);
+    $pedidoId = (int)$pdo->lastInsertId();
 
-    $stmtBuscaProduto = $pdo->prepare("SELECT id FROM produtos WHERE name = ? LIMIT 1");
-    $stmtItem = $pdo->prepare("INSERT INTO itens_pedido (pedido_id, produto_id, produto_nome, quantidade, preco_unitario) VALUES (?, ?, ?, ?, ?)");
-    
-    foreach ($carrinho as $item) {
-        $produto_id = $item['produto_id'] ?? null;
-        $nome_produto = $item['nome'] ?? $item['name'] ?? '';
-
-        if (!$produto_id) {
-            $stmtBuscaProduto->execute([$nome_produto]);
-            $produto = $stmtBuscaProduto->fetch(PDO::FETCH_ASSOC);
-            $produto_id = $produto ? $produto['id'] : 1; 
-        }
-        $stmtItem->execute([$pedido_id, $produto_id, $nome_produto, $item['quantidade'], $item['preco']]);
+    $stmtItem = $pdo->prepare(
+        "INSERT INTO itens_pedido (pedido_id, produto_id, produto_nome, quantidade, preco_unitario) VALUES (?, ?, ?, ?, ?)"
+    );
+    foreach ($itens as $it) {
+        $stmtItem->execute([$pedidoId, $it['id'], $it['nome'], $it['qtd'], $it['preco']]);
     }
 
-    $dados_pagamento = null;
-    $metodo_upper = strtoupper($metodo_pagamento);
-
-    // PIX ONLINE (MERCADO PAGO)
-    if (strpos($metodo_upper, 'PIX') !== false && strpos($metodo_upper, 'ENTREGA') === false) {
-        $access_token = 'APP_USR-REMOVIDO';
-
-        $dados_mp = [
-            "transaction_amount" => $total,
-            "description" => "Pedido #$pedido_id - Planeta Pet",
-            "payment_method_id" => "pix",
-            "notification_url" => "https://planetapet2.com.br/webhook_mercadopago.php",
-            "payer" => [ 
-                "email" => $email_cliente,
-                "first_name" => $primeiro_nome,
-                "last_name" => $sobrenome
-            ]
+    $pagamentoResposta = ['sucesso' => true, 'tipo' => 'OUTRO'];
+    if ($pixOnline) {
+        $pix = criar_pix_mercadopago($pedidoId, $total, $cli);
+        $pagamentoResposta = [
+            'sucesso'        => true,
+            'tipo'           => 'PIX',
+            'transacao_id'   => $pix['transacao_id'],
+            'pix_copia_cola' => $pix['pix_copia_cola'],
+            'qr_code_base64' => $pix['qr_code_base64'],
         ];
-
-        // Inclui estrutura de CPF apenas se contiver exatamente 11 dígitos numéricos
-        if (strlen($cpf_cliente) === 11) {
-            $dados_mp['payer']['identification'] = [
-                'type' => 'CPF',
-                'number' => $cpf_cliente
-            ];
-        }
-
-        $curl = curl_init();
-        curl_setopt_array($curl, [
-            CURLOPT_URL => "https://api.mercadopago.com/v1/payments",
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_POST => true,
-            CURLOPT_POSTFIELDS => json_encode($dados_mp),
-            CURLOPT_HTTPHEADER => [
-                "Authorization: Bearer $access_token",
-                "Content-Type: application/json",
-                "X-Idempotency-Key: " . uniqid('ped_', true)
-            ]
-        ]);
-
-        $resposta = curl_exec($curl);
-        $err = curl_error($curl);
-        curl_close($curl);
-
-        if ($err) {
-            throw new Exception("Erro cURL: " . $err);
-        }
-
-        $mp_response = json_decode($resposta, true);
-
-        if (isset($mp_response['id']) && isset($mp_response['point_of_interaction'])) {
-            $dados_pagamento = [
-                'sucesso' => true,
-                'tipo' => 'PIX',
-                'transacao_id' => $mp_response['id'],
-                'pix_copia_cola' => $mp_response['point_of_interaction']['transaction_data']['qr_code']
-            ];
-        } else {
-            $msg_mp = $mp_response['message'] ?? 'Erro retornado pela API do Mercado Pago';
-            $causas = [];
-            
-            if (!empty($mp_response['cause']) && is_array($mp_response['cause'])) {
-                foreach ($mp_response['cause'] as $c) {
-                    $causas[] = ($c['code'] ?? '') . ': ' . ($c['description'] ?? '');
-                }
-            }
-
-            $detalhe_causas = !empty($causas) ? ' | Detalhes: ' . implode(' ; ', $causas) : '';
-            
-            throw new Exception("Mercado Pago ($msg_mp)$detalhe_causas");
-        }
-    } else {
-        $dados_pagamento = ['sucesso' => true, 'tipo' => 'OUTRO'];
     }
 
     $pdo->commit();
-    echo json_encode(['sucesso' => true, 'pedido_id' => $pedido_id, 'pagamento' => $dados_pagamento]);
+    json_out(['sucesso' => true, 'pedido_id' => $pedidoId, 'total' => $total, 'pagamento' => $pagamentoResposta]);
 
-} catch (Exception $e) {
-    if (isset($pdo) && $pdo->inTransaction()) $pdo->rollBack();
-    echo json_encode(['sucesso' => false, 'erro' => $e->getMessage()]);
+} catch (Throwable $e) {
+    if (isset($pdo) && $pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+    registrar_erro('api_pedidos', $e);
+    json_out(['sucesso' => false, 'erro' => 'Não foi possível concluir o pedido. Tente novamente.'], 500);
 }
-?>

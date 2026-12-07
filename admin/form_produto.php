@@ -46,6 +46,7 @@ while ($row = $stmtMapa->fetch(PDO::FETCH_ASSOC)) {
 <html lang="pt">
 <head>
     <meta charset="UTF-8">
+    <meta name="csrf-token" content="<?= escapar(csrf_token()) ?>">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" href="../img/Logo.png" type="image/png">    
     <title><?= $id ? 'Editar Produto' : 'Novo Produto' ?></title>
@@ -72,6 +73,7 @@ while ($row = $stmtMapa->fetch(PDO::FETCH_ASSOC)) {
 <body>
 
 <form action="salvar_produto.php" method="POST" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="<?= escapar(csrf_token()) ?>">
     <?php if($id): ?><input type="hidden" name="id" value="<?= $id ?>"><?php endif; ?>
     <h2><?= $id ? 'Editar Produto' : 'Cadastrar Novo Produto' ?></h2>
     
@@ -237,21 +239,41 @@ while ($row = $stmtMapa->fetch(PDO::FETCH_ASSOC)) {
         atualizarCategorias("<?= addslashes($produto['aba']) ?>", "<?= addslashes($produto['category']) ?>");
     }
 
-    function removerFotoGaleria(idFoto) {
-        if (confirm("Deseja apagar esta foto da galeria?")) {
-            fetch('remover_foto_galeria.php?id=' + idFoto)
-                .then(res => res.json())
-                .then(data => {
-                    if (data.sucesso) {
-                        const el = document.getElementById('foto-gal-' + idFoto);
-                        if (el) el.remove();
-                    } else {
-                        alert("Erro ao remover foto.");
-                    }
-                })
-                .catch(() => alert("Erro de conexão."));
-        }
-    }
+    function tokenCsrf() {
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    return meta ? meta.content : '';
+}
+
+function postAdmin(url, campos) {
+    return fetch(url, {
+        method: 'POST',
+        headers: { 'X-CSRF-Token': tokenCsrf() },
+        body: new URLSearchParams(campos || {})
+    });
+}
+
+function excluirProduto(id) {
+    if (!confirm('Excluir este produto? Esta ação não pode ser desfeita.')) return;
+    postAdmin('excluir_produto.php', { id: id })
+        .then(() => { window.location.href = 'editor_estoque.php?sucesso=produto_excluido'; })
+        .catch(() => alert('Erro ao excluir produto.'));
+}
+
+function removerFotoGaleria(idFoto) {
+    if (!confirm('Deseja apagar esta foto da galeria?')) return;
+    postAdmin('remover_foto_galeria.php', { id: idFoto })
+        .then(r => r.json())
+        .then(data => {
+            if (data.sucesso) {
+                const el = document.getElementById('foto-gal-' + idFoto);
+                if (el) el.remove();
+            } else {
+                alert('Erro ao remover foto.');
+            }
+        })
+        .catch(() => alert('Erro de conexão.'));
+}
+    
 </script>
 </body>
 </html>

@@ -39,6 +39,12 @@ window.addEventListener('beforeinstallprompt', (e) => {
     }
 });
 
+function escapeHtml(valor) {
+    return String(valor ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+}
+
 function abrirModalInstalacao() {
     const modal = document.getElementById('modal-instalacao-app');
     if (modal) {
@@ -231,7 +237,7 @@ function renderProducts(filterText = "") {
     });
 
     if (produtosVisiveis.length === 0) {
-        catalogContainer.innerHTML = `<p style='text-align:center; padding: 30px; font-size: 18px; color: #666;'>Nenhum produto associado à aba "<strong>${categoriaAtual}</strong>".</p>`;
+        catalogContainer.innerHTML = `<p style='text-align:center; padding: 30px; font-size: 18px; color: #666;'>Nenhum produto associado à aba "<strong>${escapeHtml(categoriaAtual)}</strong>".</p>`;
         return;
     }
 
@@ -278,7 +284,7 @@ function renderProducts(filterText = "") {
             catBlock.id = `cat-block-${chave.replace(/[^a-zA-Z0-9]/g, '-')}`;
             
             let tituloBloco = (agruparPorPeso && visualizandoRacoes) ? `Peso / Volume: ${chave}` : chave;
-            catBlock.innerHTML = `<h3 class="category-title">${tituloBloco}</h3>`;
+            catBlock.innerHTML = `<h3 class="category-title">${escapeHtml(tituloBloco)}</h3>`;
 
             const grid = document.createElement('div');
             grid.className = 'products-grid';
@@ -307,9 +313,9 @@ function renderizarMenuNavegacaoDinamico() {
         const abaEscapada = aba.replace(/'/g, "\\'");
 
         htmlMenu += `
-            <li class="item-aba-has-sub" data-aba="${aba}">
+            <li class="item-aba-has-sub" data-aba="${escapeHtml(aba)}">
                 <div class="aba-header" onclick="toggleSubmenuAba(this, event)">
-                    <a href="#" class="link-aba-title" onclick="clicarAbaMenu('${abaEscapada}', this); return false;">${aba}</a>
+                    <a href="#" class="link-aba-title" onclick="clicarAbaMenu('${escapeHtml(abaEscapada)}', this); return false;">${escapeHtml(aba)}</a>
                     <span class="seta-sub">▸</span>
                 </div>
                 <div class="dropdown-menu-nivel2">
@@ -318,7 +324,7 @@ function renderizarMenuNavegacaoDinamico() {
         if (marcasDaAba.length > 0) {
             marcasDaAba.forEach(marca => {
                 const marcaEscapada = marca.replace(/'/g, "\\'");
-                htmlMenu += `<a href="#" onclick="filtrarCategoriaEMarca('${abaEscapada}', '${marcaEscapada}'); fecharDropdowns(); return false;">${marca}</a>`;
+                htmlMenu += `<a href="#" onclick="filtrarCategoriaEMarca('${escapeHtml(abaEscapada)}', '${escapeHtml(marcaEscapada)}'); fecharDropdowns(); return false;">${escapeHtml(marca)}</a>`;
             });
         } else {
             htmlMenu += `<span style="padding: 8px 15px; color: #888; font-size: 12px; display: block;">Todas as opções</span>`;
@@ -390,11 +396,11 @@ function criarCardProduto(product) {
     let opacidadeCard = '';
 
     if (estoque > 0) {
-        badgeEstoque = `<div style="color: #2e8b57; font-size: 13px; margin: 3px 0; font-weight: bold; text-align: center;">📦 ${estoque} ${unidade}. disponíveis</div>`;
+        badgeEstoque = `<div style="color: #2e8b57; font-size: 13px; margin: 3px 0; font-weight: bold; text-align: center;">📦 ${estoque} ${escapeHtml(unidade)}. disponíveis</div>`;
         const linkWhatsapp = `https://wa.me/${numeroWhatsApp}?text=${encodeURIComponent(`Olá! Tenho uma dúvida sobre o produto "${nomeDoProduto}".`)}`;
         blocoBotoes = `
             <div class="botoes-acao-card">
-                <button class="btn-comprar-card" onclick="adicionarAoCarrinho('${nomeSeguro}', ${precoAtual}, ${estoque}, '${imgPath}')">Comprar</button>
+                <button class="btn-comprar-card" onclick="adicionarAoCarrinho('${escapeHtml(nomeSeguro)}', ${precoAtual}, ${estoque}, '${escapeHtml(imgPath)}')">Comprar</button>
                 <a href="${linkWhatsapp}" target="_blank" class="btn-whatsapp-card" title="Tirar Dúvidas">💬</a>
             </div>
         `;
@@ -438,8 +444,8 @@ function criarCardProduto(product) {
     return `
         <div class="product-card" style="${opacidadeCard}" onclick="abrirModalProduto(${product.id})">
             ${seloPromocaoHtml}
-            <img src="${imgPath}" alt="${nomeDoProduto}" loading="lazy" onerror="this.onerror=null; this.src='img/Logo.png'">
-            <div class="product-title">${nomeDoProduto}</div>
+            <img src="${escapeHtml(imgPath)}" alt="${escapeHtml(nomeDoProduto)}" loading="lazy" onerror="this.onerror=null; this.src='img/Logo.png'">
+            <div class="product-title">${escapeHtml(nomeDoProduto)}</div>
             ${badgeEstoque}
             <div class="rodape-produto" onclick="event.stopPropagation()">
                 ${precosHtml}
@@ -465,8 +471,8 @@ function iniciarMostruarioAleatorio() {
 
         return `
            <div class="mostruario-card" style="${opacidade}" onclick="abrirModalProduto(${product.id})">
-                <img src="${imgPath}" loading="lazy" alt="${product.name}" onerror="this.onerror=null; this.src='img/Logo.png'" draggable="false">
-                <h4>${product.name}</h4>
+                <img src="${escapeHtml(imgPath)}" loading="lazy" alt="${escapeHtml(product.name)}" onerror="this.onerror=null; this.src='img/Logo.png'" draggable="false">
+                <h4>${escapeHtml(product.name)}</h4>
                 <p style="margin-bottom: 2px;">R$ ${product.price.toFixed(2).replace('.', ',')}</p>
                 ${avisoFalta}
             </div>
@@ -675,7 +681,7 @@ function abrirModalProduto(id) {
         // NOVO: O botão "Comprar" agora envia o 'precoAtual' para o carrinho em vez do preço original
         containerBotoes.innerHTML = `
             <div class="botoes-acao-card">
-                <button class="btn-comprar-card" onclick="adicionarAoCarrinho('${nomeSeguro}', ${precoAtual}, ${estoque}, '${imgPathCapa}'); fecharModalProduto();">Comprar</button>
+                <button class="btn-comprar-card" onclick="adicionarAoCarrinho('${escapeHtml(nomeSeguro)}', ${precoAtual}, ${estoque}, '${escapeHtml(imgPathCapa)}'); fecharModalProduto();">Comprar</button>
                 <a href="${linkWhatsapp}" target="_blank" class="btn-whatsapp-card" title="Tirar Dúvidas">💬</a>
             </div>
         `;
@@ -728,7 +734,7 @@ function adicionarAoCarrinho(nome, preco, estoque, imagem = 'img/default.png') {
     
     salvarCarrinho();
     atualizarInterfaceCarrinho();
-    mostrarNotificacao(`<strong>${nome}</strong> adicionado ao carrinho!`, "sucesso");
+    mostrarNotificacao(`${nome} adicionado ao carrinho!`, "sucesso");
 }
 
 function removerDoCarrinho(index) {
@@ -823,7 +829,7 @@ function abrirCarrinho() {
             if (avisoLogin) avisoLogin.style.display = 'none';
             if (saudacao) {
                 saudacao.style.display = 'block';
-                saudacao.innerHTML = `🛒 Olá, <span style="color:#008b1f;">${cliente.nome}</span>! Pronto para finalizar?`;
+                saudacao.innerHTML = `🛒 Olá, <span style="color:#008b1f;">${escapeHtml(cliente.nome)}</span>! Pronto para finalizar?`;
             }
         } else {
             if (avisoLogin) avisoLogin.style.display = 'block';
@@ -840,14 +846,11 @@ function fecharCarrinho() {
 function avancarParaEtapa(etapa) {
     if (etapa > 1) {
         const clienteSalvo = localStorage.getItem('clienteLogado');
-        if (!clienteSalvo) {
-             mostrarNotificacao('Faça login ou cadastre-se para finalizar sua compra!', 'aviso');
-             setTimeout(() => {
-                 fecharCarrinho();
-                 abrirAuthModal();
-             }, 1000);
-             return; 
-        }
+if (!clienteSalvo) {
+    mostrarNotificacao("Faça login para finalizar a compra.", "aviso");
+    return;
+}
+const dadosCliente = JSON.parse(clienteSalvo);
     }
 
     document.getElementById('checkout-etapa-1').style.display = 'none';
@@ -934,10 +937,10 @@ function atualizarInterfaceCarrinho() {
                 lista.innerHTML += `
                     <div class="item-carrinho-visual" style="display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #eee;">
                         <div class="item-carrinho-info" style="display: flex; align-items: center; gap: 12px; flex: 1;">
-                            <img src="${item.img || 'img/default.png'}" style="width: 45px; height: 45px; object-fit: contain; border-radius: 6px; border: 1px solid #ddd;" onerror="this.src='img/Logo.png'">
+                            <img src="${escapeHtml(item.img || 'img/default.png')}" style="width: 45px; height: 45px; object-fit: contain; border-radius: 6px; border: 1px solid #ddd;" onerror="this.src='img/Logo.png'">
                             <div style="display: flex; flex-direction: column; gap: 6px;">
                                 <div style="font-size: 14px; color: #333; line-height: 1.2;">
-                                    ${item.nome}
+                                    ${escapeHtml(item.nome)}
                                 </div>
                                 <!-- NOVO: Controles de quantidade + e - -->
                                 <div style="display: flex; align-items: center; gap: 10px; background: #f8f9fa; border: 1px solid #ddd; border-radius: 4px; padding: 2px 6px; width: fit-content;">
@@ -1022,8 +1025,8 @@ function carregarEnderecosCliente() {
                     containerEnderecos.innerHTML += `
                         <div style="margin-bottom: 8px; border-bottom: 1px solid #eee; padding-bottom: 8px; ${opacidade}">
                             <label style="${opacidade} display: flex; align-items: flex-start; gap: 8px;">
-                                <input type="radio" name="endereco_selecionado" value="${end.rua}, nº ${end.numero} (${end.bairro}) - ${end.cidade}/${end.estado}" ${checkEndereco} ${propDisabled} style="margin-top: 3px; accent-color: var(--primaria);"> 
-                                <span><strong>🚚 Entrega em: ${end.rua}, nº ${end.numero}</strong><br><span style="color:#666; font-size:12px;">(${end.bairro}) - ${end.cidade}/${end.estado}</span></span>
+                                <input type="radio" name="endereco_selecionado" value="${escapeHtml(end.rua)}, nº ${escapeHtml(end.numero)} (${escapeHtml(end.bairro)}) - ${escapeHtml(end.cidade)}/${escapeHtml(end.estado)}" ${checkEndereco} ${propDisabled} style="margin-top: 3px; accent-color: var(--primaria);"> 
+                                <span><strong>🚚 Entrega em: ${escapeHtml(end.rua)}, nº ${escapeHtml(end.numero)}</strong><br><span style="color:#666; font-size:12px;">(${escapeHtml(end.bairro)}) - ${escapeHtml(end.cidade)}/${escapeHtml(end.estado)}</span></span>
                             </label>
                             <div style="text-align: right; margin-top: -10px;">
                                 <span class="btn-remover-endereco" style="color: #e74c3c; font-size: 12px; cursor: pointer; text-decoration: underline; font-weight: bold;" onclick="excluirEndereco(${end.id})">Excluir</span>
@@ -1076,7 +1079,8 @@ function salvarNovoEnderecoCarrinho() {
 }
 
 function excluirEndereco(id) {
-    const cliente = JSON.parse(localStorage.getItem('clienteLogado'));
+    const cliente = JSON.parse(localStorage.getItem('clienteLogado') || 'null');
+    if (!cliente) { mostrarNotificacao("Faça login novamente.", "aviso"); return; }
     if (confirm("Tem certeza que deseja excluir este endereço?")) {
         fetch('api_enderecos.php?acao=excluir', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -1115,9 +1119,9 @@ function montarResumoPedido() {
         htmlItens += `
             <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px; border-bottom: 1px solid #fae1cc; padding-bottom: 10px;">
                 <!-- NOVO: Adicionado loading="lazy" na imagem da miniatura -->
-                <img src="${item.img || 'img/default.png'}" loading="lazy" style="width: 45px; height: 45px; object-fit: contain; border-radius: 6px; border: 1px solid #ddd; background: #fff;" onerror="this.src='img/Logo.png'">
+                <img src="${escapeHtml(item.img || 'img/default.png')}" loading="lazy" style="width: 45px; height: 45px; object-fit: contain; border-radius: 6px; border: 1px solid #ddd; background: #fff;" onerror="this.src='img/Logo.png'">
                 <div style="flex: 1; font-size: 13px; color: #444; line-height: 1.3;">
-                    <strong>${item.quantidade}x</strong> ${item.nome}
+                    <strong>${item.quantidade}x</strong> ${escapeHtml(item.nome)}
                 </div>
                 <div style="font-size: 13px; font-weight: bold; color: #555;">
                     R$ ${subItem.toFixed(2).replace('.', ',')}
@@ -1134,7 +1138,7 @@ function montarResumoPedido() {
         <h3 style="color: #009b3a; margin-top: 0; margin-bottom: 5px; font-size: 18px; font-family: 'Chewy', cursive; letter-spacing: 1px;">Resumo da Compra</h3>
         ${htmlItens}
         <p style="margin: 10px 0 5px 0; font-size: 14px; color: #555;">
-            <strong>Entrega em:</strong> <span style="color:#333;">${enderecoFinal}</span>
+            <strong>Entrega em:</strong> <span style="color:#333;">${escapeHtml(enderecoFinal)}</span>
         </p>
 
         <div style="font-size: 14px; color: #444; margin-top: 10px; line-height: 1.6;">
@@ -1226,7 +1230,11 @@ function finalizarPedidoFinal() {
     if(totalCalculado < 0) totalCalculado = 0;
 
     const clienteSalvo = localStorage.getItem('clienteLogado');
-    const dadosCliente = clienteSalvo ? JSON.parse(clienteSalvo) : { id: 1, nome: "Anônimo", telefone: "", cpf: "00000000000" };
+    if (!clienteSalvo) {
+        mostrarNotificacao("Faça login para finalizar a compra.", "aviso");
+        return;
+    }
+    const dadosCliente = JSON.parse(clienteSalvo);
 
     const pacotePedido = {
         cliente: { id: dadosCliente.id, nome: dadosCliente.nome, telefone: dadosCliente.telefone, cpf: dadosCliente.cpf, endereco: enderecoFinal, pagamento: pagamentoDescricao },
@@ -1248,7 +1256,7 @@ function finalizarPedidoFinal() {
         if (data.sucesso) {
             pedidoAtualId = data.pedido_id;
 
-            let textoWhats = `*NOVO PEDIDO (Planeta Pet)* - Nº ${data.pedido_id}%0A%0A*Cliente:* ${dadosCliente.nome}%0A*Endereço:* ${enderecoFinal}%0A*Pagamento:* ${pagamentoDescricao}%0A`;
+            let textoWhats = `*NOVO PEDIDO (Planeta Pet)* - Nº ${data.pedido_id}%0A%0A*Cliente:* ${encodeURIComponent(dadosCliente.nome)}%0A*Endereço:* ${encodeURIComponent(enderecoFinal)}%0A*Pagamento:* ${pagamentoDescricao}%0A`;
             if (observacoes) textoWhats += `*Obs:* ${encodeURIComponent(observacoes)}%0A`;
             textoWhats += `%0A*Itens:*%0A`;
             carrinho.forEach(item => { textoWhats += `- ${item.quantidade}x ${item.nome} (R$ ${item.preco.toFixed(2)})%0A`; });
@@ -1283,11 +1291,11 @@ function finalizarPedidoFinal() {
         } else {
             mostrarNotificacao(data.erro || "Desconhecido", "erro");
             if (data.redirecionar_login) {
-                setTimeout(() => {
-                    fecharCarrinho();
-                    abrirAuthModal();
-                }, 1500);
-            }
+    localStorage.removeItem('clienteLogado');
+    mostrarNotificacao(data.erro, "aviso");
+    setTimeout(() => { window.location.href = 'perfil.html'; }, 1500);
+    return;
+}
         }
     })
     .catch(erro => {
@@ -1531,7 +1539,11 @@ function mostrarNotificacao(mensagem, tipo = 'sucesso') {
     if (tipo === 'erro') icone = '❌';
     if (tipo === 'aviso') icone = '⚠️';
 
-    toast.innerHTML = `<span>${icone}</span> <span>${mensagem}</span>`;
+    const toastIcone = document.createElement('span');
+    toastIcone.textContent = icone;
+    const toastTexto = document.createElement('span');
+    toastTexto.textContent = mensagem;
+    toast.append(toastIcone, ' ', toastTexto);
     container.appendChild(toast);
 
     setTimeout(() => { toast.classList.add('show'); }, 10);
