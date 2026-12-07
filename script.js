@@ -400,7 +400,7 @@ function criarCardProduto(product) {
         const linkWhatsapp = `https://wa.me/${numeroWhatsApp}?text=${encodeURIComponent(`Olá! Tenho uma dúvida sobre o produto "${nomeDoProduto}".`)}`;
         blocoBotoes = `
             <div class="botoes-acao-card">
-                <button class="btn-comprar-card" onclick="adicionarAoCarrinho('${escapeHtml(nomeSeguro)}', ${precoAtual}, ${estoque}, '${escapeHtml(imgPath)}')">Comprar</button>
+                <button class="btn-comprar-card" onclick="adicionarAoCarrinho('${escapeHtml(nomeSeguro)}', ${precoAtual}, ${estoque}, '${escapeHtml(imgPath)}', ${parseInt(product.id) || 0})">Comprar</button>
                 <a href="${linkWhatsapp}" target="_blank" class="btn-whatsapp-card" title="Tirar Dúvidas">💬</a>
             </div>
         `;
@@ -681,7 +681,7 @@ function abrirModalProduto(id) {
         // NOVO: O botão "Comprar" agora envia o 'precoAtual' para o carrinho em vez do preço original
         containerBotoes.innerHTML = `
             <div class="botoes-acao-card">
-                <button class="btn-comprar-card" onclick="adicionarAoCarrinho('${escapeHtml(nomeSeguro)}', ${precoAtual}, ${estoque}, '${escapeHtml(imgPathCapa)}'); fecharModalProduto();">Comprar</button>
+                <button class="btn-comprar-card" onclick="adicionarAoCarrinho('${escapeHtml(nomeSeguro)}', ${precoAtual}, ${estoque}, '${escapeHtml(imgPathCapa)}', ${parseInt(product.id) || 0}); fecharModalProduto();">Comprar</button>
                 <a href="${linkWhatsapp}" target="_blank" class="btn-whatsapp-card" title="Tirar Dúvidas">💬</a>
             </div>
         `;
@@ -714,22 +714,32 @@ if (barraPesquisa) {
     });
 }
 
-function adicionarAoCarrinho(nome, preco, estoque, imagem = 'img/default.png') {
-    if (estoque <= 0) { 
-        mostrarNotificacao("Este produto encontra-se esgotado.", "erro"); 
-        return; 
+// Acha o produto pelo nome (o nome pode vir com apóstrofo escapado)
+function buscarProdutoPorNome(nome) {
+    return products.find(p => p.name === nome || p.name.replace(/'/g, "\\'") === nome);
+}
+
+function adicionarAoCarrinho(nome, preco, estoque, imagem = 'img/default.png', id = 0) {
+    if (estoque <= 0) {
+        mostrarNotificacao("Este produto encontra-se esgotado.", "erro");
+        return;
     }
-    
+    if (!id) {
+        const produto = buscarProdutoPorNome(nome);
+        id = produto ? parseInt(produto.id) || 0 : 0;
+    }
+
     const itemExistente = carrinho.find(item => item.nome === nome);
     if (itemExistente) {
-        if (itemExistente.quantidade < estoque) { 
+        if (!itemExistente.id && id) itemExistente.id = id;
+        if (itemExistente.quantidade < estoque) {
             itemExistente.quantidade++; 
         } else { 
             mostrarNotificacao("Quantidade máxima em stock atingida para este item.", "aviso"); 
             return; 
         }
     } else {
-        carrinho.push({ nome: nome, preco: preco, quantidade: 1, img: imagem });
+        carrinho.push({ id: id, nome: nome, preco: preco, quantidade: 1, img: imagem });
     }
     
     salvarCarrinho();
@@ -799,6 +809,7 @@ function recuperarCarrinho() {
                     let quantidadeValida = Math.min(itemSalvo.quantidade, estoqueDisponivel);
                     
                     carrinho.push({
+                        id: parseInt(produtoAtual.id) || 0,
                         nome: itemSalvo.nome,
                         preco: parseFloat(produtoAtual.price), 
                         quantidade: quantidadeValida,
